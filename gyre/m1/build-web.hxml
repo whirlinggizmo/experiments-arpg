@@ -6,5 +6,6 @@
 -cp .
 -main Main
 -dce full
+-D analyzer-optimize
 --macro SuiteAssets.copy("web")
 -js web/app.js

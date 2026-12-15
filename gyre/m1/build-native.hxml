@@ -6,6 +6,7 @@
 -cp .
 -main Main
 -dce full
+-D analyzer-optimize
 -D HXCPP_COMPILE_THREADS=4
 --macro sys.FileSystem.createDirectory("native")
 --macro SuiteAssets.copy("native")

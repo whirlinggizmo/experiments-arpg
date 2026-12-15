@@ -229,13 +229,11 @@ class RoomScene extends Scene {
 
 		// The slash's moment of striking, once, on the data every model shares.
 		var data = resources.loadAnimationData("assets/characters/Animations.glb").resource;
-		for (slash in data.animations)
-			if (StringTools.endsWith(slash.name, "|Sword_Slash")) {
-				slash.removeEvents("hit");
-				slash.addEvent(slash.duration * .4, "hit");
-			}
+		var slash = data.findAnimation("Sword_Slash");
+		slash.removeEvents("hit");
+		slash.addEvent(slash.duration * .4, "hit");
 
-		arms = body.createLayer("Abdomen");
+		arms = body.createAnimationLayer("Abdomen");
 		arms.onEvent = (event, animation) -> if (event == "hit") trace('hit at ${Math.round(arms.time * 100) / 100} s of $animation');
 		arms.onComplete = name -> {
 			attacking = false;
