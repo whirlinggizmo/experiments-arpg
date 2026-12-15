@@ -1,0 +1,348 @@
+import helix.geometry.Mesh3d;
+import helix.geometry.Ray3d;
+import helix.gyre.Application;
+import helix.gyre.AnimationLayer3d;
+import helix.gyre.BlendSpace;
+import helix.gyre.Body3d;
+import helix.gyre.BoxShape;
+import helix.gyre.CapsuleShape3d;
+import helix.gyre.Collider3d;
+import helix.gyre.ColliderHit3d;
+import helix.gyre.DirectionalLight3d;
+import helix.gyre.HemisphereLight;
+import helix.gyre.Layer3d;
+import helix.gyre.Model3d;
+import helix.gyre.Node3d;
+import helix.gyre.Resources;
+import helix.gyre.Scene;
+import helix.platform.Key;
+import helix.platform.MouseButton;
+
+/** The suite's first milestone in Gyre (docs/SPEC.md, M1): one room, one hero.
+
+	The room is the suite's level kit (KayKit Dungeon Remastered) placed under a node scaled 0.75: a lower floor, a raised floor along
+	its far wall, every stair type of the kit up to it, and a ramp. The hero is the suite's character (Ultimate Modular Women), five
+	files bound to one skeleton, with a sword.
+
+	- The left button moves the hero to the place clicked, held to keep following the cursor.
+	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards
+	  through a blend space of Idle, Walk, Run, Run_Back, Run_Left and Run_Right.
+	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
+	  "hit" event is printed with the slash's time.
+
+	Options (`--name=value` natively, `?name=value` in a page): `quit_after_frame` quits after that frame; `script=1` replaces the
+	input with the suite's scripted run (the hero runs a circle while aiming around it and attacking); `measure=1` scripts the run,
+	warms up 120 frames, times 600 and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits. `machine` names the
+	machine in the line (`desk` by default). */
+class Main {
+	static function main():Void {
+		new Application({title: "Gyre: ARPG M1", designWidth: 1280, designHeight: 720}).run(new RoomScene());
+	}
+}
+
+/** The room, the hero and the input. */
+class RoomScene extends Scene {
+	// The kit's pieces are placed in its own units, under a node of this scale: a 3 m grid, 0.375 m steps.
+	static inline final KIT_SCALE = .75;
+	static inline final RUN_SPEED = 4.2;
+	static inline final TURN_RATE = 14.;
+	static inline final BLEND_RATE = 10.;
+	// The scripted circle's turn, radians a second: a circle of 4.7 m at run speed.
+	static inline final SCRIPT_TURN = .9;
+	static inline final LEVEL_GROUP = 1;
+	static inline final HERO_GROUP = 2;
+
+	final world = new Layer3d();
+	var resources:Resources;
+	var level:Node3d;
+	var hero:Body3d;
+	var body:Model3d;
+	var arms:AnimationLayer3d;
+	final running = new BlendSpace();
+
+	// The hero's facing (radians about y, 0 along +z), and its blend position, eased toward the target.
+	var facing = 0.;
+	var blendX = 0.;
+	var blendY = 0.;
+	// The place clicked, while the hero walks to it.
+	var hasTarget = false;
+	var targetX = 0.;
+	var targetZ = 0.;
+	// The cursor's place on the ground, while it is over the level.
+	var aimed = false;
+	var aimX = 0.;
+	var aimZ = 0.;
+	var attacking = false;
+
+	final ray = new Ray3d();
+	final hit = new ColliderHit3d();
+	var scripted = false;
+	var scriptSeconds = 0.;
+	var frames = 0;
+	var measurement:Null<Measurement>;
+
+	/** Creates the scene, its background the dungeon's dark. */
+	public function new() {
+		super();
+		background = 0xff0b0d12;
+	}
+
+	override public function preload(resources:Resources):Void {
+		for (part in ["Body", "Feet", "Head", "Legs", "Backpack"])
+			resources.loadModelData('assets/characters/Adventurer/Adventurer_$part.glb');
+		resources.loadModelData("assets/characters/Sword.glb");
+		resources.loadAnimationData("assets/characters/Animations.glb");
+		for (piece in [
+			"floor_tile_large.gltf",
+			"wall.gltf",
+			"stairs.gltf",
+			"stairs_narrow.gltf",
+			"stairs_walled.gltf",
+			"stairs_wide.gltf",
+			"stairs_wood.gltf",
+			"stairs_wood_decorated.gltf"
+		])
+			resources.loadModelData('assets/dungeon/$piece.glb');
+	}
+
+	override public function enter():Void {
+		resources = application.resources;
+		var actions = application.actions;
+		actions.bind("left", Keyboard(Key.A));
+		actions.bind("right", Keyboard(Key.D));
+		actions.bind("forward", Keyboard(Key.W));
+		actions.bind("back", Keyboard(Key.S));
+		actions.bind("move", Mouse(MouseButton.Left));
+		actions.bind("attack", Mouse(MouseButton.Right), Keyboard(Key.Space));
+		var config = application.config;
+		scripted = config.getInt("script", 0) == 1 || config.getInt("measure", 0) == 1;
+		if (config.getInt("measure", 0) == 1)
+			measurement = new Measurement(application, config.getString("machine", "desk"));
+
+		addLayer(world);
+		buildRoom();
+		buildHero();
+
+		var sun = world.root.add(new DirectionalLight3d());
+		sun.transform.lookAt(.6, -2, -1);
+		var sky = world.root.add(new HemisphereLight());
+		sky.skyColor = 0xff8090b0;
+		world.camera.follow(hero, 0, 10, 7);
+	}
+
+	// The room: in the kit's units, x across from -20 to 20, the lower floor's z from -6 to 14 at y 0, the raised floor's from -14 to
+	// -6 at y 4. Each stair's top is at its z 0 and its foot toward +z, so each is placed with its top at the raised floor's edge.
+	function buildRoom():Void {
+		level = world.root.add(new Node3d());
+		level.transform.scale.set(KIT_SCALE, KIT_SCALE, KIT_SCALE);
+		var x = -18;
+		while (x <= 18) {
+			var z = -12;
+			while (z <= 12) {
+				piece("floor_tile_large.gltf", x, z < -6 ? 4 : 0, z, 0);
+				z += 4;
+			}
+			// The far wall, on the raised floor.
+			piece("wall.gltf", x, 4, -14, 0);
+			x += 4;
+		}
+		// The side walls, rotated along z: on the raised floor beside it, on the lower floor beyond.
+		for (side in [-20, 20]) {
+			var z = -12;
+			while (z <= 12) {
+				piece("wall.gltf", side, z < -6 ? 4 : 0, z, Math.PI / 2);
+				z += 4;
+			}
+		}
+		// The raised floor's block, under its tiles.
+		block(40, 4, 8, 0xff3a3d45, 0, 2, -10, 0);
+		// The near wall isn't drawn, so the camera sees in: a solid alone.
+		levelCollider(new BoxShape(40, 4, 1), 0, 2, 14.5, 0);
+		// Every stair type, each top at the raised floor's edge (z -6).
+		for (stair in [
+			{name: "stairs.gltf", x: -16.5},
+			{name: "stairs_narrow.gltf", x: -11},
+			{name: "stairs_walled.gltf", x: -5.5},
+			{name: "stairs_wide.gltf", x: 1.5},
+			{name: "stairs_wood.gltf", x: 7.65},
+			{name: "stairs_wood_decorated.gltf", x: 11.95}
+		])
+			piece(stair.name, stair.x, 0, -6, 0);
+		// A ramp of 25 degrees, 4 wide, from the lower floor up to the raised floor's edge at x 17.
+		var angle = 25 * Math.PI / 180, thickness = .4;
+		var length = 4 / Math.sin(angle);
+		var run = 4 / Math.tan(angle);
+		block(4, thickness, length, 0xff4a4f5a, 17, 2
+			- thickness / 2 * Math.cos(angle), -6
+			+ run / 2
+			- thickness / 2 * Math.sin(angle), angle);
+	}
+
+	// A piece of the kit, its colliders its mesh's triangles.
+	function piece(name:String, x:Float, y:Float, z:Float, yaw:Float):Model3d {
+		var model = level.add(new Model3d(resources.loadModelData('assets/dungeon/$name.glb')));
+		model.transform.position.set(x, y, z);
+		model.transform.rotation.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
+		model.createMeshColliders();
+		return model;
+	}
+
+	// A solid box of the level drawn in a color, tilted about x.
+	function block(width:Float, height:Float, depth:Float, color:Int, x:Float, y:Float, z:Float, tilt:Float):Void {
+		var collider = levelCollider(new BoxShape(width, height, depth), x, y, z, tilt);
+		var material = resources.createMaterial3d();
+		material.resource.color = color;
+		collider.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(width, height, depth)), material));
+	}
+
+	function levelCollider(shape:BoxShape, x:Float, y:Float, z:Float, tilt:Float):Collider3d {
+		var collider = level.add(new Collider3d(shape));
+		collider.transform.position.set(x, y, z);
+		collider.transform.rotation.set(Math.sin(tilt / 2), 0, 0, Math.cos(tilt / 2));
+		return collider;
+	}
+
+	// The hero: a capsule body of the character's height, the character's five files on one skeleton and a sword, under it.
+	function buildHero():Void {
+		hero = world.root.add(new Body3d(new CapsuleShape3d(.35, 1.8)));
+		// Scripted, the hero starts at the circle's top, so the circle stays on the lower floor.
+		hero.transform.position.set(0, 1, scripted ? -.3 : 3);
+		hero.gravity = 20;
+		hero.stepHeight = .4;
+		// The hero apart from the level's group, so the cursor's ray meets the level alone.
+		hero.group = HERO_GROUP;
+		body = hero.add(new Model3d(resources.loadModelData("assets/characters/Adventurer/Adventurer_Body.glb")));
+		body.transform.position.y = -.9;
+		for (part in ["Feet", "Head", "Legs", "Backpack"])
+			body.add(new Model3d(resources.loadModelData('assets/characters/Adventurer/Adventurer_$part.glb'))).bindSkeleton(body);
+		body.add(new Model3d(resources.loadModelData("assets/characters/Sword.glb"))).bindSkeleton(body);
+		body.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
+
+		// The moves around the idle, in the hero's own directions (x to its right, y ahead), a walk toward a stop.
+		running.add("Idle", 0, 0);
+		running.add("Walk", 0, .45);
+		running.add("Run", 0, 1);
+		running.add("Run_Back", 0, -1);
+		running.add("Run_Left", -1, 0);
+		running.add("Run_Right", 1, 0);
+		body.base.playBlendSpace(running);
+
+		// The slash's moment of striking, once, on the data every model shares.
+		var data = resources.loadAnimationData("assets/characters/Animations.glb").resource;
+		for (slash in data.animations)
+			if (StringTools.endsWith(slash.name, "|Sword_Slash")) {
+				slash.removeEvents("hit");
+				slash.addEvent(slash.duration * .4, "hit");
+			}
+
+		arms = body.createLayer("Abdomen");
+		arms.onEvent = (event, animation) -> if (event == "hit") trace('hit at ${Math.round(arms.time * 100) / 100} s of $animation');
+		arms.onComplete = name -> {
+			attacking = false;
+			arms.stop(.2);
+		};
+	}
+
+	override public function update(delta:Float):Void {
+		var moveX = 0., moveZ = 0., attack = false;
+		if (scripted) {
+			// The suite's scripted run: a circle at run speed on the lower floor, the aim circling the hero faster, a slash every
+			// 1.2 seconds.
+			scriptSeconds += delta;
+			var heading = scriptSeconds * SCRIPT_TURN;
+			moveX = Math.cos(heading);
+			moveZ = Math.sin(heading);
+			var p = hero.transform.position, around = scriptSeconds * 1.7;
+			aimed = true;
+			aimX = p.x + Math.cos(around) * 4;
+			aimZ = p.z + Math.sin(around) * 4;
+			attack = Std.int(scriptSeconds / 1.2) != Std.int((scriptSeconds - delta) / 1.2);
+		} else {
+			var actions = application.actions;
+			moveX = actions.getAxis("left", "right");
+			moveZ = actions.getAxis("forward", "back");
+			findAim();
+			var pointer = application.pointer;
+			if (actions.isDown("move") && aimed && !pointer.overUi) {
+				hasTarget = true;
+				targetX = aimX;
+				targetZ = aimZ;
+			}
+			attack = actions.isPressed("attack");
+		}
+		var length = Math.sqrt(moveX * moveX + moveZ * moveZ);
+		var keyed = length > 0;
+		if (keyed) {
+			// The keys move relative to the camera, which looks along -z from above: they are the world's directions.
+			moveX /= length;
+			moveZ /= length;
+			hasTarget = false;
+		} else if (hasTarget) {
+			var p = hero.transform.position;
+			var dx = targetX - p.x, dz = targetZ - p.z;
+			var distance = Math.sqrt(dx * dx + dz * dz);
+			if (distance < .15)
+				hasTarget = false;
+			else {
+				// Slowing over the last metre, toward the walk.
+				var scale = distance < 1 ? distance : 1;
+				moveX = dx / distance * scale;
+				moveZ = dz / distance * scale;
+			}
+		}
+		var speed = Math.sqrt(moveX * moveX + moveZ * moveZ);
+		hero.velocity.x = moveX * RUN_SPEED;
+		hero.velocity.z = moveZ * RUN_SPEED;
+
+		// Facing: the cursor while the keys move or an attack plays, else the way the hero moves.
+		var p = hero.transform.position;
+		var wanted = facing;
+		if ((keyed || attacking || attack) && aimed && (aimX - p.x) * (aimX - p.x) + (aimZ - p.z) * (aimZ - p.z) > .01)
+			wanted = Math.atan2(aimX - p.x, aimZ - p.z);
+		else if (speed > .05)
+			wanted = Math.atan2(moveX, moveZ);
+		var turn = wanted - facing;
+		while (turn > Math.PI)
+			turn -= 2 * Math.PI;
+		while (turn < -Math.PI)
+			turn += 2 * Math.PI;
+		var most = TURN_RATE * delta;
+		facing += turn > most ? most : turn < -most ? -most : turn;
+		body.transform.rotation.set(0, Math.sin(facing / 2), 0, Math.cos(facing / 2));
+
+		// The blend position: the move in the hero's own directions, ahead along its facing and right of it.
+		var aheadX = Math.sin(facing), aheadZ = Math.cos(facing);
+		var targetY = moveX * aheadX + moveZ * aheadZ,
+			targetRight = -(moveX * aheadZ - moveZ * aheadX);
+		var ease = 1 - Math.exp(-BLEND_RATE * delta);
+		blendX += (targetRight - blendX) * ease;
+		blendY += (targetY - blendY) * ease;
+		body.base.setBlendPosition(blendX, blendY);
+
+		if (attack && !attacking) {
+			attacking = true;
+			arms.play("Sword_Slash", .1, false);
+		}
+
+		frames++;
+		if (measurement != null && measurement.record(frames))
+			application.quit();
+		var last = application.config.getInt("quit_after_frame", -1);
+		if (last > 0 && frames >= last)
+			application.quit();
+	}
+
+	// The cursor's place on the level, where a ray through it meets the level's colliders.
+	function findAim():Void {
+		var pointer = application.pointer;
+		aimed = false;
+		if (!pointer.present)
+			return;
+		world.camera.computeRay(pointer.x, pointer.y, ray);
+		if (world.castRay(ray, 200, LEVEL_GROUP, hit) == null)
+			return;
+		aimed = true;
+		aimX = ray.origin.x + ray.direction.x * hit.distance;
+		aimZ = ray.origin.z + ray.direction.z * hit.distance;
+	}
+}

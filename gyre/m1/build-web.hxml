@@ -1,0 +1,10 @@
+# The ARPG suite's M1 in a page: haxe build-web.hxml -> web/app.js, beside web/index.html; serve web/ and open it. The suite's assets
+# are copied into web/assets/ from the suite's assets/ as it builds (SuiteAssets). ?measure=1 prints the suite's measurement line.
+-lib helix-gyre
+-D helix-company=helix
+-D helix-product=gyre-arpg-m1
+-cp .
+-main Main
+-dce full
+--macro SuiteAssets.copy("web")
+-js web/app.js

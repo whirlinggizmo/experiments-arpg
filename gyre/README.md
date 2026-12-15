@@ -1,0 +1,20 @@
+# Gyre's milestones
+
+Gyre's entries in the suite, one directory a milestone, each built against helix-gyre's libraries. The engine's features are
+helix-gyre's (engines/gyre); a milestone holds only the game's own code.
+
+## Building
+
+The libraries are read from helix-gyre's haxelib, beside this repository:
+
+```sh
+export HAXELIB_PATH=../../../helix-gyre/build/haxelib   # from a milestone's directory
+haxe build-web.hxml       # web/app.js beside web/index.html; serve web/
+haxe build-native.hxml    # native/Main
+```
+
+Each build copies the suite's assets it loads into its directory (`SuiteAssets`). `?measure=1` in a page, or `--measure=1` natively, runs
+the suite's scripted input, times it and prints the measurement line (docs/MEASUREMENTS.md). The line's `engine_version` is helix-gyre's
+commit.
+
+- [m1](m1/): one room, one hero.

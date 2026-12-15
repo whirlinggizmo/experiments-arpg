@@ -1,0 +1,4 @@
+# What a Gyre milestone builds: its code, the suite's assets copied beside it, and the native build.
+gyre/m*/web/app.js
+gyre/m*/web/assets/
+gyre/m*/native/

@@ -1,0 +1,12 @@
+# The ARPG suite's M1 natively, SDL3 drawing with GL: haxe build-native.hxml -> native/Main (helix-gyre's BUILDING.md). The suite's assets are copied
+# into native/assets/ from the suite's assets/ as it builds (SuiteAssets). --measure=1 prints the suite's measurement line.
+-lib helix-gyre
+-D helix-company=helix
+-D helix-product=gyre-arpg-m1
+-cp .
+-main Main
+-dce full
+-D HXCPP_COMPILE_THREADS=4
+--macro sys.FileSystem.createDirectory("native")
+--macro SuiteAssets.copy("native")
+-cpp native
