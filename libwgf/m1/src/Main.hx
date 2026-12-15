@@ -6,7 +6,7 @@ import wgf.*;
 	The room is Gyre's (gyre/m1), so the two draw the same frames: the suite's level kit (KayKit Dungeon Remastered) placed under an
 	actor scaled 0.75, a lower floor, a raised floor along its far wall, every stair type of the kit up to it, and a ramp. Its
 	collision is one static mesh body, read from the models under that actor. The hero is the suite's character (Ultimate Modular
-	Women), five files on one skeleton, with a sword in its hand, on a character body of step height 0.4.
+	Women), five files and a sword merged on one skeleton into one model, on a character body of step height 0.4.
 
 	- The left button moves the hero to the place clicked, held to keep following the cursor.
 	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards,
@@ -52,10 +52,8 @@ class Main {
 	static final pieces:Array<Model> = [];
 	static var levelBuilt = false;
 	static var hero:Body3d;
-	static var body:Actor;
-	static final parts:Array<Model> = [];
+	static var body:Model;
 	static var clips:Mesh;
-	static var swordRoot:Model;
 	static var ready = false;
 
 	static var running:BlendSpace;
@@ -216,40 +214,32 @@ class Main {
 		return true;
 	}
 
-	// The hero: a character body of the character's height, the character's five files and a sword under it.
+	// The hero: an actor for its character body (made once the level's is), the character under it.
 	static function buildHero() {
 		hero = Actor.create();
 		hero.setName("hero");
 		hero.setParent(layer);
 		// Scripted, the hero starts at the circle's top, so the circle stays on the lower floor.
 		hero.setPosition(0, 1, scripted ? -0.3 : 3);
-		body = Actor.create();
+		// The five files and the sword, merged on the body's skeleton into one mesh: one model, one blend, one attack layer,
+		// one event queue. The sword's file places it under Middle1.R, so it follows her hand through every clip.
+		final meshes = [for (name in PARTS) Mesh.create('characters/Adventurer/Adventurer_$name.glb')];
+		meshes.push(Mesh.create("characters/Sword.glb"));
+		final merged = Mesh.createMerged(meshes, meshes[0]); // pending until its pieces load, which are held for the run
+		body = Model.create(merged);
+		Resource.release(merged);
+		clips = Mesh.create("characters/Animations.glb");
+		body.setAnimations(clips); // the clips file's channels move the skeleton's nodes of the same names
 		body.setPosition(0, -0.9, 0);
 		body.setParent(hero);
-		clips = Mesh.create("characters/Animations.glb");
-		for (name in PARTS) {
-			final part = Model.create(Mesh.create('characters/Adventurer/Adventurer_$name.glb'));
-			part.setAnimations(clips); // the clips file's channels move this file's nodes of the same names
-			part.setParent(body);
-			parts.push(part);
-		}
-		swordRoot = Model.create(Mesh.create("characters/Sword.glb"));
 	}
 
-	// Once everything is loaded: the level's body made, the sword in the hand, the clips found.
+	// Once everything is loaded: the level's and the hero's bodies made, the clips found.
 	static function getReady():Bool {
 		if (!levelBuilt)
 			levelBuilt = buildLevelBody();
-		if (!levelBuilt || swordRoot.getChildCount() == 0 || parts[0].getAnimationCount() == 0)
+		if (!levelBuilt || body.getChildCount() == 0 || body.getAnimationCount() == 0)
 			return false;
-		for (p in parts)
-			if (p.getChildCount() == 0)
-				return false;
-		// The sword's file holds the skeleton with the sword under Middle1.R, in the bind pose's hand: its node is moved to the
-		// hero's own Middle1.R, so it keeps that place in her hand through every clip.
-		final hand = parts[0].findNode("Middle1.R"), sword = swordRoot.findNode("Sword");
-		if (!hand.isNone() && !sword.isNone())
-			sword.setParent(hand);
 		// The hero's body, made with the level's, so it doesn't fall before the level's collision is there.
 		hero.addComponent(Component.BODY3D);
 		hero.setType(Body3dType.CHARACTER);
@@ -265,13 +255,11 @@ class Main {
 		running.add("CharacterArmature|Run_Back", 0, -1);
 		running.add("CharacterArmature|Run_Left", -1, 0);
 		running.add("CharacterArmature|Run_Right", 1, 0);
-		for (p in parts) {
-			p.setAnimationLoop(true);
-			p.playBlendSpace(running, 0);
-		}
+		body.setAnimationLoop(true);
+		body.playBlendSpace(running, 0);
 		// The slash's moment of striking, once, on the clips every part plays.
-		slash = parts[0].findAnimation("CharacterArmature|Sword_Slash");
-		clips.setAnimationEvent(slash, parts[0].getAnimationDuration(slash) * HIT_AT, HIT);
+		slash = body.findAnimation("CharacterArmature|Sword_Slash");
+		clips.setAnimationEvent(slash, body.getAnimationDuration(slash) * HIT_AT, HIT);
 		Probe.setValue("m1.ready", 1);
 		return true;
 	}
@@ -362,33 +350,28 @@ class Main {
 		final ease = 1 - Math.exp(-BLEND_RATE * delta);
 		blendX += (targetRight - blendX) * ease;
 		blendY += (targetAhead - blendY) * ease;
-		for (part in parts)
-			part.setBlendPosition(blendX, blendY);
+		body.setBlendPosition(blendX, blendY);
 
 		if (attack && !attacking) {
 			attacking = true;
 			attackTime = 0;
-			for (part in parts)
-				part.playLayerAnimation(0, slash, UPPER_BODY, 0.1, false);
+			body.playLayerAnimation(0, slash, UPPER_BODY, 0.1, false);
 		}
 		if (attacking) {
 			attackTime += delta;
-			if (parts[0].getLayerState(0) == PlayState.COMPLETE) {
+			if (body.getLayerState(0) == PlayState.COMPLETE) {
 				attacking = false;
-				for (part in parts)
-					part.stopLayerAnimation(0, FADE);
+				body.stopLayerAnimation(0, FADE);
 			}
 		}
 
-		// The clips' events: the slash's hit, at its event's time (the body's events alone: every part passes the same).
-		final count = parts[0].popAnimationEvents(events);
+		// The clips' events: the slash's hit, at its event's time.
+		final count = body.popAnimationEvents(events);
 		for (i in 0...count)
 			if (events[i] == HIT) {
 				hits++;
 				Log.message(LogLevel.INFO, 'hit at ${Math.round(attackTime * 100) / 100} s of Sword_Slash');
 			}
-		for (i in 1...parts.length)
-			parts[i].popAnimationEvents(events); // emptied, so a part's queue doesn't fill
 		Probe.setValue("m1.grounded", hero.isGrounded() ? 1 : 0);
 		final moved = hero.getVelocity(velocity);
 		Probe.setValue("m1.speed", Math.sqrt(moved.x * moved.x + moved.z * moved.z));
