@@ -6,8 +6,12 @@ milestones from the same assets, and is measured the same way. An example is nev
 and art are the suite's own.
 
 The engines compared are Gyre (Haxe, compiled to JavaScript for the web and through hxcpp natively) and libwgf (a C library on sokol
-and Jolt, compiled with Emscripten to WebAssembly for the web and natively for the desktop, its games written in JavaScript through
-its binding or in C). raylib in C is the yardstick both are related through, as in their earlier comparisons.
+and Jolt, compiled with Emscripten to WebAssembly for the web and natively for the desktop).
+
+Both engines' main entries are written in Haxe, libwgf's through its Haxe binding (libwgf-haxe), so the game's language is the same and
+only the core differs: libwgf's WebAssembly against Gyre's JavaScript. A feature heavy enough may go into a C library exported to
+Haxe, in either engine. Beside libwgf's main entry, a Zen-C entry is the row compiled entirely to WebAssembly, and Beef and daslang
+entries are optional extra rows. raylib in C is the yardstick both are related through, as in their earlier comparisons.
 
 Each engine builds the milestones in its own order, and the two are compared at each milestone as each reaches it. This file is the
 spec both engines cite. A change to it is agreed for both.
@@ -155,5 +159,3 @@ Both engines load the same files from assets/, glTF for models and levels, each 
 1. The laptop: which machine, and its budgets for M3 and M4.
 2. M7's latency, correction rate and bandwidth figures.
 3. The measurement format's fields (docs/MEASUREMENTS.md), until both engines print it.
-4. The language of libwgf's game code: JavaScript through its binding, so the two differ only below the game (a WebAssembly core
-   against a JavaScript one), or C, the whole game compiled to WebAssembly.
