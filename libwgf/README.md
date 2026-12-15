@@ -24,6 +24,8 @@ haxe build.native.hxml -debug -D wgf_headless -D wgf_autopilot
 LIBWGF_AUTOPILOT=autopilot/smoke.autopilot bin/native/Main-debug --script=1
 ```
 
+M1's `autopilot/climb.autopilot`, flown with `--start_x=<a stair's x>` (the file lists them), expects the hero up that stair.
+
 `haxelib run libwgf watch` (the binding's) sums up a run's values over its frames:
 `haxelib run libwgf watch --base autopilot/smoke.autopilot hero transform.position.y -- --script=1`.
 

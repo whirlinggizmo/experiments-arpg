@@ -1,0 +1,9 @@
+wgf-autopilot 1
+# A stair climbed: W held from the hero's start for 190 frames runs it up the stair at its x (--start_x), onto the raised floor.
+# The stairs' x: stairs -12.375, stairs_narrow -8.25, stairs_walled -4.125, stairs_wide 1.125, stairs_wood 5.7375,
+# stairs_wood_decorated 8.9625, and the ramp 12.75.
+at 0 wait m1.ready == 1
+at 10 key down w
+at 200 key up w
+at 200 expect m1.y > 3.8
+at 201 end
