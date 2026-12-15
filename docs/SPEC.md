@@ -86,6 +86,9 @@ in a clip: a footstep, the moment an attack hits).
 The directional clips are runs, so strafing and walking backwards are at run speed: the blend space blends Run, Run_Back, Run_Left
 and Run_Right by the angle between moving and facing, and Walk and Idle toward a stop.
 
+The hero's step height is 0.4, against the scaled stairs' 0.375: the room includes every stair type of the kit, the narrow one
+too, so the bar tests each.
+
 Passes when: the hero never sticks on a wall or a step, the feet don't visibly slide while running in any direction, an attack hits
 at its event's time, and the example's size and frame time are recorded.
 
@@ -121,6 +124,9 @@ Torches along the walls, spell lights that move, blood and scorch marks on the f
 
 An engine needs: many lights per pixel (clustered forward or another way), point lights that cast shadows, normal maps, decals (a
 texture projected onto the level), bloom and color grading, and particles that are textured, animated and lit, with trails.
+
+The kit's pieces map into its atlas, so a tiling material can't be laid on them. M4's floors and walls are pieces of their own, the
+suite's, whose texture coordinates span the tile, drawn with the ambientCG materials. The kit provides the stairs, trims and props.
 
 Passes when: 64 lights in view, 4 of them casting shadows, hold the budget on the laptop.
 
@@ -161,7 +167,12 @@ Both engines load the same files from assets/, glTF for models and levels, each 
   shared skeleton, and its clips in Animations.glb (Idle, Walk, Run, Run_Back, Run_Left, Run_Right, Sword_Slash, HitRecieve, Death,
   Roll among them). The hero and every monster use it, the monsters told apart by outfit and tint. Quaternius's Universal Animation
   Library (CC0) is on another skeleton, so its clips wait until an engine retargets clips between skeletons.
-- **Levels:** a CC0 modular dungeon kit (Quaternius or Kenney).
+- **Levels:** KayKit Dungeon Remastered (CC0), in assets/dungeon/: walls, floors, stairs, doorways, pillars, torches, candles and
+  props, on a 4 unit grid, sharing one texture atlas. A level file places its pieces under one root node scaled 0.75, so the grid is 3
+  m, a wall 3 m high, a stair's step 0.375 and a doorway about 2.06 high against the characters' 1.83. Both engines read the scale from
+  the level file, and build collision from the same scaled transforms.
+- **Materials:** ambientCG's PavingStones150 (floors) and Bricks113A (walls), CC0, in assets/materials/, at 1K: color, normal
+  (OpenGL's convention, as glTF's), roughness and ambient occlusion.
 
 ## 5. Questions
 

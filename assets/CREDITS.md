@@ -5,6 +5,9 @@ Every file in assets/, with its author, source and licence. A file is added here
 | Files | Author | Source | Licence |
 | --- | --- | --- | --- |
 | characters/ (each outfit's Body, Feet, Head and Legs, Animations.glb, Sword.glb, Gun.glb) | Quaternius | Ultimate Modular Women, its separate skeletal meshes and animations as glb | CC0 1.0, its License.txt kept as characters/License.txt |
+| dungeon/ (203 pieces as .glb, each embedding dungeon_texture.png, also kept beside them) | Kay Lousberg (www.kaylousberg.com) | KayKit Dungeon Remastered 1.0, github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0, its Assets/gltf | CC0 1.0, its LICENSE.txt kept as dungeon/LICENSE.txt |
+| materials/PavingStones150/ | ambientCG (ambientcg.com) | PavingStones150, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
+| materials/Bricks113A/ | ambientCG (ambientcg.com) | Bricks113A, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
 
 characters/License.txt is the pack's own, as it came. Its title names the Ultimate Modular Males pack, the file Quaternius ships with
 both packs. Its licence, CC0 1.0, is the same.
