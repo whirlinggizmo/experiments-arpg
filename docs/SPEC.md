@@ -83,7 +83,10 @@ An engine needs: collision against a level's mesh with steps and slopes, the cur
 clips blended by the angle between moving and facing, and by speed), bone masks for the upper body, and animation events (a named time
 in a clip: a footstep, the moment an attack hits).
 
-Passes when: the hero never sticks on a wall or a step, the feet don't visibly slide while strafing or walking backwards, an attack hits
+The directional clips are runs, so strafing and walking backwards are at run speed: the blend space blends Run, Run_Back, Run_Left
+and Run_Right by the angle between moving and facing, and Walk and Idle toward a stop.
+
+Passes when: the hero never sticks on a wall or a step, the feet don't visibly slide while running in any direction, an attack hits
 at its event's time, and the example's size and frame time are recorded.
 
 ### M2. A pack fight
@@ -93,6 +96,10 @@ A pack of 50 monsters finds the hero through the room, surrounds it, fights and 
 An engine needs: a nav mesh built from the level and paths found on it; steering, so monsters follow their paths and keep apart;
 hits (an attack's shape finding the monsters it touches); root motion; and an animation state machine for each monster's idle, walk,
 attack, hit and death.
+
+The characters' clips are in place: none moves its root. Until an engine retargets clips, root motion in M2 is a lunge played in place
+whose movement is given as data beside the clip (a distance over the clip's time), which the engine applies as root motion. Both engines
+read the same data.
 
 Passes when: 50 monsters hold the budget on the desk machine's page and the laptop's, none walks through a wall, and paths go around other
 monsters rather than into them.
@@ -150,8 +157,10 @@ the bandwidth per client stays under an agreed figure, and a client on a page an
 
 Both engines load the same files from assets/, glTF for models and levels, each with its licence in assets/CREDITS.md:
 
-- **Characters:** Quaternius's Universal Animation Library (CC0), when its clips include the walks M1 needs (strafing and walking
-  backwards).
+- **Characters:** Quaternius's Ultimate Modular Women (CC0), in assets/characters/: each outfit's Body, Feet, Head and Legs on one
+  shared skeleton, and its clips in Animations.glb (Idle, Walk, Run, Run_Back, Run_Left, Run_Right, Sword_Slash, HitRecieve, Death,
+  Roll among them). The hero and every monster use it, the monsters told apart by outfit and tint. Quaternius's Universal Animation
+  Library (CC0) is on another skeleton, so its clips wait until an engine retargets clips between skeletons.
 - **Levels:** a CC0 modular dungeon kit (Quaternius or Kenney).
 
 ## 5. Questions
