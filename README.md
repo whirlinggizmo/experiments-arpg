@@ -7,3 +7,4 @@ assets/ directly. Both measure the milestones the same way.
 - [docs/SPEC.md](docs/SPEC.md): the milestones, their bars, the targets and the budgets.
 - assets/: the models and levels every engine loads, with [assets/CREDITS.md](assets/CREDITS.md).
 - [gyre/](gyre/): Gyre's milestones.
+- [libwgf/](libwgf/): libwgf's milestones.

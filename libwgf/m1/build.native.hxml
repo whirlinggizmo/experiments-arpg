@@ -1,0 +1,6 @@
+# M1 on the desktop: `haxe build.native.hxml` writes bin/native/Main (Main-debug with -debug). The suite's assets it
+# loads are copied into bin/native/assets/ from the suite's assets/ (SuiteAssets).
+common.hxml
+-D HXCPP_M64
+--macro SuiteAssets.copy("bin/native")
+--cpp bin/native

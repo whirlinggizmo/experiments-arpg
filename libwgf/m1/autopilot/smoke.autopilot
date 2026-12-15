@@ -1,0 +1,7 @@
+wgf-autopilot 1
+# The scripted run's first seconds: the room and the hero loaded, the hero on the floor and moving.
+at 0 wait m1.ready == 1
+at 120 expect m1.grounded == 1
+at 120 expect m1.speed > 3
+at 240 expect m1.hits >= 2
+at 240 end
