@@ -5,8 +5,9 @@ states that game as seven playable milestones, each an example with a bar it pas
 milestones from the same assets, and is measured the same way. An example is never a recreation of that game: its levels, characters
 and art are the suite's own.
 
-The engines compared are Gyre (Haxe, compiled to JavaScript for the web and through hxcpp natively) and libwgf (C, compiled to
-WebAssembly for the web). raylib in C is the yardstick both are related through, as in their earlier comparisons.
+The engines compared are Gyre (Haxe, compiled to JavaScript for the web and through hxcpp natively) and libwgf (a C library on sokol
+and Jolt, compiled with Emscripten to WebAssembly for the web and natively for the desktop, its games written in JavaScript through
+its binding or in C). raylib in C is the yardstick both are related through, as in their earlier comparisons.
 
 Each engine builds the milestones in its own order, and the two are compared at each milestone as each reaches it. This file is the
 spec both engines cite. A change to it is agreed for both.
@@ -49,8 +50,16 @@ A frame's budget is 16.7 ms at 60 frames a second, split roughly:
 A milestone passes when its example holds the budget over a timed run: warmed up for 120 frames, then 600 frames timed, each part's
 mean and 95th percentile reported. A run that only holds the mean doesn't pass.
 
-Every run prints one JSON line in the suite's format (docs/MEASUREMENTS.md, to be written): the engine, the milestone, the target,
-the machine, the counts, the frame time's mean and 95th percentile, each part's, and the example's size on the web, gzipped, measured
+The times are the CPU's: a frame's time is the main thread's work on it, not the time between frames, which on the desk machine is the
+display's refresh. Where work is done on the GPU in one engine and on the CPU in the other (skinning: libwgf poses on the CPU and skins
+on the GPU), each part counts the CPU's share, and the GPU's frame time is reported beside them where the target can measure it. Work
+on other threads is reported as its own figure, and the main thread's wait for it counts in the part that waits.
+
+Every run is the same in both engines: the suite's seed, the monsters' places and the camera's path from a file in the suite, and the
+player's input scripted, so two runs of a milestone draw the same frames.
+
+Every run prints one JSON line in the suite's format (docs/MEASUREMENTS.md): the engine, the milestone, the target, the machine,
+the counts, the frame time's mean and 95th percentile, each part's, and the example's code and assets on the web, gzipped, measured
 the same way by both engines.
 
 ## 3. The milestones
@@ -81,7 +90,7 @@ An engine needs: a nav mesh built from the level and paths found on it; steering
 hits (an attack's shape finding the monsters it touches); root motion; and an animation state machine for each monster's idle, walk,
 attack, hit and death.
 
-Passes when: 50 monsters hold 60 frames a second on the desk machine's page, none walks through a wall, and paths go around other
+Passes when: 50 monsters hold the budget on the desk machine's page and the laptop's, none walks through a wall, and paths go around other
 monsters rather than into them.
 
 ### M3. The horde
@@ -89,10 +98,11 @@ monsters rather than into them.
 300 to 600 monsters on the screen at once. The monsters are modular characters, a shared skeleton with parts and wearables, as an
 ARPG's are.
 
-An engine needs: the physics, the animation and the skins fast enough for the count.
+An engine needs: several skinned parts driven by one skeleton and one animation state, parts and wearables swapped at runtime, and
+the physics, the animation and the skins fast enough for the count, on several cores where the target allows.
 
-Passes when: 300 monsters keep physics, animation and skins within their budgets on the desk machine's page, and 600 hold 60 frames a
-second on the desk machine natively. The laptop's figure at 300 is recorded and given a bar.
+Passes when: 300 monsters keep physics, animation and skins within their budgets on the desk machine's page, and 600 hold the budget
+on the desk machine natively. The page's figure at 600 and the laptop's at 300 are recorded, and the laptop's is given a bar.
 
 ### M4. It looks like a dungeon
 
@@ -144,4 +154,6 @@ Both engines load the same files from assets/, glTF for models and levels, each 
 
 1. The laptop: which machine, and its budgets for M3 and M4.
 2. M7's latency, correction rate and bandwidth figures.
-3. The measurement format's fields (docs/MEASUREMENTS.md).
+3. The measurement format's fields (docs/MEASUREMENTS.md), until both engines print it.
+4. The language of libwgf's game code: JavaScript through its binding, so the two differ only below the game (a WebAssembly core
+   against a JavaScript one), or C, the whole game compiled to WebAssembly.

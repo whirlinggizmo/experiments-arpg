@@ -1,0 +1,80 @@
+# Measurements
+
+Every timed run of a milestone prints one line of JSON, the last line its program writes, which a runner appends to a `.jsonl` file of
+results. Both engines print the same fields, so one tool compares them, and that tool decides from docs/SPEC.md's bars whether each run
+passed.
+
+## A run
+
+The example warms up for 120 frames, then times 600, its input scripted and its places and camera path read from the suite's files
+(docs/SPEC.md, section 2). The times are milliseconds on the CPU:
+
+- **A frame's time** is the main thread's work on it: from the frame's start to the end of its submit, before it waits for the next
+  frame. The time between frames is reported apart (`interval_ms`), as on the desk machine it's the display's refresh.
+- **A part's time** is the main thread's time in it during the frame, 0 in a frame without it (a frame without a fixed step has a
+  physics time of 0). The main thread's wait for other threads counts in the part that waits.
+- **Other threads' work** is the busiest other thread's time in the frame (`workers_ms`).
+- **The GPU's time** is reported where the target can measure it (`gpu_ms`): GL timer queries natively, and on the web
+  `EXT_disjoint_timer_query_webgl2`, which Chrome often lacks, so it may be absent there.
+
+## The line
+
+```json
+{
+  "suite": 1,
+  "engine": "gyre",
+  "engine_version": "244e46b0",
+  "milestone": "M3",
+  "target": "web",
+  "browser": "Chromium 140",
+  "machine": "desk",
+  "isolated": true,
+  "threads": 8,
+  "resolution": [1920, 1080, 1],
+  "scale_3d": 1,
+  "counts": {"monsters": 600},
+  "frames": 600,
+  "frame_ms": {"mean": 14.2, "p95": 16.1},
+  "interval_ms": {"mean": 16.7, "p95": 16.9},
+  "parts_ms": {
+    "physics": {"mean": 4.1, "p95": 4.9},
+    "animation": {"mean": 1.2, "p95": 1.4},
+    "skinning": {"mean": 0.9, "p95": 1.0},
+    "draw": {"mean": 3.8, "p95": 4.3},
+    "game": {"mean": 0.6, "p95": 0.8}
+  },
+  "workers_ms": {"mean": 2.1, "p95": 2.6},
+  "gpu_ms": {"mean": 6.3, "p95": 7.0},
+  "steps": {"mean": 1.0, "max": 2},
+  "draws": 140,
+  "triangles": 2400000,
+  "code_gzip": 212345,
+  "assets_gzip": 3412345
+}
+```
+
+| Field | What it is |
+| --- | --- |
+| `suite` | This format's version, 1. |
+| `engine`, `engine_version` | The engine's name, and its commit. |
+| `milestone` | M1 to M7, as docs/SPEC.md names them. |
+| `target` | `web` or `native`. |
+| `browser` | The browser's name and version on the web, absent natively. |
+| `machine` | `desk` or `laptop`, the machines docs/SPEC.md names. |
+| `isolated` | On the web, whether the page was cross-origin isolated. |
+| `threads` | The threads the engine's work ran on, the main one included. |
+| `resolution` | The canvas's or window's backing size and its device pixel ratio: `[width, height, dpr]`. |
+| `scale_3d` | The scale the 3D scene is drawn at, relative to `resolution`: 1 when it isn't scaled. |
+| `counts` | What the milestone's example contained: the counts its bar names (`monsters`, `lights`, `labels`, `players`). |
+| `frame_ms`, `interval_ms` | The frame's time and the time between frames: their means and 95th percentiles over the timed frames. |
+| `parts_ms` | Each part's mean and 95th percentile: `physics` (the fixed steps' collision and movement), `animation` (clips sampled and blended, bones placed), `skinning` (the skin matrices on the CPU), `draw` (culling, sorting and recording the draws on the CPU), `game` (the example's own code). |
+| `workers_ms` | The busiest other thread's time a frame, when `threads` is above 1. |
+| `gpu_ms` | The GPU's time a frame, where the target can measure it. |
+| `steps` | Fixed steps a frame: mean and most. |
+| `draws`, `triangles` | Means a frame, shadows included. |
+| `code_gzip` | On the web, the page, its scripts and its WebAssembly, each gzipped at level 9, summed. The figure that compares the engines. |
+| `assets_gzip` | On the web, everything else the run fetched, each file gzipped at level 9, summed. |
+
+An engine that can't measure a part separately reports it inside another and names which in `notes` (a string), rather than leaving a
+figure out. A field a run doesn't use is left out, not 0: `counts` names only what the milestone's bar counts, `browser` and the
+sizes are absent natively, and `workers_ms` is absent on one thread.
