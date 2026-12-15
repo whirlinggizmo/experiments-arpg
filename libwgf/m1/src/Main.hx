@@ -5,8 +5,8 @@ import wgf.*;
 
 	The room is Gyre's (gyre/m1), so the two draw the same frames: the suite's level kit (KayKit Dungeon Remastered) placed under an
 	actor scaled 0.75, a lower floor, a raised floor along its far wall, every stair type of the kit up to it, and a ramp. Its
-	collision is one static mesh body, read from the models under that actor. The hero is the suite's character (Ultimate Modular
-	Women), five files and a sword merged on one skeleton into one model, on a character body of step height 0.4.
+	collision is one mesh collider of the models under that actor. libwgf's arcade bodies move the hero, without Jolt. The hero is the suite's character (Ultimate Modular
+	Women), five files and a sword merged on one skeleton into one model, on an arcade capsule of step height 0.4.
 
 	- The left button moves the hero to the place clicked, held to keep following the cursor.
 	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards,
@@ -15,7 +15,8 @@ import wgf.*;
 	  hit event is logged with the slash's time.
 
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` replaces the input with the suite's scripted run (the hero
-	runs a circle while aiming around it and attacking), as Gyre's does; `quit_after_frame` quits after that frame.
+	runs a circle while aiming around it and attacking), as Gyre's does; `quit_after_frame` quits after that frame; `start_x` starts
+	the hero there across the room (each stair's x, held W running up it, tests its steps).
 
 	Probes, for an autopilot: m1.ready (1 once the room and the hero are loaded), m1.grounded, m1.speed (across the floor, units a
 	second), m1.x, m1.y, m1.z, and m1.hits (the attacks' hits so far).
@@ -30,7 +31,6 @@ class Main {
 	// The scripted circle's turn, radians a second: a circle of 4.7 m at run speed.
 	static inline final SCRIPT_TURN = 0.9;
 	static inline final LEVEL_LAYER = 1;
-	static inline final HERO_LAYER = 2;
 	// The mask's bone: the waist up attacks, the hips and the legs run on.
 	static inline final UPPER_BODY = "Abdomen";
 	// The slash's moment of striking, a fraction of its clip, as Gyre's, and its event's number.
@@ -49,9 +49,8 @@ class Main {
 	static var layer:Layer3d;
 	static var camera:Camera3d;
 	static var level:Actor;
-	static final pieces:Array<Model> = [];
-	static var levelBuilt = false;
-	static var hero:Body3d;
+	static final pieces:Array<Mesh> = [];
+	static var hero:Arcade3d;
 	static var body:Model;
 	static var clips:Mesh;
 	static var ready = false;
@@ -97,16 +96,14 @@ class Main {
 	}
 
 	static function init() {
-		// glTF files, a light that casts, 3D physics, and the character body: off until enabled, first in init (wgf_app.h)
+		// glTF files, a light that casts, and the 3D arcade bodies (without Jolt): off until enabled, first in init (wgf_app.h)
 		App.enableGltf();
 		App.enableShadows();
-		App.enablePhysics3d();
-		App.enableCharacters();
+		App.enableArcade3d();
 		Asset.setHost("assets");
 		scripted = App.getOptionInt("script", 0) == 1;
 		lastFrame = App.getOptionInt("quit_after_frame", -1);
 		Render.setClearColor(Color.make(11, 13, 18, 255));
-		Physics3d.setGravity(0, -20, 0);
 
 		layer = Layer3d.create();
 		camera = Camera3d.create();
@@ -166,23 +163,29 @@ class Main {
 		block(4, thickness, length, 0x4a4f5a, 17, 2 - thickness / 2 * Math.cos(angle),
 			-6 + run / 2 - thickness / 2 * Math.sin(angle), angle);
 
-		// The near wall isn't drawn, so the camera sees in: a body alone, in meters (a box's size isn't scaled with its actor).
-		final near:Body3d = Actor.create();
+		// The level's collision: a mesh collider of the triangles of every model under it, as they are drawn, scale included, made
+		// as they load.
+		final solid:Collider = level;
+		level.addComponent(Component.COLLIDER);
+		solid.setMesh();
+		solid.setCollisionLayer(LEVEL_LAYER);
+		// The near wall isn't drawn, so the camera sees in: a box collider alone, in meters, outside the scaled actor.
+		final near:Collider = Actor.create();
 		near.setParent(layer);
 		near.setPosition(0, 2 * KIT_SCALE, 14.5 * KIT_SCALE);
-		near.addComponent(Component.BODY3D);
-		near.setType(Body3dType.STATIC);
-		near.setShape(Body3dShape.BOX, 40 * KIT_SCALE, 4 * KIT_SCALE, 1 * KIT_SCALE);
+		near.addComponent(Component.COLLIDER);
+		near.setBox(40 * KIT_SCALE, 4 * KIT_SCALE, 1 * KIT_SCALE);
 		near.setCollisionLayer(LEVEL_LAYER);
 	}
 
 	// A piece of the kit, in its units, turned `yaw` about y.
 	static function piece(name:String, x:Float, y:Float, z:Float, yaw:Float) {
-		final model = Model.create(Mesh.create('dungeon/$name.gltf.glb'));
+		final mesh = Mesh.create('dungeon/$name.gltf.glb');
+		final model = Model.create(mesh);
 		model.setPosition(x, y, z);
 		model.setRotation(0, yaw, 0);
 		model.setParent(level);
-		pieces.push(model);
+		pieces.push(mesh);
 	}
 
 	// A solid box of the level drawn in a color (0xRRGGBB), tilted about x.
@@ -201,26 +204,13 @@ class Main {
 		model.setParent(level);
 	}
 
-	// The level's collision, once its pieces are loaded: one static body of their triangles, as they are drawn, scale included.
-	static function buildLevelBody():Bool {
-		for (p in pieces)
-			if (p.getChildCount() == 0)
-				return false;
-		final body:Body3d = level;
-		level.addComponent(Component.BODY3D);
-		body.setType(Body3dType.STATIC);
-		body.setShape(Body3dShape.MESH, 1, 1, 1);
-		body.setCollisionLayer(LEVEL_LAYER);
-		return true;
-	}
-
-	// The hero: an actor for its character body (made once the level's is), the character under it.
+	// The hero: an actor for its arcade body (made once the level is loaded), the character under it.
 	static function buildHero() {
 		hero = Actor.create();
 		hero.setName("hero");
 		hero.setParent(layer);
 		// Scripted, the hero starts at the circle's top, so the circle stays on the lower floor.
-		hero.setPosition(0, 1, scripted ? -0.3 : 3);
+		hero.setPosition(App.getOptionFloat("start_x", 0), 1, scripted ? -0.3 : 3);
 		// The five files and the sword, merged on the body's skeleton into one mesh: one model, one blend, one attack layer,
 		// one event queue. The sword's file places it under Middle1.R, so it follows her hand through every clip.
 		final meshes = [for (name in PARTS) Mesh.create('characters/Adventurer/Adventurer_$name.glb')];
@@ -234,19 +224,20 @@ class Main {
 		body.setParent(hero);
 	}
 
-	// Once everything is loaded: the level's and the hero's bodies made, the clips found.
+	// Once everything is loaded: the hero's body made, the clips found.
 	static function getReady():Bool {
-		if (!levelBuilt)
-			levelBuilt = buildLevelBody();
-		if (!levelBuilt || body.getChildCount() == 0 || body.getAnimationCount() == 0)
+		if (body.getChildCount() == 0 || body.getAnimationCount() == 0)
 			return false;
-		// The hero's body, made with the level's, so it doesn't fall before the level's collision is there.
-		hero.addComponent(Component.BODY3D);
-		hero.setType(Body3dType.CHARACTER);
-		hero.setShape(Body3dShape.CAPSULE, 0.35, 1.8, 0);
+		for (mesh in pieces)
+			if (Resource.getStatus(mesh) == ResourceStatus.PENDING)
+				return false;
+		// The hero's body, made once the level is loaded, so it doesn't fall before the level's collision is there: a capsule, its
+		// place its centre, standing on the level's colliders alone.
+		hero.addComponent(Component.ARCADE3D);
+		hero.setCapsule(0.35, 1.8);
 		hero.setStepHeight(0.4);
-		// The hero apart from the level's layer, so the cursor's ray meets the level alone.
-		hero.setCollisionLayer(HERO_LAYER);
+		hero.setGravity(20);
+		hero.setSolidMask(LEVEL_LAYER);
 		// The moves around the idle, in the hero's own directions (x to its right, y ahead), a walk toward a stop, as Gyre's.
 		running = BlendSpace.create();
 		running.add("CharacterArmature|Idle", 0, 0);
@@ -381,14 +372,14 @@ class Main {
 		Probe.setValue("m1.hits", hits);
 	}
 
-	// The cursor's place on the level, where a ray through it meets the level's bodies.
+	// The cursor's place on the level, where a ray through it meets the level's colliders.
 	static function findAim() {
 		aimed = false;
 		Mouse.getPosition(mouse);
 		final o = camera.screenToOrigin(mouse.x, mouse.y, at);
 		final ox = o.x, oy = o.y, oz = o.z;
 		final d = camera.screenToDirection(mouse.x, mouse.y, along);
-		if (Physics3d.castRay(ox, oy, oz, d.x, d.y, d.z, 200, LEVEL_LAYER, rayActors, rayHits) == 0)
+		if ((layer : Collider).castRay(ox, oy, oz, d.x, d.y, d.z, 200, LEVEL_LAYER, rayActors, rayHits) == 0)
 			return;
 		aimed = true;
 		aimX = rayHits[0];
