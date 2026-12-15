@@ -1,0 +1,147 @@
+# The ARPG suite
+
+A 3D action RPG in the style of Path of Exile 2, seen from above: a hero fighting crowds of monsters through dark dungeons. The suite
+states that game as seven playable milestones, each an example with a bar it passes or fails. Every engine compared builds the same
+milestones from the same assets, and is measured the same way. An example is never a recreation of that game: its levels, characters
+and art are the suite's own.
+
+The engines compared are Gyre (Haxe, compiled to JavaScript for the web and through hxcpp natively) and libwgf (C, compiled to
+WebAssembly for the web). raylib in C is the yardstick both are related through, as in their earlier comparisons.
+
+Each engine builds the milestones in its own order, and the two are compared at each milestone as each reaches it. This file is the
+spec both engines cite. A change to it is agreed for both.
+
+## 1. The targets
+
+Every milestone passes on two targets:
+
+- **Native:** the desktop build.
+- **Web:** a page in Chrome, or a browser built on Chromium (Edge, Brave). Other browsers aren't a target yet.
+
+Each target is checked on two machines:
+
+- **The desk machine:** 60 frames a second, every frame.
+- **A mid laptop with an integrated GPU:** the milestone's stated budget. This is the player the web build is for.
+
+The aim is 60 frames a second everywhere. The web may drop to 30 when a milestone's measurements show 60 can't be held there, decided
+per milestone from its numbers. At 30 the frame's budget doubles to 33.3 ms, and the fixed steps stay at 60 a second, two in each
+frame.
+
+Phones aren't a target of the comparison. An engine may keep a phone as an extra bar of its own (libwgf keeps a moto g power 2021),
+reported beside the suite's.
+
+A page may use several cores through a `SharedArrayBuffer` where it is cross-origin isolated (its server sends
+`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, or a service worker shim adds them). A
+page that isn't isolated must still run, on the cores it has without shared memory.
+
+## 2. The budget and the measurements
+
+A frame's budget is 16.7 ms at 60 frames a second, split roughly:
+
+| Part | Budget at 60 frames a second |
+| --- | --- |
+| Physics: the fixed steps' collision and movement | 4 ms |
+| Animation and skins: clips sampled and blended, bones placed, skin matrices | 3 ms |
+| Drawing on the CPU: culling, sorting, recording the draws | 4 ms |
+| The game's own code | 2 ms |
+| Spare, for the browser and the GPU's wait | 3.7 ms |
+
+A milestone passes when its example holds the budget over a timed run: warmed up for 120 frames, then 600 frames timed, each part's
+mean and 95th percentile reported. A run that only holds the mean doesn't pass.
+
+Every run prints one JSON line in the suite's format (docs/MEASUREMENTS.md, to be written): the engine, the milestone, the target,
+the machine, the counts, the frame time's mean and 95th percentile, each part's, and the example's size on the web, gzipped, measured
+the same way by both engines.
+
+## 3. The milestones
+
+### M1. One room, one hero
+
+The hero moves through a small room of walls, steps and ramps. The player moves it two ways:
+
+- **Click to move:** the hero walks to the place clicked, around the room's walls.
+- **WASD with the cursor aimed:** the keys move the hero relative to the camera, and the hero faces the cursor's place on the ground. It
+  strafes and walks backwards when the cursor is to its side or behind it. Attacks are aimed at the cursor and play on the upper body
+  while the legs keep walking.
+
+The camera follows from above. The hero has idle, walk (forward, back, left and right), run, attack and hit clips.
+
+An engine needs: collision against a level's mesh with steps and slopes, the cursor's place on the ground, a 2D blend space (the walk
+clips blended by the angle between moving and facing, and by speed), bone masks for the upper body, and animation events (a named time
+in a clip: a footstep, the moment an attack hits).
+
+Passes when: the hero never sticks on a wall or a step, the feet don't visibly slide while strafing or walking backwards, an attack hits
+at its event's time, and the example's size and frame time are recorded.
+
+### M2. A pack fight
+
+A pack of 50 monsters finds the hero through the room, surrounds it, fights and dies. A death leaves a burst of particles.
+
+An engine needs: a nav mesh built from the level and paths found on it; steering, so monsters follow their paths and keep apart;
+hits (an attack's shape finding the monsters it touches); root motion; and an animation state machine for each monster's idle, walk,
+attack, hit and death.
+
+Passes when: 50 monsters hold 60 frames a second on the desk machine's page, none walks through a wall, and paths go around other
+monsters rather than into them.
+
+### M3. The horde
+
+300 to 600 monsters on the screen at once. The monsters are modular characters, a shared skeleton with parts and wearables, as an
+ARPG's are.
+
+An engine needs: the physics, the animation and the skins fast enough for the count.
+
+Passes when: 300 monsters keep physics, animation and skins within their budgets on the desk machine's page, and 600 hold 60 frames a
+second on the desk machine natively. The laptop's figure at 300 is recorded and given a bar.
+
+### M4. It looks like a dungeon
+
+Torches along the walls, spell lights that move, blood and scorch marks on the floor, and a glow on the bright things.
+
+An engine needs: many lights per pixel (clustered forward or another way), point lights that cast shadows, normal maps, decals (a
+texture projected onto the level), bloom and color grading, and particles that are textured, animated and lit, with trails.
+
+Passes when: 64 lights in view, 4 of them casting shadows, hold the budget on the laptop.
+
+### M5. Loot and UI
+
+Monsters drop items, each labelled on the ground. The player picks them up into an inventory grid. The screen has health and mana
+globes and a skill bar.
+
+An engine needs: labels placed at a 3D place on the screen and kept apart so they don't overlap, an inventory grid with drag and drop,
+the globes and the skill bar.
+
+Passes when: 200 labels on the screen cost no frame over budget, and every text is readable at every size the UI scales to.
+
+### M6. A level, not a room
+
+Areas joined into a level, loaded while the player walks, and a save that restores the hero, the inventory and the area.
+
+An engine needs: areas loaded in the background, nav tiles joined as they load, and a save's data written and read.
+
+Passes when: walking between areas never costs a frame over budget, and a saved game restores as it was.
+
+### M7. Players together
+
+2 to 4 players fight through the same level, each in their own browser or native client, through an authoritative server. The server
+sends snapshots, and each client predicts its own hero and corrects it from them.
+
+An engine needs: a transport (WebSocket or WebTransport on the web), a server that runs the game, replication of the heroes, monsters
+and loot, and prediction with correction.
+
+Passes when, with 2 players: each player's input reaches the screen within an agreed latency, corrections stay under an agreed rate,
+the bandwidth per client stays under an agreed figure, and a client on a page and a native one play together.
+
+## 4. The content
+
+Both engines load the same files from assets/, glTF for models and levels, each with its licence in assets/CREDITS.md:
+
+- **Characters:** Quaternius's Universal Animation Library (CC0), when its clips include the walks M1 needs (strafing and walking
+  backwards).
+- **Levels:** a CC0 modular dungeon kit (Quaternius or Kenney).
+
+## 5. Questions
+
+1. The laptop: which machine, and its budgets for M3 and M4.
+2. M7's latency, correction rate and bandwidth figures.
+3. The measurement format's fields (docs/MEASUREMENTS.md).
