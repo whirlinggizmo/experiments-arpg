@@ -38,6 +38,8 @@ class Main {
 	static inline final BLEND_RATE = 10.0;
 	// How far behind the sideways moves the backward strafes are placed in the blend space.
 	static inline final BACK_STRAFE = 0.1;
+	// How far ahead or behind a move is, past sideways, before the blend swings between the strafes and the backward strafes.
+	static inline final BACK_SIDE = 0.2;
 	static inline final FADE = 0.2;
 	// The scripted circle's turn, radians a second: a circle of 4.7 m at run speed.
 	static inline final SCRIPT_TURN = 0.9;
@@ -80,6 +82,8 @@ class Main {
 	static var facing = 0.0;
 	static var blendX = 0.0;
 	static var blendY = 0.0;
+	// Whether the move is blended with the backward strafes, not the strafes.
+	static var backSide = false;
 	// The level's navmesh, and the path to the place clicked, while the hero walks it: its corners, three floats each, and the
 	// corner walked toward.
 	static var nav:Navmesh;
@@ -411,8 +415,16 @@ class Main {
 
 		// The blend position: the move in the hero's own directions, ahead along its facing and right of it, eased.
 		final aheadX = Math.sin(facing), aheadZ = Math.cos(facing);
-		final targetAhead = moveX * aheadX + moveZ * aheadZ;
+		var targetAhead = moveX * aheadX + moveZ * aheadZ;
 		final targetRight = -(moveX * aheadZ - moveZ * aheadX);
+		// Between a strafe and its backward strafe the hips turn neither way and the legs run both ways: running on the spot.
+		// So a move near sideways keeps to one of them, the forward strafe until the move is clearly behind, the backward one
+		// until it is clearly ahead, and the eased position swings across once.
+		if (targetAhead < -BACK_SIDE)
+			backSide = true;
+		else if (targetAhead > BACK_SIDE)
+			backSide = false;
+		targetAhead = backSide ? Math.min(targetAhead, -BACK_STRAFE * Math.abs(targetRight)) : Math.max(targetAhead, 0);
 		final ease = 1 - Math.exp(-BLEND_RATE * delta);
 		blendX += (targetRight - blendX) * ease;
 		blendY += (targetAhead - blendY) * ease;
