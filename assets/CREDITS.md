@@ -21,5 +21,10 @@ where it was at rest and at every key. A blend of clips keeps the feet on the le
 off its shin in an even blend of Run_Back and Run_Right. Skins and meshes aren't changed. tools/reparent_feet.py made the edit, and
 its --check confirms it.
 
+Animations.glb has two clips the pack doesn't: Run_Left_Back and Run_Right_Back, backward strafes made of its own channels
+(Run_Back's legs and bob, under the opposite strafe's turned hips and upper body). The pack's strafes are forward runs with the
+hips turned, so blended with Run_Back their strides cancelled. tools/back_strafes.py made the edit, after the others, and its
+--check confirms it.
+
 characters/License.txt is the pack's own, as it came. Its title names the Ultimate Modular Males pack, the file Quaternius ships with
 both packs. Its licence, CC0 1.0, is the same.

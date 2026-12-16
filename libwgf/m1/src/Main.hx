@@ -11,7 +11,8 @@ import wgf.*;
 	- The left button moves the hero to the place clicked, held to keep following the cursor. The way there is a path on a navmesh of
 	  the level, around its walls and up its stairs and ramp to the raised floor.
 	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards,
-	  through a blend space of Idle, Walk, Run, Run_Back, Run_Left and Run_Right.
+	  through a blend space of Idle, Walk, Run, Run_Back, Run_Left and Run_Right, and the backward strafes Run_Left_Back and
+	  Run_Right_Back.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  hit event is logged with the slash's time.
 
@@ -35,6 +36,8 @@ class Main {
 	static inline final RUN_SPEED = 4.2;
 	static inline final TURN_RATE = 14.0;
 	static inline final BLEND_RATE = 10.0;
+	// How far behind the sideways moves the backward strafes are placed in the blend space.
+	static inline final BACK_STRAFE = 0.1;
 	static inline final FADE = 0.2;
 	// The scripted circle's turn, radians a second: a circle of 4.7 m at run speed.
 	static inline final SCRIPT_TURN = 0.9;
@@ -293,6 +296,11 @@ class Main {
 		running.add("CharacterArmature|Run_Back", 0, -1);
 		running.add("CharacterArmature|Run_Left", -1, 0);
 		running.add("CharacterArmature|Run_Right", 1, 0);
+		// The strafes are forward runs with the hips turned, so with Run_Back their strides cancel. Behind the sideways moves the
+		// backward strafes take over (Run_Back's legs, the hips turned the other way): the hips swing round as a move crosses
+		// sideways, and the backward diagonals stride as far as the forward ones.
+		running.add("CharacterArmature|Run_Left_Back", -1, -BACK_STRAFE);
+		running.add("CharacterArmature|Run_Right_Back", 1, -BACK_STRAFE);
 		body.setAnimationLoop(true);
 		body.playBlendSpace(running, 0);
 		// The slash's moment of striking, once, on the clips every part plays.
