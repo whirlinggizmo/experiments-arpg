@@ -29,7 +29,7 @@ class SuiteAssets {
 		"dungeon/stairs_wood_decorated.gltf.glb"
 	];
 
-	/** Copies the files into `into`'s assets/, each only when it is new or changed in size. **/
+	/** Copies the files into `into`'s assets/, each only when it is new, changed in size, or newer than its copy (an edit may keep the size). **/
 	public static function copy(into:String):Void {
 		final defined = haxe.macro.Context.definedValue("arpg_assets");
 		final from = defined != null ? defined : "../../assets";
@@ -39,7 +39,9 @@ class SuiteAssets {
 		for (file in FILES) {
 			final target = Path.join([into, "assets", file]);
 			FileSystem.createDirectory(Path.directory(target));
-			if (!FileSystem.exists(target) || FileSystem.stat(target).size != FileSystem.stat(Path.join([from, file])).size)
+			final source = FileSystem.stat(Path.join([from, file]));
+			if (!FileSystem.exists(target) || FileSystem.stat(target).size != source.size
+				|| FileSystem.stat(target).mtime.getTime() < source.mtime.getTime())
 				File.copy(Path.join([from, file]), target);
 		}
 	}

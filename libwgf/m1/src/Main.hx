@@ -16,7 +16,8 @@ import wgf.*;
 	  hit event is logged with the slash's time.
 
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` replaces the input with the suite's scripted run (the hero
-	runs a circle while aiming around it and attacking), as Gyre's does; `measure=1` scripts the run, warms up 120 frames, times 600
+	runs a circle while aiming around it and attacking), as Gyre's does, and `script=2` is a gait test (the hero faces the screen's left, running each of
+	eight ways and back, so each blend of two runs plays in turn); `measure=1` scripts the run, warms up 120 frames, times 600
 	and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits, and `machine` names the machine in the line (`desk`
 	by default); `quit_after_frame` quits after that frame; `start_x` starts
 	the hero there across the room (each stair's x, held W running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
@@ -97,6 +98,7 @@ class Main {
 	static var hits = 0;
 
 	static var scripted = false;
+	static var gait = false;
 	static var scriptSeconds = 0.0;
 	static var frames = 0;
 	static var lastFrame = -1;
@@ -123,7 +125,8 @@ class Main {
 		App.enableShadows();
 		App.enableArcade3d();
 		Asset.setHost("assets");
-		scripted = App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
+		gait = App.getOptionInt("script", 0) == 2;
+		scripted = gait || App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
 		if (App.getOptionInt("measure", 0) == 1)
 			measurement = new Measurement(App.hasOption("machine") ? App.getOption("machine") : "desk");
 		// The frame rate, at the top left; not in a timed run, whose times it would add to.
@@ -312,7 +315,18 @@ class Main {
 			going = false;
 			route(px, py, pz, App.getOptionFloat("goto_x", 0), App.getOptionFloat("goto_y", 0), App.getOptionFloat("goto_z", 0));
 		}
-		if (scripted) {
+		if (gait) {
+			// The gait test: the hero faces the screen's left while running each way and back, 1.2 seconds each, so every blend of
+			// two runs plays in turn, and stays near its start.
+			scriptSeconds += delta;
+			final leg = Std.int(scriptSeconds / 1.2) % 16;
+			final heading = Std.int(leg / 2) * Math.PI / 4 + (leg % 2) * Math.PI;
+			moveX = Math.cos(heading);
+			moveZ = Math.sin(heading);
+			aimed = true;
+			aimX = px - 4;
+			aimZ = pz;
+		} else if (scripted) {
 			// The suite's scripted run, as Gyre's: a circle at run speed on the lower floor, the aim circling the hero faster, a
 			// slash every 1.2 seconds.
 			scriptSeconds += delta;
