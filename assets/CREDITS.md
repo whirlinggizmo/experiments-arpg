@@ -9,5 +9,9 @@ Every file in assets/, with its author, source and licence. A file is added here
 | materials/PavingStones150/ | ambientCG (ambientcg.com) | PavingStones150, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
 | materials/Bricks113A/ | ambientCG (ambientcg.com) | Bricks113A, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
 
+characters/Animations.glb is edited: its Run_Back, Run_Left and Walk start later in their cycles (22 of 26, 12 of 25, and 24 of 41
+keys), so each clip's left foot rises at its start as Run's and Run_Right's does, and a blend of two runs plays their strides
+together. tools/align_clips.py made the edit, and its --check confirms it.
+
 characters/License.txt is the pack's own, as it came. Its title names the Ultimate Modular Males pack, the file Quaternius ships with
 both packs. Its licence, CC0 1.0, is the same.
