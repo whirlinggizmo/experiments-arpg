@@ -32,10 +32,6 @@ class Measurement {
 		this.machine = machine;
 		// The parts are timed from the frame after the first ask.
 		Debug.getFramePartTime(FramePart.APP);
-		#if js
-		// A page's runner waits for the line here.
-		js.Syntax.code("globalThis.suiteResult = null");
-		#end
 	}
 
 	/** Records the frame before's figures, and prints the line after the last timed frame.
@@ -94,7 +90,6 @@ class Measurement {
 			+ (js.Syntax.code("globalThis.crossOriginIsolated === true") ? "true" : "false")
 			+ "}";
 		js.Syntax.code("console.log({0})", text);
-		js.Syntax.code("globalThis.suiteResult = JSON.parse({0})", text);
 		#else
 		Sys.println(text);
 		#end
