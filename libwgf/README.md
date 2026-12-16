@@ -28,6 +28,11 @@ M1's `autopilot/climb.autopilot`, flown with `--start_x=<a stair's x>` (the file
 `autopilot/route.autopilot`, flown with `--start_x=-2 --goto_x=-2 --goto_y=3 --goto_z=-7.5`, expects the hero at a place on
 the raised floor beyond its face, reached along the navmesh's path up a stair.
 
+A timed run (docs/MEASUREMENTS.md) is `--measure=1` natively or `?measure=1` in a page, with `machine` naming the machine (`desk` by
+default): the scripted run warms up 120 frames, times 600, prints the line, and quits. Its `engine_version` is the first 8 characters of
+`$WGF_HOME/COMMIT`, read as it builds. A timed run is a release build, windowed, on the machine queue; a debug headless run prints
+the line too, for its fields, though not its times.
+
 `haxelib run libwgf watch` (the binding's) sums up a run's values over its frames:
 `haxelib run libwgf watch --base autopilot/smoke.autopilot hero transform.position.y -- --script=1`.
 

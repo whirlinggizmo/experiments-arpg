@@ -16,7 +16,9 @@ import wgf.*;
 	  hit event is logged with the slash's time.
 
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` replaces the input with the suite's scripted run (the hero
-	runs a circle while aiming around it and attacking), as Gyre's does; `quit_after_frame` quits after that frame; `start_x` starts
+	runs a circle while aiming around it and attacking), as Gyre's does; `measure=1` scripts the run, warms up 120 frames, times 600
+	and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits, and `machine` names the machine in the line (`desk`
+	by default); `quit_after_frame` quits after that frame; `start_x` starts
 	the hero there across the room (each stair's x, held W running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
 	the hero to that place once the navmesh is built, as a click there does.
 
@@ -96,6 +98,7 @@ class Main {
 	static var scriptSeconds = 0.0;
 	static var frames = 0;
 	static var lastFrame = -1;
+	static var measurement:Null<Measurement> = null;
 
 	static final mouse = new Vec2(0, 0);
 	static final at = new Vec3(0, 0, 0);
@@ -118,7 +121,9 @@ class Main {
 		App.enableShadows();
 		App.enableArcade3d();
 		Asset.setHost("assets");
-		scripted = App.getOptionInt("script", 0) == 1;
+		scripted = App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
+		if (App.getOptionInt("measure", 0) == 1)
+			measurement = new Measurement(App.hasOption("machine") ? App.getOption("machine") : "desk");
 		lastFrame = App.getOptionInt("quit_after_frame", -1);
 		Render.setClearColor(Color.make(11, 13, 18, 255));
 
@@ -289,6 +294,8 @@ class Main {
 		camera.lookAt(p.x, p.y, p.z, 0, 1, 0);
 		layer.draw();
 		frames++;
+		if (measurement != null && measurement.record(frames))
+			App.quit();
 		if (lastFrame > 0 && frames >= lastFrame)
 			App.quit();
 	}

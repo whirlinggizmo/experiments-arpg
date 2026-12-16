@@ -1,0 +1,135 @@
+import wgf.*;
+
+/** The suite's timed run (docs/MEASUREMENTS.md): 120 frames to warm up, then 600 timed, each part's milliseconds on the main thread
+	from libwgf's figures for the frame before, printed as one line of JSON.
+
+	- A frame's time is its cost (Loop.getFrameCost): from its start to its drawing's end.
+	- The parts are libwgf's frame parts (Debug.getFramePartTime): `game` is APP, the tick and frame callbacks.
+	- The steps are the frame's ticks (Debug.getFrameTicks).
+
+	The sizes on the web (`code_gzip`, `assets_gzip`) are the runner's to add, as it serves the files. */
+class Measurement {
+	static inline final WARM_UP = 120;
+	static inline final TIMED = 600;
+
+	final machine:String;
+	final frame:Array<Float> = [];
+	final interval:Array<Float> = [];
+	final physics:Array<Float> = [];
+	final animation:Array<Float> = [];
+	final skinning:Array<Float> = [];
+	final draw:Array<Float> = [];
+	final game:Array<Float> = [];
+	final steps:Array<Float> = [];
+	var draws = 0.0;
+	var triangles = 0.0;
+	var last = 0.0;
+
+	/** Creates a run.
+
+		@param machine  The machine's name in the line: `desk` or `laptop`. */
+	public function new(machine:String) {
+		this.machine = machine;
+		// The parts are timed from the frame after the first ask.
+		Debug.getFramePartTime(FramePart.APP);
+		#if js
+		// A page's runner waits for the line here.
+		js.Syntax.code("globalThis.suiteResult = null");
+		#end
+	}
+
+	/** Records the frame before's figures, and prints the line after the last timed frame.
+
+		@param count  The frames run so far, this one included.
+		@return  True once the line is printed. */
+	public function record(count:Int):Bool {
+		final now = haxe.Timer.stamp();
+		// The figures read in a frame are the frame before's, so the timed frames are those before WARM_UP + TIMED + 1.
+		if (count > WARM_UP + 1) {
+			frame.push(Loop.getFrameCost() * 1000);
+			interval.push((now - last) * 1000);
+			physics.push(Debug.getFramePartTime(FramePart.PHYSICS) * 1000);
+			animation.push(Debug.getFramePartTime(FramePart.ANIMATION) * 1000);
+			skinning.push(Debug.getFramePartTime(FramePart.SKINNING) * 1000);
+			draw.push(Debug.getFramePartTime(FramePart.DRAW) * 1000);
+			game.push(Debug.getFramePartTime(FramePart.APP) * 1000);
+			steps.push(Debug.getFrameTicks());
+			draws += Render.getDrawCalls();
+			triangles += Render.getTriangleCount();
+		}
+		last = now;
+		if (frame.length < TIMED)
+			return false;
+		final line = {
+			suite: 1,
+			engine: "libwgf",
+			engine_version: Commit.get(),
+			milestone: "M1",
+			target: #if js "web" #else "native" #end,
+			machine: machine,
+			threads: 1,
+			resolution: [Render.getWidth(), Render.getHeight(), round(Render.getDpiScale())],
+			scale_3d: 1,
+			frames: TIMED,
+			frame_ms: summary(frame),
+			interval_ms: summary(interval),
+			parts_ms: {
+				physics: summary(physics),
+				animation: summary(animation),
+				skinning: summary(skinning),
+				draw: summary(draw),
+				game: summary(game)
+			},
+			steps: {mean: round(mean(steps)), max: Std.int(most(steps))},
+			draws: Math.round(draws / TIMED),
+			triangles: Math.round(triangles / TIMED)
+		};
+		var text = haxe.Json.stringify(line);
+		#if js
+		// The browser's name and whether the page is cross-origin isolated, from the page.
+		text = text.substr(0, text.length - 1)
+			+ ',"browser":'
+			+ haxe.Json.stringify(browser())
+			+ ',"isolated":'
+			+ (js.Syntax.code("globalThis.crossOriginIsolated === true") ? "true" : "false")
+			+ "}";
+		js.Syntax.code("console.log({0})", text);
+		js.Syntax.code("globalThis.suiteResult = JSON.parse({0})", text);
+		#else
+		Sys.println(text);
+		#end
+		return true;
+	}
+
+	#if js
+	static function browser():String {
+		final agent:String = js.Syntax.code("navigator.userAgent");
+		final found = ~/(Edg|Brave|Chromium|Chrome)\/([0-9]+)/;
+		return found.match(agent) ? found.matched(1) + " " + found.matched(2) : agent;
+	}
+	#end
+
+	static function summary(values:Array<Float>):{mean:Float, p95:Float} {
+		final sorted = values.copy();
+		sorted.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+		return {mean: round(mean(values)), p95: round(sorted[Std.int(Math.ceil(sorted.length * 0.95)) - 1])};
+	}
+
+	static function mean(values:Array<Float>):Float {
+		var sum = 0.0;
+		for (value in values)
+			sum += value;
+		return sum / values.length;
+	}
+
+	static function most(values:Array<Float>):Float {
+		var top = 0.0;
+		for (value in values)
+			if (value > top)
+				top = value;
+		return top;
+	}
+
+	static function round(value:Float):Float
+		return Math.round(value * 1000) / 1000;
+}
