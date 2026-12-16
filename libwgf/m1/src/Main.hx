@@ -19,7 +19,8 @@ import wgf.*;
 	runs a circle while aiming around it and attacking), as Gyre's does, and `script=2` is a gait test (the hero faces the screen's left, running each of
 	eight ways and back, so each blend of two runs plays in turn); `measure=1` scripts the run, warms up 120 frames, times 600
 	and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits, and `machine` names the machine in the line (`desk`
-	by default); `quit_after_frame` quits after that frame; `start_x` starts
+	by default); `zoom` brings the camera closer (`zoom=4` for a close look at the hero); `quit_after_frame` quits after that
+	frame; `start_x` starts
 	the hero there across the room (each stair's x, held W running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
 	the hero to that place once the navmesh is built, as a click there does.
 
@@ -98,6 +99,8 @@ class Main {
 	static var hits = 0;
 
 	static var scripted = false;
+	// The camera's zoom: 1 as the suite's run is seen, more to look closer.
+	static var zoom = 1.0;
 	static var gait = false;
 	static var scriptSeconds = 0.0;
 	static var frames = 0;
@@ -126,6 +129,7 @@ class Main {
 		App.enableArcade3d();
 		Asset.setHost("assets");
 		gait = App.getOptionInt("script", 0) == 2;
+		zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
 		scripted = gait || App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
 		if (App.getOptionInt("measure", 0) == 1)
 			measurement = new Measurement(App.hasOption("machine") ? App.getOption("machine") : "desk");
@@ -297,7 +301,7 @@ class Main {
 		if (ready)
 			update(Loop.getFrameDeltaTime());
 		final p = hero.getPosition(at);
-		camera.setPosition(p.x, p.y + 10, p.z + 7);
+		camera.setPosition(p.x, p.y + 10 / zoom, p.z + 7 / zoom);
 		camera.lookAt(p.x, p.y, p.z, 0, 1, 0);
 		layer.draw();
 		frames++;
