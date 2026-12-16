@@ -3,7 +3,8 @@
 //   node tools/run_web.cjs DIRECTORY [--query measure=1] [--machine desk] [--out results.jsonl] [--timeout 180]
 //       [--width 1920] [--height 1080] [--angle vulkan] [--headed]
 //
-// It serves DIRECTORY on 127.0.0.1, on a port the system selects, opens index.html?QUERY in Chromium and waits for the page's line:
+// It serves DIRECTORY on 127.0.0.1, on a port the system selects, cross-origin isolated (COOP same-origin, COEP require-corp), so
+// every file the page fetches is the directory's. It opens index.html?QUERY in Chromium and waits for the page's line:
 // the last console line that is a JSON object with a "suite" field. It then gzips at level 9 each file the page fetched from the
 // directory and adds two fields: code_gzip, the page, its scripts and its WebAssembly (.html, .js, .mjs, .wasm), and assets_gzip,
 // every other file. It prints the line, and appends it to --out when given. --machine is added to the query as machine=NAME.
@@ -47,7 +48,9 @@ function serve(root, sent) {
 			return;
 		}
 		sent.add(file);
-		response.writeHead(200, {'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store'});
+		// Cross-origin isolated, so the page's performance.now() is precise to microseconds rather than a tenth of a millisecond.
+		response.writeHead(200, {'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store',
+			'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp'});
 		fs.createReadStream(file).pipe(response);
 	});
 	return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
