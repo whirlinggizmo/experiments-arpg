@@ -1,8 +1,9 @@
 # Measurements
 
-Every timed run of a milestone prints one line of JSON, the last line its program writes, which a runner appends to a `.jsonl` file of
-results. Both engines print the same fields, so one tool compares them, and that tool decides from docs/SPEC.md's bars whether each run
-passed.
+Every timed run of a milestone prints one line of JSON, the last line its program writes, which a runner appends to a `.jsonl` file
+of results. On the web, [tools/run_web.cjs](../tools/run_web.cjs) is that runner: it serves a milestone's built page, opens it in
+Chromium, adds the page's sizes to the line and appends it. Both engines print the same fields, so one tool compares them, and that
+tool decides from docs/SPEC.md's bars whether each run passed.
 
 ## A run
 
@@ -72,8 +73,8 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `gpu_ms` | The GPU's time a frame, where the target can measure it. |
 | `steps` | Fixed steps a frame: mean and most. |
 | `draws`, `triangles` | Means a frame, shadows included. |
-| `code_gzip` | On the web, the page, its scripts and its WebAssembly, each gzipped at level 9, summed. The figure that compares the engines. |
-| `assets_gzip` | On the web, everything else the run fetched, each file gzipped at level 9, summed. |
+| `code_gzip` | On the web, the page, its scripts and its WebAssembly, each gzipped at level 9 by tools/run_web.cjs, summed. The figure that compares the engines. Another gzip's level 9 differs by a few tenths of a percent, so every engine's figure is the runner's. |
+| `assets_gzip` | On the web, everything else the run fetched, each file gzipped at level 9 by tools/run_web.cjs, summed. |
 
 An engine that can't measure a part separately reports it inside another and names which in `notes` (a string), rather than leaving a
 figure out. A field a run doesn't use is left out, not 0: `counts` names only what the milestone's bar counts, `browser` and the

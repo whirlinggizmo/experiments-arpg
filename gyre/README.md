@@ -17,4 +17,10 @@ Each build copies the suite's assets it loads into its directory (`SuiteAssets`)
 the suite's scripted input, times it and prints the measurement line (docs/MEASUREMENTS.md). The line's `engine_version` is helix-gyre's
 commit.
 
+A page's run, with its sizes added (Chromium from Playwright, ARPG_PLAYWRIGHT naming its package when Node doesn't resolve it):
+
+```sh
+node tools/run_web.cjs gyre/m1/web --out results.jsonl   # from the repository's root
+```
+
 - [m1](m1/): one room, one hero.
