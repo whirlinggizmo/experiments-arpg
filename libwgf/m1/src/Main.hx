@@ -22,6 +22,8 @@ import wgf.*;
 	the hero there across the room (each stair's x, held W running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
 	the hero to that place once the navmesh is built, as a click there does.
 
+	The frame rate is shown at the top left, except in a timed run.
+
 	Probes, for an autopilot: m1.ready (1 once the room and the hero are loaded), m1.grounded, m1.speed (across the floor, units a
 	second), m1.x, m1.y, m1.z, m1.hits (the attacks' hits so far), and m1.path (the corners of the path the hero last set out on).
 **/
@@ -124,6 +126,8 @@ class Main {
 		scripted = App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
 		if (App.getOptionInt("measure", 0) == 1)
 			measurement = new Measurement(App.hasOption("machine") ? App.getOption("machine") : "desk");
+		// The frame rate, at the top left; not in a timed run, whose times it would add to.
+		Debug.setFpsVisible(measurement == null);
 		lastFrame = App.getOptionInt("quit_after_frame", -1);
 		Render.setClearColor(Color.make(11, 13, 18, 255));
 
