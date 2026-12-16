@@ -8,7 +8,8 @@ import wgf.*;
 	collision is one mesh collider of the models under that actor. libwgf's arcade bodies move the hero, without Jolt. The hero is the suite's character (Ultimate Modular
 	Women), five files and a sword merged on one skeleton into one model, on an arcade capsule of step height 0.4.
 
-	- The left button moves the hero to the place clicked, held to keep following the cursor.
+	- The left button moves the hero to the place clicked, held to keep following the cursor. The way there is a path on a navmesh of
+	  the level, around its walls and up its stairs and ramp to the raised floor.
 	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards,
 	  through a blend space of Idle, Walk, Run, Run_Back, Run_Left and Run_Right.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
@@ -16,10 +17,11 @@ import wgf.*;
 
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` replaces the input with the suite's scripted run (the hero
 	runs a circle while aiming around it and attacking), as Gyre's does; `quit_after_frame` quits after that frame; `start_x` starts
-	the hero there across the room (each stair's x, held W running up it, tests its steps).
+	the hero there across the room (each stair's x, held W running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
+	the hero to that place once the navmesh is built, as a click there does.
 
 	Probes, for an autopilot: m1.ready (1 once the room and the hero are loaded), m1.grounded, m1.speed (across the floor, units a
-	second), m1.x, m1.y, m1.z, and m1.hits (the attacks' hits so far).
+	second), m1.x, m1.y, m1.z, m1.hits (the attacks' hits so far), and m1.path (the corners of the path the hero last set out on).
 **/
 class Main {
 	// The kit's pieces are placed in its own units, under an actor of this scale: a 3 m grid, 0.375 m steps.
@@ -36,6 +38,15 @@ class Main {
 	// The slash's moment of striking, a fraction of its clip, as Gyre's, and its event's number.
 	static inline final HIT_AT = 0.4;
 	static inline final HIT = 1;
+	// The hero's capsule, as the navmesh's agent: its radius, its height, the step it climbs, and the slope it walks up, in degrees.
+	static inline final RADIUS = 0.35;
+	static inline final HEIGHT = 1.8;
+	static inline final STEP = 0.4;
+	static inline final SLOPE = 45.0;
+	// The navmesh's step, above the capsule's: at 0.4, libwgf bf54b800's navmesh doesn't have the kit's 0.375 m steps on it, which
+	// the capsule climbs (reported to libwgf), and every path detours to the ramp. The room doesn't have a ledge from 0.4 to 0.5.
+	static inline final NAV_STEP = 0.5;
+	static inline final MOST_CORNERS = 32;
 	static final PARTS = ["Body", "Feet", "Head", "Legs", "Backpack"];
 	static final STAIRS = [
 		{name: "stairs", x: -16.5},
@@ -63,13 +74,22 @@ class Main {
 	static var facing = 0.0;
 	static var blendX = 0.0;
 	static var blendY = 0.0;
-	// The place clicked, while the hero walks to it.
+	// The level's navmesh, and the path to the place clicked, while the hero walks it: its corners, three floats each, and the
+	// corner walked toward.
+	static var nav:Navmesh;
+	static final path:Array<Float> = [for (_ in 0...3 * MOST_CORNERS) 0.0];
+	static var corners = 0;
+	static var corner = 0;
 	static var hasTarget = false;
 	static var targetX = 0.0;
+	static var targetY = 0.0;
 	static var targetZ = 0.0;
+	// A place to go to from the options, once the navmesh is built.
+	static var going = false;
 	// The cursor's place on the ground, while it is over the level.
 	static var aimed = false;
 	static var aimX = 0.0;
+	static var aimY = 0.0;
 	static var aimZ = 0.0;
 	static var attacking = false;
 	static var attackTime = 0.0;
@@ -123,6 +143,7 @@ class Main {
 
 		buildRoom();
 		buildHero();
+		going = !Math.isNaN(App.getOptionFloat("goto_x", Math.NaN));
 		Probe.setValue("m1.ready", 0);
 	}
 
@@ -176,6 +197,12 @@ class Main {
 		near.addComponent(Component.COLLIDER);
 		near.setBox(40 * KIT_SCALE, 4 * KIT_SCALE, 1 * KIT_SCALE);
 		near.setCollisionLayer(LEVEL_LAYER);
+
+		// Where the hero may walk: a navmesh for its capsule, built from the same models as they load. The near wall stands beyond
+		// the lower floor's edge, which bounds the navmesh already.
+		nav = Navmesh.create();
+		nav.setAgent(RADIUS, HEIGHT, NAV_STEP, SLOPE);
+		nav.addActor(level);
 	}
 
 	// A piece of the kit, in its units, turned `yaw` about y.
@@ -234,8 +261,8 @@ class Main {
 		// The hero's body, made once the level is loaded, so it doesn't fall before the level's collision is there: a capsule, its
 		// place its centre, standing on the level's colliders alone.
 		hero.addComponent(Component.ARCADE3D);
-		hero.setCapsule(0.35, 1.8);
-		hero.setStepHeight(0.4);
+		hero.setCapsule(RADIUS, HEIGHT);
+		hero.setStepHeight(STEP);
 		hero.setGravity(20);
 		hero.setSolidMask(LEVEL_LAYER);
 		// The moves around the idle, in the hero's own directions (x to its right, y ahead), a walk toward a stop, as Gyre's.
@@ -273,6 +300,10 @@ class Main {
 		var moveX = 0.0, moveZ = 0.0, attack = false;
 		final p = hero.getPosition(at);
 		final px = p.x, py = p.y, pz = p.z;
+		if (going && Resource.getStatus(nav) != ResourceStatus.PENDING) {
+			going = false;
+			route(px, py, pz, App.getOptionFloat("goto_x", 0), App.getOptionFloat("goto_y", 0), App.getOptionFloat("goto_z", 0));
+		}
 		if (scripted) {
 			// The suite's scripted run, as Gyre's: a circle at run speed on the lower floor, the aim circling the hero faster, a
 			// slash every 1.2 seconds.
@@ -290,11 +321,10 @@ class Main {
 			moveX = (Keyboard.isDown(KeyboardKey.D) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.A) ? 1 : 0);
 			moveZ = (Keyboard.isDown(KeyboardKey.S) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.W) ? 1 : 0);
 			findAim();
-			if (Mouse.isDown(MouseButton.LEFT) && aimed) {
-				hasTarget = true;
-				targetX = aimX;
-				targetZ = aimZ;
-			}
+			// Held, the path is found again once the cursor's place moves on.
+			if (Mouse.isDown(MouseButton.LEFT) && aimed
+				&& (Mouse.isPressed(MouseButton.LEFT) || !hasTarget || Math.abs(aimX - targetX) + Math.abs(aimZ - targetZ) > 0.25))
+				route(px, py, pz, aimX, aimY, aimZ);
 			attack = Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE);
 		}
 		final length = Math.sqrt(moveX * moveX + moveZ * moveZ);
@@ -304,13 +334,20 @@ class Main {
 			moveZ /= length;
 			hasTarget = false;
 		} else if (hasTarget) {
-			final dx = targetX - px, dz = targetZ - pz;
-			final distance = Math.sqrt(dx * dx + dz * dz);
-			if (distance < 0.15)
-				hasTarget = false;
-			else {
-				// Slowing over the last metre, toward the walk.
-				final scale = distance < 1 ? distance : 1;
+			// Toward the path's corner, on to the next once there; slowing over the last metre to the end, toward the walk.
+			var dx = 0.0, dz = 0.0, distance = 0.0;
+			while (hasTarget) {
+				dx = path[3 * corner] - px;
+				dz = path[3 * corner + 2] - pz;
+				distance = Math.sqrt(dx * dx + dz * dz);
+				if (distance >= 0.15)
+					break;
+				corner++;
+				if (corner >= corners)
+					hasTarget = false;
+			}
+			if (hasTarget) {
+				final scale = corner < corners - 1 || distance >= 1 ? 1 : distance;
 				moveX = dx / distance * scale;
 				moveZ = dz / distance * scale;
 			}
@@ -370,6 +407,25 @@ class Main {
 		Probe.setValue("m1.y", py);
 		Probe.setValue("m1.z", pz);
 		Probe.setValue("m1.hits", hits);
+		Probe.setValue("m1.path", corners);
+	}
+
+	// Sets the hero out for a place, along a path on the navmesh from its feet; straight there while the navmesh is still being
+	// built. A place beyond reach ends the path at the nearest place that can be reached.
+	static function route(px:Float, py:Float, pz:Float, x:Float, y:Float, z:Float) {
+		hasTarget = true;
+		targetX = x;
+		targetY = y;
+		targetZ = z;
+		corners = Resource.getStatus(nav) == ResourceStatus.READY ? nav.findPath(px, py - HEIGHT / 2, pz, x, y, z, path) : 0;
+		if (corners == 0) {
+			path[0] = x;
+			path[1] = y;
+			path[2] = z;
+			corners = 1;
+		}
+		// The first corner is where the hero stands.
+		corner = corners > 1 ? 1 : 0;
 	}
 
 	// The cursor's place on the level, where a ray through it meets the level's colliders.
@@ -383,6 +439,7 @@ class Main {
 			return;
 		aimed = true;
 		aimX = rayHits[0];
+		aimY = rayHits[1];
 		aimZ = rayHits[2];
 	}
 }

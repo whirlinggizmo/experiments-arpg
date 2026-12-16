@@ -25,6 +25,8 @@ LIBWGF_AUTOPILOT=autopilot/smoke.autopilot bin/native/Main-debug --script=1
 ```
 
 M1's `autopilot/climb.autopilot`, flown with `--start_x=<a stair's x>` (the file lists them), expects the hero up that stair.
+`autopilot/route.autopilot`, flown with `--start_x=-2 --goto_x=-2 --goto_y=3 --goto_z=-7.5`, expects the hero at a place on
+the raised floor beyond its face, reached along the navmesh's path up a stair.
 
 `haxelib run libwgf watch` (the binding's) sums up a run's values over its frames:
 `haxelib run libwgf watch --base autopilot/smoke.autopilot hero transform.position.y -- --script=1`.

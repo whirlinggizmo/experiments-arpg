@@ -1,0 +1,11 @@
+wgf-autopilot 1
+# A place on the raised floor reached along the navmesh: with --start_x=-2 --goto_x=-2 --goto_y=3 --goto_z=-7.5, the place is
+# straight ahead beyond the raised floor's face, so the path turns aside to a stair and back.
+at 0 wait m1.ready == 1
+at 60 expect m1.path >= 3
+at 480 expect m1.y > 2.9
+at 480 expect m1.x > -2.2
+at 480 expect m1.x < -1.8
+at 480 expect m1.z > -7.7
+at 480 expect m1.z < -7.3
+at 481 end
