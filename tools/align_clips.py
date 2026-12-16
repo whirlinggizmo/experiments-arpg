@@ -7,7 +7,9 @@
 A clip's phase is read from its feet's heights above Root (the Foot.L and Foot.R bones, from Root down), compared over its cycle as fractions of
 its length. Each clip named after the reference (--to's first) is turned by the whole number of keys whose fraction best matches
 the reference's feet: each of its animated channels' values is rotated, its key times kept, so the file's size and layout don't
-change. A clip is taken to loop over its keys: the key after the last is the first.
+change. A clip is taken to loop over its keys: the key after the last is the first. A closed loop's last key (each animated
+channel ending on its first value, as tools/loop_clips.py leaves a clip) is its first again: its other keys are rotated, and
+the last set to the new first.
 
 --check reports each clip's turn without writing anything, and exits with 1 unless it is 0 for every clip, as once aligned. A contributor's tool: the suite's
 engines read the file it writes, not the tool. Python's standard library alone, as it edits the file's bytes in place.
@@ -69,6 +71,24 @@ def cycle_keys(document, animation):
     if len(animated) != 1:
         sys.exit(f"{animation['name']}: its animated channels' key counts {sorted(animated)} differ")
     return animated.pop()
+
+
+def closed(data, bin_offset, document, animation, count):
+    """Returns whether each of the clip's animated channels ends on its first value (a rotation's up to its sign)."""
+    for sampler in animation["samplers"]:
+        if document["accessors"][sampler["input"]]["count"] != count:
+            continue
+        values = read_accessor(data, bin_offset, document, sampler["output"])
+        first, last = values[0], values[-1]
+        if max(abs(a - b) for a, b in zip(first, last)) >= 1e-4 and (len(first) != 4 or max(abs(a + b) for a, b in zip(first, last)) >= 1e-4):
+            return False
+    return True
+
+
+def cycle(data, bin_offset, document, animation):
+    """Returns the clip's key count and its cycle's: one fewer for a closed loop."""
+    count = cycle_keys(document, animation)
+    return count, count - 1 if closed(data, bin_offset, document, animation, count) else count
 
 
 def height(values, fraction):
@@ -146,7 +166,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="reports each clip's turn without writing")
     options = parser.parse_args()
     data, document, bin_offset = read_glb(options.file)
-    reference = feet(data, bin_offset, document, clip(document, options.to[0]))
+    first = clip(document, options.to[0])
+    reference = {foot: row[:cycle(data, bin_offset, document, first)[1]] for foot, row in feet(data, bin_offset, document, first).items()}
     changed = False
     unaligned = False
     # The exporter stores identical channels once: a rotated output mustn't be another sampler's too.
@@ -156,9 +177,10 @@ def main():
             uses[s["output"]] = uses.get(s["output"], 0) + 1
     for name in options.to[1:]:
         animation = clip(document, name)
-        count = cycle_keys(document, animation)
-        keys = turn(reference, feet(data, bin_offset, document, animation), count)
-        print(f"{name}: {count} keys, turned by {keys} ({keys / count:.2f} of its cycle)")
+        count, keys_in_cycle = cycle(data, bin_offset, document, animation)
+        heights = {foot: row[:keys_in_cycle] for foot, row in feet(data, bin_offset, document, animation).items()}
+        keys = turn(reference, heights, keys_in_cycle)
+        print(f"{name}: {keys_in_cycle} keys in its cycle, turned by {keys} ({keys / keys_in_cycle:.2f} of it)")
         unaligned = unaligned or keys != 0
         if keys == 0 or options.check:
             continue
@@ -174,7 +196,9 @@ def main():
             values = read_accessor(data, bin_offset, document, output)
             if sampler.get("interpolation", "LINEAR") == "CUBICSPLINE":
                 sys.exit(f"{name}: cubic spline channels aren't rotated")
-            write_accessor(data, bin_offset, document, output, values[keys:] + values[:keys])
+            ring = values[:keys_in_cycle]
+            turned = ring[keys:] + ring[:keys]
+            write_accessor(data, bin_offset, document, output, turned + turned[:1] * (count - keys_in_cycle))
     if changed:
         open(options.file, "wb").write(data)
         print(f"wrote {options.file}")

@@ -9,9 +9,11 @@ Every file in assets/, with its author, source and licence. A file is added here
 | materials/PavingStones150/ | ambientCG (ambientcg.com) | PavingStones150, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
 | materials/Bricks113A/ | ambientCG (ambientcg.com) | Bricks113A, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
 
-characters/Animations.glb is edited: its Run_Back, Run_Left and Walk start later in their cycles (22 of 26, 12 of 25, and 24 of 41
-keys), so each clip's left foot rises at its start as Run's and Run_Right's does, and a blend of two runs plays their strides
-together. tools/align_clips.py made the edit, and its --check confirms it.
+characters/Animations.glb is edited. Its looping clips (the Idles, the Runs, and Walk) start at 0, not at 1/30 s, and each ends on
+its first pose: Run, Run_Left and Run_Right have a key appended, a copy of their first. So a loop doesn't hold a pose or skip one as
+it wraps. tools/loop_clips.py made that edit, and its --check confirms it. Then its Run_Back, Run_Left and Walk start later in
+their cycles (22 of 25, 12 of 25, and 24 of 40 keys), so each clip's left foot rises at its start as Run's and Run_Right's does,
+and a blend of two runs plays their strides together. tools/align_clips.py made that edit, and its --check confirms it.
 
 Every characters/ file's skeleton is edited too: Foot.L and Foot.R are children of LowerLeg.L and LowerLeg.R, not of Root (the pack is
 rigged for IK in Blender), with their rest transforms and Animations.glb's keys of them made relative to the shins, so each foot is
