@@ -1,4 +1,4 @@
-import helix.geometry.Mesh3d;
+import helix.geometry.MeshData;
 import helix.geometry.Ray3d;
 import helix.gyre.Application;
 import helix.gyre.AnimationLayer3d;
@@ -192,7 +192,7 @@ class RoomScene extends Scene {
 		var collider = levelCollider(new BoxShape(width, height, depth), x, y, z, tilt);
 		var material = resources.createMaterial3d();
 		material.resource.color = color;
-		collider.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(width, height, depth)), material));
+		collider.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(width, height, depth)), material));
 	}
 
 	function levelCollider(shape:BoxShape, x:Float, y:Float, z:Float, tilt:Float):Collider3d {
@@ -216,7 +216,7 @@ class RoomScene extends Scene {
 		for (part in ["Feet", "Head", "Legs", "Backpack"])
 			body.add(new Model3d(resources.loadModelData('assets/characters/Adventurer/Adventurer_$part.glb'))).bindSkeleton(body);
 		body.add(new Model3d(resources.loadModelData("assets/characters/Sword.glb"))).bindSkeleton(body);
-		body.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
+		body.animations.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
 
 		// The moves around the idle, in the hero's own directions (x to its right, y ahead), a walk toward a stop.
 		running.add("Idle", 0, 0);
@@ -225,7 +225,7 @@ class RoomScene extends Scene {
 		running.add("Run_Back", 0, -1);
 		running.add("Run_Left", -1, 0);
 		running.add("Run_Right", 1, 0);
-		body.base.playBlendSpace(running);
+		body.animator.base.playBlendSpace(running);
 
 		// The slash's moment of striking, once, on the data every model shares.
 		var data = resources.loadAnimationData("assets/characters/Animations.glb").resource;
@@ -233,7 +233,7 @@ class RoomScene extends Scene {
 		slash.removeEvents("hit");
 		slash.addEvent(slash.duration * .4, "hit");
 
-		arms = body.createAnimationLayer("Abdomen");
+		arms = body.animator.createAnimationLayer("Abdomen");
 		arms.onEvent = (event, animation) -> if (event == "hit") trace('hit at ${Math.round(arms.time * 100) / 100} s of $animation');
 		arms.onComplete = name -> {
 			attacking = false;
@@ -315,7 +315,7 @@ class RoomScene extends Scene {
 		var ease = 1 - Math.exp(-BLEND_RATE * delta);
 		blendX += (targetRight - blendX) * ease;
 		blendY += (targetY - blendY) * ease;
-		body.base.setBlendPosition(blendX, blendY);
+		body.animator.base.setBlendPosition(blendX, blendY);
 
 		if (attack && !attacking) {
 			attacking = true;
