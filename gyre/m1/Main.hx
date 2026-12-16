@@ -10,7 +10,7 @@ import helix.gyre.Collider3d;
 import helix.gyre.ColliderHit3d;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
-import helix.gyre.Layer3d;
+import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node3d;
 import helix.gyre.Resources;
@@ -52,7 +52,7 @@ class RoomScene extends Scene {
 	static inline final LEVEL_GROUP = 1;
 	static inline final HERO_GROUP = 2;
 
-	final world = new Layer3d();
+	final world = new SceneLayer3d();
 	var resources:Resources;
 	var level:Node3d;
 	var hero:Body3d;
@@ -119,7 +119,7 @@ class RoomScene extends Scene {
 		if (config.getInt("measure", 0) == 1)
 			measurement = new Measurement(application, config.getString("machine", "desk"));
 
-		addLayer(world);
+		addSceneLayer(world);
 		buildRoom();
 		buildHero();
 
