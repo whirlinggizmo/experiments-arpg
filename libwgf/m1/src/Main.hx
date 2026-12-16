@@ -156,6 +156,13 @@ class Main {
 
 		buildRoom();
 		buildHero();
+		// The camera follows where the hero is drawn, between its last two ticks, so it doesn't step as the ticks and frames
+		// fall apart: above and behind, its offset fixed in the world, at once.
+		final follow:Follow = camera;
+		follow.setTarget(hero);
+		follow.setMode(FollowMode.FIXED);
+		follow.setOffset(0, 10 / zoom, 7 / zoom);
+		follow.setSmoothing(0);
 		going = !Math.isNaN(App.getOptionFloat("goto_x", Math.NaN));
 		Probe.setValue("m1.ready", 0);
 	}
@@ -300,9 +307,6 @@ class Main {
 			ready = getReady();
 		if (ready)
 			update(Loop.getFrameDeltaTime());
-		final p = hero.getPosition(at);
-		camera.setPosition(p.x, p.y + 10 / zoom, p.z + 7 / zoom);
-		camera.lookAt(p.x, p.y, p.z, 0, 1, 0);
 		layer.draw();
 		frames++;
 		if (measurement != null && measurement.record(frames))
