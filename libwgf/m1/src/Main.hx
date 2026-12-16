@@ -43,9 +43,6 @@ class Main {
 	static inline final HEIGHT = 1.8;
 	static inline final STEP = 0.4;
 	static inline final SLOPE = 45.0;
-	// The navmesh's step, above the capsule's: at 0.4, libwgf bf54b800's navmesh doesn't have the kit's 0.375 m steps on it, which
-	// the capsule climbs (reported to libwgf), and every path detours to the ramp. The room doesn't have a ledge from 0.4 to 0.5.
-	static inline final NAV_STEP = 0.5;
 	static inline final MOST_CORNERS = 32;
 	static final PARTS = ["Body", "Feet", "Head", "Legs", "Backpack"];
 	static final STAIRS = [
@@ -201,7 +198,7 @@ class Main {
 		// Where the hero may walk: a navmesh for its capsule, built from the same models as they load. The near wall stands beyond
 		// the lower floor's edge, which bounds the navmesh already.
 		nav = Navmesh.create();
-		nav.setAgent(RADIUS, HEIGHT, NAV_STEP, SLOPE);
+		nav.setAgent(RADIUS, HEIGHT, STEP, SLOPE);
 		nav.addActor(level);
 	}
 
