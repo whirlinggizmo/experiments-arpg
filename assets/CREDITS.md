@@ -13,5 +13,11 @@ characters/Animations.glb is edited: its Run_Back, Run_Left and Walk start later
 keys), so each clip's left foot rises at its start as Run's and Run_Right's does, and a blend of two runs plays their strides
 together. tools/align_clips.py made the edit, and its --check confirms it.
 
+Every characters/ file's skeleton is edited too: Foot.L and Foot.R are children of LowerLeg.L and LowerLeg.R, not of Root (the pack is
+rigged for IK in Blender), with their rest transforms and Animations.glb's keys of them made relative to the shins, so each foot is
+where it was at rest and at every key. A blend of clips keeps the feet on the legs: blended under Root, a foot drifted up to 40 cm
+off its shin in an even blend of Run_Back and Run_Right. Skins and meshes aren't changed. tools/reparent_feet.py made the edit, and
+its --check confirms it.
+
 characters/License.txt is the pack's own, as it came. Its title names the Ultimate Modular Males pack, the file Quaternius ships with
 both packs. Its licence, CC0 1.0, is the same.

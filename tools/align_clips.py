@@ -4,7 +4,7 @@
     python3 tools/align_clips.py assets/characters/Animations.glb --to Run Run_Back Run_Left Run_Right Walk
     python3 tools/align_clips.py assets/characters/Animations.glb --to Run Run_Back Run_Left Run_Right Walk --check
 
-A clip's phase is read from its feet's heights (the Foot.L and Foot.R bones' translations), compared over its cycle as fractions of
+A clip's phase is read from its feet's heights above Root (the Foot.L and Foot.R bones, from Root down), compared over its cycle as fractions of
 its length. Each clip named after the reference (--to's first) is turned by the whole number of keys whose fraction best matches
 the reference's feet: each of its animated channels' values is rotated, its key times kept, so the file's size and layout don't
 change. A clip is taken to loop over its keys: the key after the last is the first.
@@ -79,17 +79,52 @@ def height(values, fraction):
     return values[i % len(values)] * (1 - u) + values[(i + 1) % len(values)] * u
 
 
+def qmul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz)
+
+
+def qrot(q, v):
+    return qmul(qmul(q, (v[0], v[1], v[2], 0.0)), (-q[0], -q[1], -q[2], q[3]))[:3]
+
+
 def feet(data, bin_offset, document, animation):
-    """Returns each foot's heights at its keys, which loop."""
+    """Returns each foot's heights above Root at the clip's keys, which loop: worked out from Root down, so a foot under
+    Root (as Quaternius rigs it) and one under its shin (tools/reparent_feet.py) are measured alike."""
     names = [node.get("name") for node in document["nodes"]]
-    heights = {}
+    up = {child: i for i, node in enumerate(document["nodes"]) for child in node.get("children", [])}
+    count = cycle_keys(document, animation)
+    channels = {}
     for channel in animation["channels"]:
         target = channel["target"]
-        if target.get("path") == "translation" and names[target["node"]] in FEET:
-            sampler = animation["samplers"][channel["sampler"]]
-            heights[names[target["node"]]] = [v[1] for v in read_accessor(data, bin_offset, document, sampler["output"])]
-    if set(heights) != set(FEET):
-        sys.exit(f"{animation['name']}: its feet's translations aren't both animated")
+        values = read_accessor(data, bin_offset, document, animation["samplers"][channel["sampler"]]["output"])
+        channels[(target["node"], target["path"])] = values
+    heights = {}
+    for foot in FEET:
+        nodes = [names.index(foot)]
+        while names[nodes[-1]] != "Root":
+            if nodes[-1] not in up:
+                sys.exit(f"{foot} isn't under Root")
+            nodes.append(up[nodes[-1]])
+        nodes = nodes[-2::-1]
+        row = []
+        for key in range(count):
+            place, turn_, size = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), (1.0, 1.0, 1.0)
+            for node in nodes:
+                rest = document["nodes"][node]
+                local = []
+                for path, default in (("translation", [0, 0, 0]), ("rotation", [0, 0, 0, 1]), ("scale", [1, 1, 1])):
+                    values = channels.get((node, path))
+                    # A channel of the cycle's keys is read at the key; a shorter one is a constant.
+                    local.append(tuple(values[key] if len(values) == count else values[0]) if values else tuple(rest.get(path, default)))
+                moved = qrot(turn_, tuple(c * s for c, s in zip(local[0], size)))
+                place = tuple(a + b for a, b in zip(place, moved))
+                turn_ = qmul(turn_, local[1])
+                size = tuple(a * b for a, b in zip(size, local[2]))
+            row.append(place[1])
+        heights[foot] = row
     return heights
 
 
