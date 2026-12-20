@@ -11,7 +11,8 @@ import wgf.*;
 	- The left button moves the hero to the place clicked, held to keep following the cursor. The way there is a path on a navmesh of
 	  the level, around its walls and up its stairs and ramp to the raised floor.
 	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards,
-	  through a blend space of Idle, Walk, Run, Run_Back, and Motifect's strafes Run_Strafe_Left and Run_Strafe_Right.
+	  through a blend space of Idle, Walk, and runs in eight directions. The camera looks from 45 degrees round (CAMERA_YAW), so
+	  W runs up the screen along the room's diagonal.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  hit event is logged with the slash's time.
 
@@ -21,7 +22,7 @@ import wgf.*;
 	and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits, and `machine` names the machine in the line (`desk`
 	by default); `pack=male` makes the hero from Quaternius's Ultimate Modular Men (assets/models/male/), not the Women;
 	`zoom` brings the camera closer (`zoom=4` for a close look at the hero); `quit_after_frame` quits after that frame; `start_x` starts
-	the hero there across the room (each stair's x, held W running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
+	the hero there across the room (each stair's x, W and D held running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
 	the hero to that place once the navmesh is built, as a click there does.
 
 	The frame rate is shown at the top left, except in a timed run.
@@ -38,6 +39,14 @@ class Main {
 	static inline final FADE = 0.2;
 	// The scripted circle's turn, radians a second: a circle of 4.7 m at run speed.
 	static inline final SCRIPT_TURN = 0.9;
+	// The camera's yaw, radians anticlockwise from above: 0 looks along -z, and at 45 degrees it looks from the +x, +z side,
+	// so the screen's up is the world's -x, -z diagonal. The keys and the gait test follow it.
+	static final CAMERA_YAW = Math.PI / 4;
+	// The screen's up and right on the ground, in the world.
+	static final UP_X = -Math.sin(CAMERA_YAW);
+	static final UP_Z = -Math.cos(CAMERA_YAW);
+	static final RIGHT_X = Math.cos(CAMERA_YAW);
+	static final RIGHT_Z = -Math.sin(CAMERA_YAW);
 	static inline final LEVEL_LAYER = 1;
 	// The mask's bone: the waist up attacks, the hips and the legs run on.
 	static inline final UPPER_BODY = "Abdomen";
@@ -162,11 +171,11 @@ class Main {
 		buildRoom();
 		buildHero();
 		// The camera follows where the hero is drawn, between its last two ticks, so it doesn't step as the ticks and frames
-		// fall apart: above and behind, its offset fixed in the world, at once.
+		// fall apart: above and behind, its offset fixed in the world (turned by the camera's yaw), at once.
 		final follow:Follow = camera;
 		follow.setTarget(hero);
 		follow.setMode(FollowMode.FIXED);
-		follow.setOffset(0, 10 / zoom, 7 / zoom);
+		follow.setOffset(-UP_X * 7 / zoom, 10 / zoom, -UP_Z * 7 / zoom);
 		follow.setSmoothing(0);
 		going = !Math.isNaN(App.getOptionFloat("goto_x", Math.NaN));
 		Probe.setValue("m1.ready", 0);
@@ -346,8 +355,8 @@ class Main {
 			moveX = Math.cos(heading);
 			moveZ = Math.sin(heading);
 			aimed = true;
-			aimX = px - 4;
-			aimZ = pz;
+			aimX = px - RIGHT_X * 4;
+			aimZ = pz - RIGHT_Z * 4;
 		} else if (scripted) {
 			// The suite's scripted run, as Gyre's: a circle at run speed on the lower floor, the aim circling the hero faster, a
 			// slash every 1.2 seconds.
@@ -361,9 +370,11 @@ class Main {
 			aimZ = pz + Math.sin(around) * 4;
 			attack = Std.int(scriptSeconds / 1.2) != Std.int((scriptSeconds - delta) / 1.2);
 		} else {
-			// The keys move relative to the camera, which looks along -z from above: they are the world's directions.
-			moveX = (Keyboard.isDown(KeyboardKey.D) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.A) ? 1 : 0);
-			moveZ = (Keyboard.isDown(KeyboardKey.S) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.W) ? 1 : 0);
+			// The keys move relative to the camera: W up the screen, D to its right, on the ground.
+			final right = (Keyboard.isDown(KeyboardKey.D) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.A) ? 1 : 0);
+			final up = (Keyboard.isDown(KeyboardKey.W) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.S) ? 1 : 0);
+			moveX = right * RIGHT_X + up * UP_X;
+			moveZ = right * RIGHT_Z + up * UP_Z;
 			findAim();
 			// Held, the path is found again once the cursor's place moves on.
 			if (Mouse.isDown(MouseButton.LEFT) && aimed
