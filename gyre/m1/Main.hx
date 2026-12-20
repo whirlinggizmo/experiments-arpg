@@ -22,11 +22,12 @@ import helix.platform.MouseButton;
 
 	The room is the suite's level kit (KayKit Dungeon Remastered) placed under a node scaled 0.75: a lower floor, a raised floor along
 	its far wall, every stair type of the kit up to it, and a ramp. The hero is the suite's character (Ultimate Modular Women), five
-	files bound to one skeleton, with a sword.
+	files bound to one skeleton, with a sword. The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical
+	so it looks from the +x, +z side along the room's diagonal.
 
 	- The left button moves the hero to the place clicked, held to keep following the cursor.
-	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards
-	  through a blend space of Idle, Walk and runs in eight directions.
+	- W, A, S and D move it relative to the camera (W up the screen, D to its right) while it faces the cursor's place on the ground:
+	  it strafes and runs backwards through a blend space of Idle, Walk and runs in eight directions.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  "hit" event is printed with the slash's time.
 
@@ -47,6 +48,8 @@ class RoomScene extends Scene {
 	static inline final RUN_SPEED = 4.2;
 	static inline final TURN_RATE = 14.;
 	static inline final BLEND_RATE = 10.;
+	// The camera's turn about the vertical: it looks from the +x, +z side along the room's diagonal.
+	static final CAMERA_YAW = Math.PI / 4;
 	// The scripted circle's turn, radians a second: a circle of 4.7 m at run speed.
 	static inline final SCRIPT_TURN = .9;
 	static inline final LEVEL_GROUP = 1;
@@ -127,7 +130,8 @@ class RoomScene extends Scene {
 		sun.transform.lookAt(.6, -2, -1);
 		var sky = world.root.add(new HemisphereLight());
 		sky.skyColor = 0xff8090b0;
-		world.camera.follow(hero, 0, 10, 7);
+		// 10 m up and 7 m back, turned by CAMERA_YAW.
+		world.camera.follow(hero, 7 * Math.sin(CAMERA_YAW), 10, 7 * Math.cos(CAMERA_YAW));
 	}
 
 	// The room: in the kit's units, x across from -20 to 20, the lower floor's z from -6 to 14 at y 0, the raised floor's from -14 to
@@ -263,8 +267,10 @@ class RoomScene extends Scene {
 			attack = Std.int(scriptSeconds / 1.2) != Std.int((scriptSeconds - delta) / 1.2);
 		} else {
 			var actions = application.actions;
-			moveX = actions.getAxis("left", "right");
-			moveZ = actions.getAxis("forward", "back");
+			// The keys move relative to the camera: up the screen along the ground is (-sin, -cos) of its yaw, its right (cos, -sin).
+			var right = actions.getAxis("left", "right"), up = actions.getAxis("back", "forward");
+			moveX = right * Math.cos(CAMERA_YAW) - up * Math.sin(CAMERA_YAW);
+			moveZ = -right * Math.sin(CAMERA_YAW) - up * Math.cos(CAMERA_YAW);
 			findAim();
 			var pointer = application.pointer;
 			if (actions.isDown("move") && aimed && !pointer.overUi) {
@@ -277,7 +283,6 @@ class RoomScene extends Scene {
 		var length = Math.sqrt(moveX * moveX + moveZ * moveZ);
 		var keyed = length > 0;
 		if (keyed) {
-			// The keys move relative to the camera, which looks along -z from above: they are the world's directions.
 			moveX /= length;
 			moveZ /= length;
 			hasTarget = false;
