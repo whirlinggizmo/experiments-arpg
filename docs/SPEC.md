@@ -77,14 +77,18 @@ The hero moves through a small room of walls, steps and ramps. The player moves 
   strafes and walks backwards when the cursor is to its side or behind it. Attacks are aimed at the cursor and play on the upper body
   while the legs keep walking.
 
-The camera follows from above. The hero has idle, walk (forward, back, left and right), run, attack and hit clips.
+The camera follows from above. The hero has idle, walk, runs in eight directions, attack and hit clips.
 
 An engine needs: collision against a level's mesh with steps and slopes, the cursor's place on the ground, a 2D blend space (the walk
 clips blended by the angle between moving and facing, and by speed), bone masks for the upper body, and animation events (a named time
 in a clip: a footstep, the moment an attack hits).
 
-The directional clips are runs, so strafing and walking backwards are at run speed: the blend space blends Run, Run_Back, Run_Left
-and Run_Right by the angle between moving and facing, and Walk and Idle toward a stop.
+The directional clips are runs, so strafing and walking backwards are at run speed. The blend space is in the hero's own
+directions (x to its right, y ahead). It blends the eight runs by the hero's movement in its own directions: Run_Forward (0, 1),
+Run_ForwardRight, Run_Right (1, 0), Run_BackwardRight, Run_Backward (0, -1), Run_BackwardLeft, Run_Left (-1, 0) and
+Run_ForwardLeft, each diagonal at sqrt(0.5) on each axis. Walk is at (0, 0.32), its own speed (1.36 m/s) against the run's, and Idle
+at (0, 0), so the hero walks as it slows and idles when it stops. Every run moves at 4.2 m/s, the hero's run speed, in a
+0.6 s cycle.
 
 The hero's step height is 0.4, against the scaled stairs' 0.375: the room includes every stair type of the kit, the narrow one
 too, so the bar tests each.
@@ -163,10 +167,11 @@ the bandwidth per client stays under an agreed figure, and a client on a page an
 
 Both engines load the same files from assets/, glTF for models and levels, each with its licence in assets/CREDITS.md:
 
-- **Characters:** Quaternius's Ultimate Modular Women (CC0), in assets/characters/: each outfit's Body, Feet, Head and Legs on one
-  shared skeleton, and its clips in Animations.glb (Idle, Walk, Run, Run_Back, Run_Left, Run_Right, Sword_Slash, HitRecieve, Death,
-  Roll among them). The hero and every monster use it, the monsters told apart by outfit and tint. Quaternius's Universal Animation
-  Library (CC0) is on another skeleton, so its clips wait until an engine retargets clips between skeletons.
+- **Characters:** Quaternius's Ultimate Modular Women and Men (CC0), in assets/models/female/ and assets/models/male/: each
+  outfit's Body, Feet, Head and Legs on one shared skeleton per pack (the same bones by name), and each pack's clips in its own
+  Animations.glb (Idle, Walk, the eight runs, Sword_Slash, `HitRecieve` (the pack's spelling), Death and Roll among them). The
+  eight runs are made from the pack's four, and the files from .blend files kept beside them (docs/MODELS.md). The hero and every monster use them, the monsters
+  told apart by pack, outfit and tint. Quaternius's Universal Animation Library (CC0) is on another skeleton, so its clips wait until an engine retargets clips between skeletons.
 - **Levels:** KayKit Dungeon Remastered (CC0), in assets/dungeon/: walls, floors, stairs, doorways, pillars, torches, candles and
   props, on a 4 unit grid, sharing one texture atlas. A level file places its pieces under one root node scaled 0.75, so the grid is 3
   m, a wall 3 m high, a stair's step 0.375 and a doorway about 2.06 high against the characters' 1.83. Both engines read the scale from

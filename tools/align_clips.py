@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Aligns looping clips' footfalls in a glTF binary (.glb), so a blend of two plays their strides together.
 
-    python3 tools/align_clips.py assets/characters/Animations.glb --to Run Run_Back Run_Left Run_Right Walk
-    python3 tools/align_clips.py assets/characters/Animations.glb --to Run Run_Back Run_Left Run_Right Walk --check
+    python3 tools/align_clips.py <pack>/Animations.glb --to Run Run_Back Run_Left Run_Right Walk
+    python3 tools/align_clips.py <pack>/Animations.glb --to Run Run_Back Run_Left Run_Right Walk --check
 
 A clip's phase is read from its feet's heights above Root (the Foot.L and Foot.R bones, from Root down), compared over its cycle as fractions of
 its length. Each clip named after the reference (--to's first) is turned by the whole number of keys whose fraction best matches

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Moves a rig's feet from its root to its shins in glTF binaries (.glb), so a blend of clips keeps each foot on its leg.
 
-    python3 tools/reparent_feet.py assets/characters/Animations.glb assets/characters/*/*.glb assets/characters/*.glb
+    python3 tools/reparent_feet.py <pack>/Animations.glb <pack>/*/*.glb <pack>/*.glb
     python3 tools/reparent_feet.py --check FILE...
 
 Quaternius's characters are rigged for IK in Blender: Foot.L and Foot.R are children of Root, beside the legs, and the feet's

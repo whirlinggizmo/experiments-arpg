@@ -11,8 +11,7 @@ import wgf.*;
 	- The left button moves the hero to the place clicked, held to keep following the cursor. The way there is a path on a navmesh of
 	  the level, around its walls and up its stairs and ramp to the raised floor.
 	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards,
-	  through a blend space of Idle, Walk, Run, Run_Back, Run_Left and Run_Right, and the backward strafes Run_Left_Back and
-	  Run_Right_Back.
+	  through a blend space of Idle, Walk, Run, Run_Back, and Motifect's strafes Run_Strafe_Left and Run_Strafe_Right.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  hit event is logged with the slash's time.
 
@@ -20,8 +19,8 @@ import wgf.*;
 	runs a circle while aiming around it and attacking), as Gyre's does, and `script=2` is a gait test (the hero faces the screen's left, running each of
 	eight ways and back, so each blend of two runs plays in turn); `measure=1` scripts the run, warms up 120 frames, times 600
 	and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits, and `machine` names the machine in the line (`desk`
-	by default); `zoom` brings the camera closer (`zoom=4` for a close look at the hero); `quit_after_frame` quits after that
-	frame; `start_x` starts
+	by default); `pack=male` makes the hero from Quaternius's Ultimate Modular Men (assets/models/male/), not the Women;
+	`zoom` brings the camera closer (`zoom=4` for a close look at the hero); `quit_after_frame` quits after that frame; `start_x` starts
 	the hero there across the room (each stair's x, held W running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
 	the hero to that place once the navmesh is built, as a click there does.
 
@@ -36,10 +35,6 @@ class Main {
 	static inline final RUN_SPEED = 4.2;
 	static inline final TURN_RATE = 14.0;
 	static inline final BLEND_RATE = 10.0;
-	// How far behind the sideways moves the backward strafes are placed in the blend space.
-	static inline final BACK_STRAFE = 0.1;
-	// How far ahead or behind a move is, past sideways, before the blend swings between the strafes and the backward strafes.
-	static inline final BACK_SIDE = 0.2;
 	static inline final FADE = 0.2;
 	// The scripted circle's turn, radians a second: a circle of 4.7 m at run speed.
 	static inline final SCRIPT_TURN = 0.9;
@@ -82,8 +77,6 @@ class Main {
 	static var facing = 0.0;
 	static var blendX = 0.0;
 	static var blendY = 0.0;
-	// Whether the move is blended with the backward strafes, not the strafes.
-	static var backSide = false;
 	// The level's navmesh, and the path to the place clicked, while the hero walks it: its corners, three floats each, and the
 	// corner walked toward.
 	static var nav:Navmesh;
@@ -109,6 +102,9 @@ class Main {
 	// The camera's zoom: 1 as the suite's run is seen, more to look closer.
 	static var zoom = 1.0;
 	static var gait = false;
+	// The character pack the hero is made from: models/female/ by default, models/male/ with `pack=male`.
+	static var male = false;
+	static var pack = "models/female";
 	static var scriptSeconds = 0.0;
 	static var frames = 0;
 	static var lastFrame = -1;
@@ -135,6 +131,8 @@ class Main {
 		App.enableShadows();
 		App.enableArcade3d();
 		Asset.setHost("assets");
+		male = App.hasOption("pack") && App.getOption("pack") == "male";
+		pack = male ? "models/male" : "models/female";
 		gait = App.getOptionInt("script", 0) == 2;
 		zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
 		scripted = gait || App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
@@ -267,15 +265,15 @@ class Main {
 		hero.setPosition(App.getOptionFloat("start_x", 0), 1, scripted ? -0.3 : 3);
 		// The five files and the sword, merged on the body's skeleton into one mesh: one model, one blend, one attack layer,
 		// one event queue. The sword's file places it under Middle1.R, so it follows her hand through every clip.
-		final meshes = [for (name in PARTS) Mesh.create('characters/Adventurer/Adventurer_$name.glb')];
-		meshes.push(Mesh.create("characters/Sword.glb"));
+		final meshes = [for (name in PARTS) Mesh.create('$pack/Adventurer/Adventurer_$name.glb')];
+		meshes.push(Mesh.create('$pack/Sword.glb'));
 		final merged = Mesh.createMerged(meshes, meshes[0]); // pending until its pieces load, which are held for the run
 		body = Model.create(merged);
-		Resource.release(merged);
-		clips = Mesh.create("characters/Animations.glb");
+		clips = Mesh.create('$pack/Animations.glb');
 		body.setAnimations(clips); // the clips file's channels move the skeleton's nodes of the same names
 		body.setPosition(0, -0.9, 0);
 		body.setParent(hero);
+		Resource.release(merged);
 	}
 
 	// Once everything is loaded: the hero's body made, the clips found.
@@ -292,19 +290,8 @@ class Main {
 		hero.setStepHeight(STEP);
 		hero.setGravity(20);
 		hero.setSolidMask(LEVEL_LAYER);
-		// The moves around the idle, in the hero's own directions (x to its right, y ahead), a walk toward a stop, as Gyre's.
-		running = BlendSpace.create();
-		running.add("CharacterArmature|Idle", 0, 0);
-		running.add("CharacterArmature|Walk", 0, 0.45);
-		running.add("CharacterArmature|Run", 0, 1);
-		running.add("CharacterArmature|Run_Back", 0, -1);
-		running.add("CharacterArmature|Run_Left", -1, 0);
-		running.add("CharacterArmature|Run_Right", 1, 0);
-		// The strafes are forward runs with the hips turned, so with Run_Back their strides cancel. Behind the sideways moves the
-		// backward strafes take over (Run_Back's legs, the hips turned the other way): the hips swing round as a move crosses
-		// sideways, and the backward diagonals stride as far as the forward ones.
-		running.add("CharacterArmature|Run_Left_Back", -1, -BACK_STRAFE);
-		running.add("CharacterArmature|Run_Right_Back", 1, -BACK_STRAFE);
+		// The moves around the idle, as Gyre's (runs()).
+		running = runs();
 		body.setAnimationLoop(true);
 		body.playBlendSpace(running, 0);
 		// The slash's moment of striking, once, on the clips every part plays.
@@ -312,6 +299,21 @@ class Main {
 		clips.setAnimationEvent(slash, body.getAnimationDuration(slash) * HIT_AT, HIT);
 		Probe.setValue("m1.ready", 1);
 		return true;
+	}
+
+	// The moves around the idle, a blend space in the hero's own directions (x to its right, y ahead): Idle, Walk toward a stop,
+	// and the runs eight ways (Run_Forward to Run_ForwardRight: the pack's Run and Run_Back turned toward each, the hips into the
+	// travel and against it on the backward diagonals, the chest half, retimed and leaned).
+	static function runs():BlendSpace {
+		final space = BlendSpace.create();
+		space.add("CharacterArmature|Idle", 0, 0);
+		space.add("CharacterArmature|Walk", 0, 0.32);
+		final d = Math.sqrt(0.5);
+		final names = ["Forward", "ForwardLeft", "Left", "BackwardLeft", "Backward", "BackwardRight", "Right", "ForwardRight"];
+		final at = [[0.0, 1.0], [-d, d], [-1.0, 0.0], [-d, -d], [0.0, -1.0], [d, -d], [1.0, 0.0], [d, d]];
+		for (i in 0...8)
+			space.add("CharacterArmature|Run_" + names[i], at[i][0], at[i][1]);
+		return space;
 	}
 
 	static function frame() {
@@ -415,16 +417,8 @@ class Main {
 
 		// The blend position: the move in the hero's own directions, ahead along its facing and right of it, eased.
 		final aheadX = Math.sin(facing), aheadZ = Math.cos(facing);
-		var targetAhead = moveX * aheadX + moveZ * aheadZ;
+		final targetAhead = moveX * aheadX + moveZ * aheadZ;
 		final targetRight = -(moveX * aheadZ - moveZ * aheadX);
-		// Between a strafe and its backward strafe the hips turn neither way and the legs run both ways: running on the spot.
-		// So a move near sideways keeps to one of them, the forward strafe until the move is clearly behind, the backward one
-		// until it is clearly ahead, and the eased position swings across once.
-		if (targetAhead < -BACK_SIDE)
-			backSide = true;
-		else if (targetAhead > BACK_SIDE)
-			backSide = false;
-		targetAhead = backSide ? Math.min(targetAhead, -BACK_STRAFE * Math.abs(targetRight)) : Math.max(targetAhead, 0);
 		final ease = 1 - Math.exp(-BLEND_RATE * delta);
 		blendX += (targetRight - blendX) * ease;
 		blendY += (targetAhead - blendY) * ease;

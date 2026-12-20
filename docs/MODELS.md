@@ -1,0 +1,89 @@
+# The characters' files
+
+How assets/models/female/ and assets/models/male/ are made from Quaternius's Ultimate Modular Women and Men. Who made what, and
+under which licence, is in assets/CREDITS.md.
+
+## The files
+
+Each folder holds the same files, for its pack:
+
+| File | What it is |
+| --- | --- |
+| `<name>.blend` (`female.blend`, `male.blend`) | The shared armature, CharacterArmature, at the pieces' bind pose. Every other .blend links it. |
+| `animations.blend` | The clips, as actions on an override of the linked armature. |
+| `<Outfit>/<Outfit>_<Piece>.blend` | Each piece of each outfit (Body, Feet, Head, Legs, and some outfits' extras), its mesh on the linked armature. |
+| `Sword.blend`, and `Gun.blend` or `Pistol.blend` | The weapons, each parented to Middle1.R of the linked armature. |
+| The same names as `.glb` | What the engines load, written from the .blend files. |
+| `License.txt` | The pack's licence, as it came. |
+
+The .blend files are the source. A change is made in them, and the .glb files are written again (the last step below). Every
+link between the .blend files is relative, so a folder may move as a whole.
+
+## What differs from the packs
+
+- **The runs.** The packs run four ways, and their side runs are the forward run with the hips turned. Here the hero runs eight
+  ways: Run_Forward, Run_ForwardRight, Run_Right, Run_BackwardRight, Run_Backward, Run_BackwardLeft, Run_Left and
+  Run_ForwardLeft. Each is made from the pack's Run or Run_Back, its hips turned toward its direction (into the travel ahead and
+  to the sides, against it on the backward diagonals), leaned into the travel, and its stride and speed set so every run
+  covers 4.2 m/s, the hero's run speed, in a 0.6 s cycle. The pack's Run, Run_Back, Run_Left and Run_Right aren't kept.
+- **Looping clips loop without a hitch.** They start at 0, not at 1/30 s, and each ends on its first pose.
+- **Footfalls are aligned.** Run_Back, Run_Left and Walk start later in their cycles, so a blend of two clips plays their
+  strides together.
+- **The feet are children of the shins**, not of Root, so a blend of clips keeps each foot on its leg.
+- **Toes.** Toe.L and Toe.R, children of the feet, are added at the ball of the foot. Every outfit's shoes are weighted to
+  them, and in the eight runs the foot rolls off its ball at push-off, the toe bent level with the ground.
+- **Leg IK, for animating by hand.** The armature has IK controls (IK_Foot.L, IK_Foot.R) with the pack's pole targets (PT.L,
+  PT.R), switched by the armature's `leg_ik` property, off by default. The controls aren't exported, and `leg_ik` is off in
+  every export, so the clips play as keyed.
+- **The weapons are rigid.** Each is a mesh parented to Middle1.R. The men's pack skins its weapons to that bone; they're made
+  rigid, as the women's are.
+- **The men's pack is converted from FBX.** Its pieces and clips are imported in Blender and written as .glb alike, so they
+  share one skeleton at rest. The FBX importer reads its materials as fully transparent; they're made opaque.
+
+## The steps
+
+Every tool is in tools/. The Python ones run on Python's standard library alone; the others run in Blender (`blender -b
+--factory-startup --python <tool> -- <arguments>`). Each step is run on both packs, `<pack>` the pack's folder of .glb files
+as it comes (or as converted, for the men) and `<folder>` its folder in assets/models/.
+
+1. **The men's pack only:** its FBX converted to .glb, and its weapons made rigid.
+
+       blender -b --factory-startup --python tools/fbx_to_glb.py -- <men's FBX folder> <pack>
+       blender -b --factory-startup --python tools/rigid_weapon.py -- <pack>/Sword.glb
+
+2. **The clips' fixes:** loops closed, feet moved to the shins (in the clips and every piece), footfalls aligned. Each tool's
+   `--check` confirms its edit.
+
+       python3 tools/loop_clips.py <pack>/Animations.glb --clips Idle Run Run_Back Run_Left Run_Right Walk
+       python3 tools/reparent_feet.py <pack>/Animations.glb <pack>/*/*.glb <pack>/*.glb
+       python3 tools/align_clips.py <pack>/Animations.glb --to Run Run_Back Run_Left Run_Right Walk
+
+3. **The eight runs**, made by tools/steer_clip.py for each. Each pack's stride figures are in the tool.
+
+       python3 tools/make_runs.py <pack>/Animations.glb --pack female
+
+4. **The .blend files**, built from the .glb files: the shared armature first, as the others link it.
+
+       blender -b --factory-startup --python tools/build_character.py -- <pack> <pack>/Animations.glb <folder> armature
+       (then animations, parts, and weapons, as the last argument)
+
+5. **The toes:** the bones, each outfit's weights, then the runs' keys.
+
+       blender -b --factory-startup --python tools/build_toes.py -- <folder> rig
+       blender -b --factory-startup --python tools/build_toes.py -- <folder> weights <Outfit>
+       blender -b --factory-startup --python tools/build_toes.py -- <folder> keys
+
+6. **The leg IK**, on the shared armature.
+
+       blender -b --factory-startup <folder>/<name>.blend --python tools/add_leg_ik.py
+
+7. **The .glb files**, written from the .blend files into the folder. This step alone is run again after a change to a .blend file.
+
+       blender -b --factory-startup --python tools/export_character.py -- <folder> <folder>
+
+## Checks after an export
+
+- Every piece's skin has the same joints and inverse bind matrices.
+- tools/loop_clips.py, tools/reparent_feet.py and tools/align_clips.py, each with `--check`, pass on the new Animations.glb (the
+  runs' names in place of the pack's).
+- M1 runs with each pack (`pack=male` for the men), and its autopilots pass.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Makes looping clips in glTF binaries (.glb) loop without a hitch: each starts at 0 and ends on its first pose.
 
-    python3 tools/loop_clips.py assets/characters/Animations.glb --clips Idle Run Run_Back Run_Left Run_Right Walk
-    python3 tools/loop_clips.py assets/characters/Animations.glb --clips Idle Run Run_Back Run_Left Run_Right Walk --check
+    python3 tools/loop_clips.py <pack>/Animations.glb --clips Idle Run Run_Back Run_Left Run_Right Walk
+    python3 tools/loop_clips.py <pack>/Animations.glb --clips Idle Run Run_Back Run_Left Run_Right Walk --check
 
 An engine plays a clip from 0 to its last key's time, and wraps there. Quaternius's clips are exported from Blender's frame 1,
 so their first key is at 1/30 s: each loop holds the first pose for a frame. And a clip whose last key isn't its first pose
