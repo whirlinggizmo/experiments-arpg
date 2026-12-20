@@ -26,7 +26,7 @@ import helix.platform.MouseButton;
 
 	- The left button moves the hero to the place clicked, held to keep following the cursor.
 	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards
-	  through a blend space of Idle, Walk, Run, Run_Back, Run_Left and Run_Right.
+	  through a blend space of Idle, Walk and runs in eight directions.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  "hit" event is printed with the slash's time.
 
@@ -89,9 +89,9 @@ class RoomScene extends Scene {
 
 	override public function preload(resources:Resources):Void {
 		for (part in ["Body", "Feet", "Head", "Legs", "Backpack"])
-			resources.loadModelData('assets/characters/Adventurer/Adventurer_$part.glb');
-		resources.loadModelData("assets/characters/Sword.glb");
-		resources.loadAnimationData("assets/characters/Animations.glb");
+			resources.loadModelData('assets/models/female/Adventurer/Adventurer_$part.glb');
+		resources.loadModelData("assets/models/female/Sword.glb");
+		resources.loadAnimationData("assets/models/female/Animations.glb");
 		for (piece in [
 			"floor_tile_large.gltf",
 			"wall.gltf",
@@ -211,24 +211,30 @@ class RoomScene extends Scene {
 		hero.stepHeight = .4;
 		// The hero apart from the level's group, so the cursor's ray meets the level alone.
 		hero.group = HERO_GROUP;
-		body = hero.add(new Model3d(resources.loadModelData("assets/characters/Adventurer/Adventurer_Body.glb")));
+		body = hero.add(new Model3d(resources.loadModelData("assets/models/female/Adventurer/Adventurer_Body.glb")));
 		body.transform.position.y = -.9;
 		for (part in ["Feet", "Head", "Legs", "Backpack"])
-			body.add(new Model3d(resources.loadModelData('assets/characters/Adventurer/Adventurer_$part.glb'))).bindSkeleton(body);
-		body.add(new Model3d(resources.loadModelData("assets/characters/Sword.glb"))).bindSkeleton(body);
-		body.animations.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
+			body.add(new Model3d(resources.loadModelData('assets/models/female/Adventurer/Adventurer_$part.glb'))).bindSkeleton(body);
+		body.add(new Model3d(resources.loadModelData("assets/models/female/Sword.glb"))).bindSkeleton(body);
+		body.animations.addAnimations(resources.loadAnimationData("assets/models/female/Animations.glb"));
 
 		// The moves around the idle, in the hero's own directions (x to its right, y ahead), a walk toward a stop.
 		running.add("Idle", 0, 0);
-		running.add("Walk", 0, .45);
-		running.add("Run", 0, 1);
-		running.add("Run_Back", 0, -1);
-		running.add("Run_Left", -1, 0);
+		// Each run at the hero's run speed, Walk at its own speed against it.
+		running.add("Walk", 0, .32);
+		var diagonal = Math.sqrt(.5);
+		running.add("Run_Forward", 0, 1);
+		running.add("Run_ForwardRight", diagonal, diagonal);
 		running.add("Run_Right", 1, 0);
+		running.add("Run_BackwardRight", diagonal, -diagonal);
+		running.add("Run_Backward", 0, -1);
+		running.add("Run_BackwardLeft", -diagonal, -diagonal);
+		running.add("Run_Left", -1, 0);
+		running.add("Run_ForwardLeft", -diagonal, diagonal);
 		body.animator.base.playBlendSpace(running);
 
 		// The slash's moment of striking, once, on the data every model shares.
-		var data = resources.loadAnimationData("assets/characters/Animations.glb").resource;
+		var data = resources.loadAnimationData("assets/models/female/Animations.glb").resource;
 		var slash = data.findAnimation("Sword_Slash");
 		slash.removeEvents("hit");
 		slash.addEvent(slash.duration * .4, "hit");

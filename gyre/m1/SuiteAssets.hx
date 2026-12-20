@@ -10,13 +10,13 @@ class SuiteAssets {
 	#if macro
 	/** The files copied, relative to the suite's assets/. */
 	static final FILES = [
-		"characters/Adventurer/Adventurer_Body.glb",
-		"characters/Adventurer/Adventurer_Feet.glb",
-		"characters/Adventurer/Adventurer_Head.glb",
-		"characters/Adventurer/Adventurer_Legs.glb",
-		"characters/Adventurer/Adventurer_Backpack.glb",
-		"characters/Animations.glb",
-		"characters/Sword.glb",
+		"models/female/Adventurer/Adventurer_Body.glb",
+		"models/female/Adventurer/Adventurer_Feet.glb",
+		"models/female/Adventurer/Adventurer_Head.glb",
+		"models/female/Adventurer/Adventurer_Legs.glb",
+		"models/female/Adventurer/Adventurer_Backpack.glb",
+		"models/female/Animations.glb",
+		"models/female/Sword.glb",
 		"dungeon/floor_tile_large.gltf.glb",
 		"dungeon/wall.gltf.glb",
 		"dungeon/stairs.gltf.glb",
@@ -36,10 +36,12 @@ class SuiteAssets {
 		if (!FileSystem.exists(from))
 			haxe.macro.Context.fatalError('the suite\'s assets aren\'t at $from: name them with -D arpg_assets=<path>', haxe.macro.Context.currentPos());
 		for (file in FILES) {
-			var target = Path.join([into, "assets", file]);
+			var source = Path.join([from, file]), target = Path.join([into, "assets", file]);
 			FileSystem.createDirectory(Path.directory(target));
-			if (!FileSystem.exists(target) || FileSystem.stat(target).size != FileSystem.stat(Path.join([from, file])).size)
-				File.copy(Path.join([from, file]), target);
+			// A file edited in place may keep its size, so a newer one is copied too.
+			if (!FileSystem.exists(target) || FileSystem.stat(target).size != FileSystem.stat(source).size
+				|| FileSystem.stat(target).mtime.getTime() < FileSystem.stat(source).mtime.getTime())
+				File.copy(source, target);
 		}
 	}
 	#end
