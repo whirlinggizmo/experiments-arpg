@@ -34,6 +34,7 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
   "threads": 8,
   "resolution": [1920, 1080, 1],
   "scale_3d": 1,
+  "msaa": 4,
   "counts": {"monsters": 600},
   "frames": 600,
   "frame_ms": {"mean": 14.2, "p95": 16.1},
@@ -67,6 +68,7 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `threads` | The threads the engine's work ran on, the main one included. |
 | `resolution` | The canvas's or window's backing size and its device pixel ratio: `[width, height, dpr]`. |
 | `scale_3d` | The scale the 3D scene is drawn at, relative to `resolution`: 1 when it isn't scaled. |
+| `msaa` | The MSAA samples a pixel the screen was granted: 4 asked for (docs/SPEC.md), 1 without. |
 | `counts` | What the milestone's example contained: the counts its bar names (`monsters`, `lights`, `labels`, `players`). |
 | `frame_ms`, `interval_ms` | The frame's time and the time between frames: their means and 95th percentiles over the timed frames. |
 | `parts_ms` | Each part's mean and 95th percentile: `physics` (the fixed steps' collision and movement), `animation` (clips sampled and blended, bones placed), `skinning` (the skin matrices on the CPU), `draw` (culling, sorting and recording the draws on the CPU), `game` (the example's own code). |

@@ -62,6 +62,8 @@ on other threads is reported as its own figure, and the main thread's wait for i
 Every run is the same in both engines: the suite's seed, the monsters' places and the camera's path from a file in the suite, and the
 player's input scripted, so two runs of a milestone draw the same frames.
 
+Both draw the screen with 4x MSAA. A platform may grant fewer samples, and the line records the count granted.
+
 Every run prints one JSON line in the suite's format (docs/MEASUREMENTS.md): the engine, the milestone, the target, the machine,
 the counts, the frame time's mean and 95th percentile, each part's, and the example's code and assets on the web, gzipped, measured
 the same way by both engines.
@@ -77,7 +79,8 @@ The hero moves through a small room of walls, steps and ramps. The player moves 
   strafes and walks backwards when the cursor is to its side or behind it. Attacks are aimed at the cursor and play on the upper body
   while the legs keep walking.
 
-The camera follows from above. The hero has idle, walk, runs in eight directions, attack and hit clips.
+The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical so it looks from the +x, +z side along
+the room's diagonal. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, runs in eight directions, attack and hit clips.
 
 An engine needs: collision against a level's mesh with steps and slopes, the cursor's place on the ground, a 2D blend space (the walk
 clips blended by the angle between moving and facing, and by speed), bone masks for the upper body, and animation events (a named time

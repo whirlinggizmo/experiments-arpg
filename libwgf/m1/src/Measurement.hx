@@ -66,6 +66,7 @@ class Measurement {
 			threads: 1,
 			resolution: [Render.getWidth(), Render.getHeight(), round(Render.getDpiScale())],
 			scale_3d: 1,
+			msaa: Window.getMsaaSamples(),
 			frames: TIMED,
 			frame_ms: summary(frame),
 			interval_ms: summary(interval),
