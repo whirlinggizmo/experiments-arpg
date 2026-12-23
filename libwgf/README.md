@@ -33,6 +33,13 @@ default): the scripted run warms up 120 frames, times 600, prints the line, and 
 `$WGF_HOME/COMMIT`, read as it builds. A timed run is a release build, windowed, on the machine queue; a debug headless run prints
 the line too, for its fields, though not its times.
 
+A page's run is made by the suite's runner, from the repository's root, and appended to [results.jsonl](results.jsonl), the runs
+recorded so far (`ARPG_PLAYWRIGHT` names the playwright package when Node doesn't resolve it):
+
+```sh
+node tools/run_web.cjs libwgf/m1/bin/web --machine desk --out libwgf/results.jsonl
+```
+
 `haxelib run libwgf watch` (the binding's) sums up a run's values over its frames:
 `haxelib run libwgf watch --base autopilot/smoke.autopilot hero transform.position.y -- --script=1`.
 
