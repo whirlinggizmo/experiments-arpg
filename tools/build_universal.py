@@ -8,7 +8,8 @@ modular-character-outfits-fantasy-source, and universal-base-characters-source, 
 <body>/<Outfit>.glb    an outfit with a base character's head, one mesh on the body's skeleton, its textures made smaller. A monster's
                        is reduced to about MONSTER triangles, and has one material, its textures side by side in one
 <body>/Animations.glb  the clips, fitted to the body, on its skeleton, without a mesh
-<body>/steps.json      how far each swing's root steps ahead, meters so far at 30 frames a second, at the body's legs' scale
+
+It prints how far each swing's root steps ahead, meters so far at 30 frames a second, at the body's legs' scale, for assets/m2.json.
 
 Every body has the libraries' 65 bones by name, in its own proportions, so a clip is fitted to it: each bone is turned from its rest as the
 library's is, once its rest is swung onto the library's (rotation = library's * library's rest^-1 * swing * own rest), and the hips' travel is
@@ -34,7 +35,9 @@ FPS, MONSTER = 30, 6000
 # Each body's outfits: the file, and whether it is the hero's (its head trimmed under the hood, a sword in its hand) or a monster's.
 # BARE outfits leave the forearms and hands to the base character.
 BARE = {("male", "Peasant")}
-SKIN = (.60, .74, .58)  # what a monster's skin is multiplied by: the dead's
+# What each monster's skin is multiplied by, the dead's: green, yellow, gray, and olive.
+SKINS = {("female", "Peasant"): (.56, .76, .50), ("male", "Peasant"): (.84, .78, .42), ("female", "Wizard"): (.66, .68, .70),
+         ("male", "Wizard"): (.56, .60, .36)}
 BODIES = {
     "female": {"head": "Regular_Female_OnlyHead", "outfits": [("Ranger", True), ("Peasant", False), ("Wizard", False)]},
     "male": {"head": "Regular_Male_OnlyHead", "outfits": [("Peasant", False), ("Wizard", False)]},
@@ -217,8 +220,8 @@ def uncover(skin):
     bm.free()
 
 
-def deaden(meshes):
-    """Multiplies the skin's color by SKIN."""
+def deaden(meshes, skin):
+    """Pales the skin, and multiplies its color by `skin`."""
     for material in {slot.material for o in meshes for slot in o.material_slots if "Regular" in slot.material.name}:
         for node in material.node_tree.nodes:
             if node.type == "TEX_IMAGE" and node.image and "BaseColor" in node.image.name:
@@ -226,7 +229,7 @@ def deaden(meshes):
                 node.image.pixels.foreach_get(pixels)
                 pixels = pixels.reshape(-1, node.image.channels)
                 gray = pixels[:, :3].mean(1, keepdims=True)
-                pixels[:, :3] = (pixels[:, :3] * .4 + gray * .6) * 1.6 * np.array(SKIN, dtype=np.float32)
+                pixels[:, :3] = (pixels[:, :3] * .4 + gray * .6) * 1.6 * np.array(skin, dtype=np.float32)
                 node.image.pixels.foreach_set(np.clip(pixels, 0, 1).ravel())
                 node.image.update()
 
@@ -411,8 +414,7 @@ for body, parts in BODIES.items():
             write(os.path.join(OUT, body, "Animations.glb"), [own], export_animations=True, export_animation_mode="ACTIONS",
                   export_force_sampling=True, export_optimize_animation_size=True)
             if CLIPS[body]:
-                with open(os.path.join(OUT, body, "steps.json"), "w") as f:
-                    json.dump(travel, f, indent="\t")
+                print("STEPS", json.dumps(travel))
             rested(own)
             for a in list(bpy.data.actions):
                 bpy.data.actions.remove(a)
@@ -424,7 +426,7 @@ for body, parts in BODIES.items():
             drop([o for o in meshes if o not in kept])
             meshes = kept
             reduce(meshes, MONSTER)
-            deaden(meshes)
+            deaden(meshes, SKINS[body, outfit])
         size = 1024 if hero else 512
         for image in bpy.data.images:
             if max(image.size) > size:
