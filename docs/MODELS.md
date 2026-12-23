@@ -106,3 +106,8 @@ The two bodies have the same 65 bones by name in different proportions, so a bod
 reduced to about 6,000 triangles and one material, their textures 512 pixels each, side by side in one of 1024, and their skin is made gray and
 green. The hero's keeps its own triangles, its
 textures at 1024. The tool also writes `steps.json`, how far each swing steps, whose figures are in assets/m2.json.
+
+## The dungeon kit
+
+assets/dungeon/ is KayKit's, but for one figure: tools/matte_dungeon.py sets each piece's roughness to 0.9, from 0.45, so that the stone doesn't
+shine under the sun. `--check` confirms it. The plain blocks the engines draw have the same roughness.
