@@ -103,5 +103,6 @@ from his source packs and 360run's reworked runs, and its header says how:
     blender -b --factory-startup --python tools/build_universal.py -- <packs folder> <360run's hero.glb> assets/models/universal
 
 The two bodies have the same 65 bones by name in different proportions, so a body's clips are for its own outfits. The monsters' outfits are
-reduced to about 6,000 triangles, their textures to 512 pixels, and their skin is made gray and green. The hero's keeps its own triangles, its
+reduced to about 6,000 triangles and one material, their textures 512 pixels each, side by side in one of 1024, and their skin is made gray and
+green. The hero's keeps its own triangles, its
 textures at 1024. The tool also writes `steps.json`, how far each swing steps, whose figures are in assets/m2.json.

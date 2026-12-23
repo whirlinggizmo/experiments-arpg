@@ -6,7 +6,7 @@
 modular-character-outfits-fantasy-source, and universal-base-characters-source, as they come. It writes, for each body (female, male):
 
 <body>/<Outfit>.glb    an outfit with a base character's head, one mesh on the body's skeleton, its textures made smaller. A monster's
-                       is reduced to about MONSTER triangles
+                       is reduced to about MONSTER triangles, and has one material, its textures side by side in one
 <body>/Animations.glb  the clips, fitted to the body, on its skeleton, without a mesh
 <body>/steps.json      how far each swing's root steps ahead, meters so far at 30 frames a second, at the body's legs' scale
 
@@ -43,7 +43,7 @@ BODIES = {
 SWINGS = {"Sword_Regular_A": "Sword_A", "Sword_Regular_A_Rec": "Sword_A_Rec", "Sword_Regular_B": "Sword_B", "Sword_Regular_B_Rec": "Sword_B_Rec",
           "Sword_Regular_C": "Sword_C"}
 CLIPS = {
-    "female": [(RUNS, {n: n for n in ("Jog_F", "Jog_B", "Walk_F")}), (UAL2, SWINGS), (UAL1, {"Sword_Idle": "Sword_Idle"})],
+    "female": [(RUNS, {n: n for n in ("Jog_F", "Jog_B")}), (UAL2, SWINGS), (UAL1, {"Sword_Idle": "Sword_Idle"})],
     "male": [],
 }
 ZOMBIE = [(UAL2, {"Zombie_Idle_Loop": "Zombie_Idle", "Zombie_Walk_Fwd_Loop": "Zombie_Walk", "Zombie_Run_Fwd_Loop": "Zombie_Run",
@@ -188,10 +188,21 @@ def dress(body, outfit, head):
     drop([o for o in objects + others if o not in meshes and o is not own])
     for o in meshes:
         o.shape_key_clear()  # the faces' expressions, which nothing plays
+        clean(o.data)
         for slot in o.material_slots:  # a file's material imported twice is one
             same = bpy.data.materials.get(slot.material.name.split(".")[0])
             slot.material = same or slot.material
     return own, meshes
+
+
+def clean(mesh):
+    """Removes the vertex colors, some of them black, which an engine multiplies the material's color by, and every UV set but the first."""
+    while mesh.color_attributes:
+        mesh.color_attributes.remove(mesh.color_attributes[0])
+    while len(mesh.uv_layers) > 1:
+        mesh.uv_layers.remove(mesh.uv_layers[-1])
+    if mesh.uv_layers:
+        mesh.uv_layers[0].name = "UVMap"  # the pieces are joined by this name
 
 
 def uncover(skin):
@@ -218,6 +229,76 @@ def deaden(meshes):
                 pixels[:, :3] = (pixels[:, :3] * .4 + gray * .6) * 1.6 * np.array(SKIN, dtype=np.float32)
                 node.image.pixels.foreach_set(np.clip(pixels, 0, 1).ravel())
                 node.image.update()
+
+
+def pixels_of(material, kind, size, wide=1.0):
+    """Returns a material's texture of a kind (a part of its file's name) at size x size, `wide` of its widths across, or None."""
+    for node in material.node_tree.nodes:
+        if node.type == "TEX_IMAGE" and node.image and kind in node.image.name:
+            w, h = node.image.size
+            pixels = np.empty(len(node.image.pixels), dtype=np.float32)
+            node.image.pixels.foreach_get(pixels)
+            pixels = pixels.reshape(h, w, node.image.channels)[:, :, :3]
+            rows = (np.arange(size) + .5) * h / size
+            columns = (np.arange(size) + .5) * w * wide / size % w
+            return pixels[rows.astype(int)][:, columns.astype(int)]
+    return None
+
+
+def unite(mesh, name, cell):
+    """Makes the mesh's materials one: each one's textures in a quarter of one, `cell` pixels wide, and its UVs moved there."""
+    places = {"MI_Eyes": (0, 1), "MI_Regular": (1, 0)}
+    size = 2 * cell
+    color = np.zeros((size, size, 3), dtype=np.float32)
+    normal = np.full((size, size, 3), (.5, .5, 1), dtype=np.float32)
+    surface = np.full((size, size, 3), (1, .6, 0), dtype=np.float32)
+    layer, at_index = mesh.uv_layers[0].data, {}
+    for index, material in enumerate(mesh.materials):
+        x, y = next((p for n, p in places.items() if material.name.startswith(n)), (0, 0))
+        wide = 1.25 if material.name.startswith("MI_Eyes") else 1.0  # the eyes' UVs run past their texture's edge
+        at_index[index] = (x, y, wide)
+        part = (slice(y * cell, (y + 1) * cell), slice(x * cell, (x + 1) * cell))
+        found = pixels_of(material, "BaseColor", cell, wide)
+        color[part] = found if found is not None else pixels_of(material, "T_Eye_Brown", cell, wide)
+        found = pixels_of(material, "Normal", cell, wide)
+        if found is not None:
+            normal[part] = found
+        found, rough = pixels_of(material, "ORM", cell, wide), pixels_of(material, "Roughness", cell, wide)
+        if found is not None:
+            surface[part] = found
+        elif rough is not None:
+            surface[part][:, :, 1] = .85  # dead skin, drier than the base character's 0.67
+        elif x == 0 and y == 1:
+            surface[part][:, :, 1] = .35
+    for polygon in mesh.polygons:
+        x, y, wide = at_index[polygon.material_index]
+        for loop in polygon.loop_indices:
+            u, v = layer[loop].uv
+            layer[loop].uv = ((u / wide + x) / 2, (v + y) / 2)
+        polygon.material_index = 0
+    one = bpy.data.materials.new(name)
+    one.use_nodes = True
+    nodes, links = one.node_tree.nodes, one.node_tree.links
+    shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+
+    def texture(kind, pixels):
+        image = bpy.data.images.new(f"{name}_{kind}", size, size)
+        image.colorspace_settings.name = "sRGB" if kind == "BaseColor" else "Non-Color"
+        image.pixels.foreach_set(np.dstack([pixels, np.ones((size, size), dtype=np.float32)]).ravel())
+        image.pack()
+        node = nodes.new("ShaderNodeTexImage")
+        node.image = image
+        return node
+    links.new(texture("BaseColor", color).outputs["Color"], shader.inputs["Base Color"])
+    bump = nodes.new("ShaderNodeNormalMap")
+    links.new(texture("Normal", normal).outputs["Color"], bump.inputs["Color"])
+    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+    split = nodes.new("ShaderNodeSeparateColor")
+    links.new(texture("ORM", surface).outputs["Color"], split.inputs["Color"])
+    links.new(split.outputs["Green"], shader.inputs["Roughness"])
+    links.new(split.outputs["Blue"], shader.inputs["Metallic"])
+    mesh.materials.clear()
+    mesh.materials.append(one)
 
 
 def trim(own, meshes):
@@ -253,6 +334,7 @@ def arm_with_sword(own, grip):
     knuckles = (knuckles - blade * knuckles.dot(blade)).normalized()
     ours = Matrix((blade, knuckles, blade.cross(knuckles))).transposed()
     mesh = sword.data.copy()
+    clean(mesh)
     mesh.transform(sword.matrix_world)
     mesh.transform((ours @ theirs.inverted()).to_4x4() @ Matrix.Translation(-origin))
     mesh.transform(own.data.bones["hand_r"].matrix_local @ Matrix.Translation(place))
@@ -349,5 +431,7 @@ for body, parts in BODIES.items():
                 image.scale(size, size)
         count = triangles(meshes)
         mesh = join(meshes, f"{body.capitalize()}_{outfit}")
+        if not hero:
+            unite(mesh.data, f"M_{body.capitalize()}_{outfit}", 512)
         print("OUTFIT", body, outfit, count, "triangles,", [m.name for m in mesh.data.materials])
         write(os.path.join(OUT, body, outfit + ".glb"), [own, mesh], export_animations=False, export_image_format="JPEG", export_jpeg_quality=90)

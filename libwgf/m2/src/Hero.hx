@@ -63,7 +63,7 @@ class Hero extends Walker {
 	var lift = 0.0;
 
 	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, x:Float, feet:Float, z:Float) {
-		super(layer, mesh, clips, x, feet, z);
+		super(layer, mesh, clips, data.turn_rate, x, feet, z);
 		swing = new Swing(data.swing);
 	}
 

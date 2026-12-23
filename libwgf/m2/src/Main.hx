@@ -10,7 +10,7 @@ import wgf.*;
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
 	of the file's (all); `feet=1` logs where the hero's
-	toes are each frame; `shadows=blob` casts each monster's shadow as an ellipse.
+	toes are each frame; `zoom` brings the camera closer; `shadows=blob` casts each monster's shadow as an ellipse.
 
 	Probes: m2.ready, m2.chasing, m2.attacking, m2.alive, m2.attacks, m2.landed, m2.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m2.slashes (the hero's strokes that reached their hit), m2.close (the pairs of monsters whose capsules overlap), m2.out (the monsters outside the
@@ -114,7 +114,8 @@ class Main {
 		final follow:Follow = camera;
 		follow.setTarget(hero.actor);
 		follow.setMode(FollowMode.FIXED);
-		follow.setOffset(-UP_X * 7, 10, -UP_Z * 7);
+		final zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
+		follow.setOffset(-UP_X * 7 / zoom, 10 / zoom, -UP_Z * 7 / zoom);
 		follow.setSmoothing(0);
 		Probe.setValue("m2.ready", 0);
 	}

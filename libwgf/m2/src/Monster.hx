@@ -51,7 +51,7 @@ class Monster extends Walker {
 	var heading = 0.0;
 
 	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, body:String, index:Int, home:Array<Float>) {
-		super(layer, mesh, clips, home[0], home[1], home[2]);
+		super(layer, mesh, clips, data.turn_rate, home[0], home[1], home[2]);
 		runs = data.run_speed / (body == "male" ? data.clips.run_speed.male : data.clips.run_speed.female);
 		this.index = index;
 		this.home = home;

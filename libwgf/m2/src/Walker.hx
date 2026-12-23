@@ -7,7 +7,6 @@ class Walker {
 
 	public static final HEIGHT = Data.shared.agent.height;
 
-	static final TURN_RATE = Data.shared.monster.turn_rate;
 	static inline final GRAVITY = 20.0;
 
 	static final place = new Vec3();
@@ -26,8 +25,11 @@ class Walker {
 	/** The heading (radians about y, 0 along +z). **/
 	public var facing(default, null) = 0.0;
 
+	final turnRate:Float;
+
 	/** Creates a walker standing with its feet at a place; it doesn't fall until `start`. **/
-	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, x:Float, feet:Float, z:Float) {
+	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, turnRate:Float, x:Float, feet:Float, z:Float) {
+		this.turnRate = turnRate;
 		actor = Actor.create();
 		actor.setParent(layer);
 		stand(x, feet, z);
@@ -83,15 +85,15 @@ class Walker {
 		actor.setVelocity(vx, velocity.y, vz);
 	}
 
-	/** Turns the character toward a heading, at TURN_RATE. **/
+	/** Turns the character toward a heading, at its turn rate. **/
 	public function turn(wanted:Float, delta:Float) {
 		facing = turned(wanted, delta);
 		body.setRotation(0, facing, 0);
 	}
 
-	/** Returns the facing after turning toward a heading for a time, at TURN_RATE. **/
+	/** Returns the facing after turning toward a heading for a time, at its turn rate. **/
 	function turned(wanted:Float, delta:Float):Float {
-		final by = Warp.wrap(wanted - facing), most = TURN_RATE * delta;
+		final by = Warp.wrap(wanted - facing), most = turnRate * delta;
 		return Warp.wrap(facing + (by > most ? most : by < -most ? -most : by));
 	}
 }

@@ -19,6 +19,7 @@
 	"hero": {
 		"start": [0, 0, -0.3],
 		"run_speed": 4.2,
+		"turn_rate": 14,
 		"health": 100,
 		"outfit": {"body": "female", "name": "Ranger"},
 		"clips": {"idle": "Sword_Idle", "forward": "Jog_F", "forward_speed": 5.07, "backward": "Jog_B", "backward_speed": 4.1},
@@ -101,7 +102,7 @@
 		"hit": {"clip": "Hit_Chest", "seconds": 0.4},
 		"death": {"clips": ["Death01", "Death02"], "respawn_seconds": 4},
 		"clips": {"idle": "Zombie_Idle", "run": "Zombie_Run", "run_speed": {"female": 4.69, "male": 4.48}},
-		"rise": {"clip": "Zombie_Spawn", "time_scale": 1.5, "seconds": 1.8}
+		"rise": {"clip": "Zombie_Spawn", "time_scale": 1.5, "seconds": 1.9}
 	},
 	"burst": {
 		"seed": 1,

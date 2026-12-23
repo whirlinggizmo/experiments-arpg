@@ -133,9 +133,9 @@ An engine needs: a nav mesh built from the level and paths found on it; steering
 hits (an attack's shape finding the monsters it touches); root motion; and an animation state machine for each monster's idle, walk,
 attack, hit and death.
 
-The characters' clips are in place: none moves its root. Until an engine retargets clips, root motion in M2 is a lunge played in place
-whose movement is given as data beside the clip (a distance over the clip's time), which the engine applies as root motion. Both engines
-read the same data.
+Root motion is given as data beside the clips, which don't move their root: how far a stroke of the hero's, or a monster's lunge,
+has gone by a time in its clip. The game asks for it each tick and moves the body by the difference. Both engines read the same
+data.
 
 What both engines share is in [assets/m2.json](../assets/m2.json), its units in its names or its note:
 
@@ -144,10 +144,12 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
 - **The lighting, the shadows and the camera** are M1's, and every monster casts a shadow of its own shape. Colors in the file are
   sRGB: a tint is decoded and multiplied with the outfit's color in linear light.
 - **The characters** are on Quaternius's Universal skeleton (docs/MODELS.md): the hero the fantasy Ranger, 28,110 triangles, and
-  the pack zombies in four outfits, each just under 6,000. Each outfit is one file on its body's skeleton, and each body has its
-  own clips. The clips are in place: none moves its root.
+  the pack zombies in four outfits, each just under 6,000 in one material. Each outfit is one file on its body's skeleton, and
+  each body has its own clips. The hero runs and doesn't walk in M2.
 - **The tick** is 60 a second, and it decides everything: where each body is, what it is doing, and what hits. A time in the file
-  has come on the first tick at or after it. What is drawn follows, so a machine that doesn't draw works out the same.
+  has come on the first tick at or after it. What is drawn follows, so a machine that doesn't draw works out the same. Seconds are
+  real ones, but for the hero's strokes, whose times are their clips' own. A clip that ends before its time is up holds its last
+  frame, and one that doesn't is left.
 - **The pack** is 50 monsters, each with its place, outfit and tint. A monster runs to the hero along a path it finds again every
   30 ticks, on the ticks where the tick's number plus its own (its place in the file, from 0) is a multiple of 30, so the searches
   are spread. It also finds one on the tick it first runs, or runs again after it comes back. How it goes around the others is
@@ -155,17 +157,19 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
 - **Distances** (`start_distance`, `reach`) are between centers, across the ground, and count only while the two stand within 0.9
   m of each other in height, half the agent's, so nothing hits up through the raised floor's edge.
 - **A monster's attack** starts within `start_distance` of the hero, hits at `hit_seconds` if the hero is within `reach` and the
-  arc ahead, and ends at `end_seconds`. A rest follows. The hero isn't slowed or thrown by a hit.
+  arc ahead, and ends at `end_seconds`, its clip left there. It rests for `rest_seconds` in its idle. The hero isn't slowed or
+  thrown by a hit. An arc is the whole of it: 120 degrees is 60 to each side.
 - **The lunge** is (time, distance) pairs over the attack's clip. The distance is the total so far, linear between the pairs,
   along the monster's facing as the attack began. A wall stops it, and so does the hero, two radii away.
-- **The hero's swing** is three strokes. Its times are its clips' own, and the clips play `time_scale` times faster: a hit at 0.24
-  s, at 1.2, comes 0.2 s after the stroke starts. A press plays the first stroke. At a stroke's `end_seconds` the next one starts,
-  the first again after the last, if the button is held or was pressed since the stroke started. If not, the stroke's `back` plays
-  until the hero moves or swings, and a press then starts the first stroke: the chain isn't kept. A stroke hits every living
-  monster within `reach` and the arc ahead.
-- **A stroke steps ahead** while the hero stands: `steps` is how far its clip has gone by then, in meters, `step_rate` times a
-  second of the clip, linear between, along the heading toward the cursor as the stroke began, which the hero keeps until the next
-  stroke. It is a move as any other: a wall stops it.
+- **The hero's swing** is three strokes. The clips play `time_scale` times faster than their own times: a hit at 0.24 s, at 1.2,
+  comes 0.2 s after the stroke starts. A press plays the first stroke. At a stroke's `end_seconds` the next one starts, the first
+  again after the last, if the button is held or was pressed since the stroke started. If not, the stroke's `back` plays, from its
+  start, until the hero moves or swings; a `back` that is the stroke's own clip goes on from where it is. A press during it starts
+  the first stroke: the chain isn't kept. A stroke hits every living monster within `reach` and the arc ahead.
+- **A stroke steps ahead** while the hero stands, and so does its `back`: `steps` is how far its clip has gone by then, in meters,
+  `step_rate` times a second of the clip, linear between, along the heading toward the cursor as the stroke began, which the hero
+  keeps until the next stroke. It is a move as any other: a wall stops it. The hero turns to that heading at `turn_rate`, as it
+  turns to any.
 - **A stroke turns on a foot.** `turns_on` stays where the stroke before left it (`ends`, left then right; `stance` before the
   first). So over the stroke's first 0.15 s the hero also moves by the difference between that foot's place at the end of the last
   heading and its place `at` the start of the new one.
@@ -175,7 +179,7 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
 - **A hit** plays the hit clip and stops what the monster was doing for its `seconds`. A monster without health plays a death clip
   once, bursts, and doesn't hit or stand in the way. `respawn_seconds` after its death it rises from the ground at its place, with
   its health whole, even where another stands. It can't be hurt until it is up, and the two move apart as steering has them.
-- **The burst** is from `height` above the feet, its particles thrown every way, opaque squares that face the camera, unlit. The
+- **The burst** is as a monster dies, from `height` above the feet, its particles thrown every way, opaque squares that face the camera, unlit. The
   seed is for one engine's runs to repeat: the engines' generators differ.
 - **The hero** without health is back at its start with its health whole.
 - **The timed run's hero** runs M1's circle for 2 s, stands for 2 s, and so on, the circle's turn waiting while it stands. It

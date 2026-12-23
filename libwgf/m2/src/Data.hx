@@ -31,7 +31,7 @@ typedef Shared = {
 	room:{scale:Float, ramp_x:Float, pieces:Array<{piece:String, at:Array<Float>, yaw_degrees:Float}>},
 	agent:{radius:Float, height:Float, step_height:Float, max_slope_degrees:Float},
 	hero:{
-		start:Array<Float>, run_speed:Float, health:Float, outfit:Outfit,
+		start:Array<Float>, run_speed:Float, turn_rate:Float, health:Float, outfit:Outfit,
 		clips:{idle:String, forward:String, forward_speed:Float, backward:String, backward_speed:Float},
 		swing:SwingData
 	},
