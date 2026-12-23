@@ -178,9 +178,10 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
 - **A stroke turns on a foot.** `turns_on` stays where the stroke before left it (`ends`, left then right; `stance` before the
   first). So over the stroke's first 0.15 s the hero also moves by the difference between that foot's place at the end of the last
   heading and its place `at` the start of the new one.
+- **The controls** are M1's WASD mode: the hero faces the cursor, standing or moving, except during a stroke that steps. The left
+  button attacks, as the right one and Space do.
 - **Moving, or Shift held,** a stroke plays on the upper body, from spine_01, and doesn't step. A movement key pressed during a
-  stroke that steps ends the step, and the stroke goes on over the run. Shift counts as a stroke starts. With Shift held a click
-  attacks too.
+  stroke that steps ends the step, and the stroke goes on over the run. Shift counts as a stroke starts.
 - **A hit** plays the hit clip and stops what the monster was doing for its `seconds`. A monster without health plays a death clip
   once, bursts, and doesn't hit or stand in the way. `respawn_seconds` after its death it rises from the ground at its place, with
   its health whole, even where another stands. It can't be hurt until it is up, and the two move apart as steering has them.
