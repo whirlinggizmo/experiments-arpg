@@ -67,9 +67,11 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `isolated` | On the web, whether the page was cross-origin isolated. |
 | `threads` | The threads the engine's work ran on, the main one included. |
 | `resolution` | The canvas's or window's backing size and its device pixel ratio: `[width, height, dpr]`. |
+| `gpu` | On the web, the GPU's name as the page reads it (WebGL's unmasked renderer), its driver's version included where the browser adds it. |
 | `scale_3d` | The scale the 3D scene is drawn at, relative to `resolution`: 1 when it isn't scaled. |
 | `msaa` | The MSAA samples a pixel the screen was granted: 4 asked for (docs/SPEC.md), 1 without. |
 | `counts` | What the milestone's example contained: the counts its bar names (`monsters`, `lights`, `labels`, `players`). |
+| `alive` | From M2, the monsters alive, the mean over the timed frames. `counts.monsters` is how many the milestone places. |
 | `frame_ms`, `interval_ms` | The frame's time and the time between frames: their means and 95th percentiles over the timed frames. |
 | `parts_ms` | Each part's mean and 95th percentile: `physics` (the fixed steps' collision and movement), `animation` (clips sampled and blended, bones placed, and the joints an example turns over the pose, as M1's warp, wherever they are turned), `skinning` (the skin matrices on the CPU), `draw` (culling, sorting and recording the draws on the CPU), `game` (the rest of the example's own code). |
 | `workers_ms` | The busiest other thread's time a frame, when `threads` is above 1. |

@@ -502,7 +502,7 @@ class Main {
 			reversed = reverse;
 			body.setBlendPosition(0, warp.backward && !reversed ? -runSpeed : runSpeed);
 			final rate = walking ? WALK_SPEED / WALK_CLIP_SPEED : RUN_SPEED / (warp.backward ? BACKWARD_SPEED : FORWARD_SPEED);
-			body.setAnimationSpeed(reversed ? -rate : rate);
+			body.setAnimationTimeScale(reversed ? -rate : rate);
 		} else {
 			// The blend position: the move in the hero's own directions, ahead along its facing and right of it, eased.
 			final aheadX = Math.sin(facing), aheadZ = Math.cos(facing);

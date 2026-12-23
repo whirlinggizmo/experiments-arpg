@@ -24,6 +24,7 @@ class Measurement {
 	final draw:Array<Float> = [];
 	final game:Array<Float> = [];
 	final steps:Array<Float> = [];
+	final alive:Array<Float> = [];
 	var draws = 0.0;
 	var triangles = 0.0;
 	var last = 0.0;
@@ -47,6 +48,10 @@ class Measurement {
 	/** Notes the seconds this frame's callback spent posing the hero's joints. */
 	public function posed(seconds:Float)
 		posing = seconds;
+
+	/** Notes how many monsters are alive in this frame. **/
+	public function living(count:Int)
+		alive.push(count);
 
 	/** Records the frame before's figures, and prints the line after the last timed frame.
 
@@ -98,12 +103,16 @@ class Measurement {
 		};
 		if (counts != null)
 			Reflect.setField(line, "counts", counts);
+		if (alive.length > 0)
+			Reflect.setField(line, "alive", round(mean(alive.slice(-TIMED))));
 		var text = haxe.Json.stringify(line);
 		#if js
 		// The browser's name and whether the page is cross-origin isolated, from the page.
 		text = text.substr(0, text.length - 1)
 			+ ',"browser":'
 			+ haxe.Json.stringify(browser())
+			+ ',"gpu":'
+			+ haxe.Json.stringify(gpu())
 			+ ',"isolated":'
 			+ (js.Syntax.code("globalThis.crossOriginIsolated === true") ? "true" : "false")
 			+ "}";
@@ -115,6 +124,14 @@ class Measurement {
 	}
 
 	#if js
+	// The GPU's name, from a context of its own, which is let go.
+	static function gpu():String {
+		return js.Syntax.code("(() => { const g = document.createElement('canvas').getContext('webgl2', {powerPreference: 'high-performance'});
+			if (!g) return 'unknown'; const e = g.getExtension('WEBGL_debug_renderer_info');
+			const name = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER);
+			g.getExtension('WEBGL_lose_context')?.loseContext(); return name; })()");
+	}
+
 	static function browser():String {
 		final agent:String = js.Syntax.code("navigator.userAgent");
 		final found = ~/(Edg|Brave|Chromium|Chrome)\/([0-9]+)/;

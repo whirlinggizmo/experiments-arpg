@@ -4,3 +4,4 @@
 -cp src
 --main Main
 --macro wgf.macro.Build.assemble()
+-resource ../../assets/m2.json@m2

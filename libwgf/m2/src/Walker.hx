@@ -2,12 +2,14 @@ import wgf.*;
 
 /** What the hero and a monster share: an upright capsule on the level, with a character under it that turns toward a heading. **/
 class Walker {
-	// The capsule, which is the navmesh's agent too: its slope in degrees.
-	public static inline final RADIUS = 0.35;
-	public static inline final HEIGHT = 1.8;
-	public static inline final STEP = 0.4;
-	public static inline final SLOPE = 45.0;
-	static inline final TURN_RATE = 14.0;
+	static final PREFIX = "CharacterArmature|";
+
+	/** The capsule, which is the navmesh's agent too. **/
+	public static final RADIUS = Data.shared.agent.radius;
+
+	public static final HEIGHT = Data.shared.agent.height;
+
+	static final TURN_RATE = Data.shared.monster.turn_rate;
 	static inline final GRAVITY = 20.0;
 
 	static final place = new Vec3();
@@ -15,6 +17,7 @@ class Walker {
 
 	public final actor:Arcade3d;
 	public final body:Model;
+	public final clips:Mesh;
 
 	/** The capsule's centre, as read by `look`. **/
 	public var x(default, null) = 0.0;
@@ -29,13 +32,30 @@ class Walker {
 	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, x:Float, feet:Float, z:Float) {
 		actor = Actor.create();
 		actor.setParent(layer);
-		actor.setPosition(x, feet + HEIGHT / 2 + 0.05, z);
+		stand(x, feet, z);
 		body = Model.create(mesh);
+		this.clips = clips;
 		body.setAnimations(clips);
 		body.setPosition(0, -HEIGHT / 2, 0);
 		body.setParent(actor);
+	}
+
+	/** Puts the walker down with its feet at a place. **/
+	public function stand(x:Float, feet:Float, z:Float) {
+		actor.setPosition(x, feet + HEIGHT / 2 + 0.05, z);
 		look();
 	}
+
+	/** Returns whether another walker is within a reach and an arc ahead of a heading, on this walker's floor. **/
+	public function reaches(other:Walker, heading:Float, reach:Float, arc_degrees:Float):Bool {
+		final dx = other.x - x, dz = other.z - z;
+		return dx * dx + dz * dz <= reach * reach && Math.abs(other.y - y) < HEIGHT / 2
+			&& Math.abs(Warp.wrap(Math.atan2(dx, dz) - heading)) <= arc_degrees * Math.PI / 360;
+	}
+
+	/** Finds a clip by its name in the packs. **/
+	public function clip(name:String):Int
+		return body.findAnimation(PREFIX + name);
 
 	/** Returns whether the character is loaded, its clips included. **/
 	public function isLoaded():Bool
@@ -45,7 +65,7 @@ class Walker {
 	public function start() {
 		actor.addComponent(Component.ARCADE3D);
 		actor.setCapsule(RADIUS, HEIGHT);
-		actor.setStepHeight(STEP);
+		actor.setStepHeight(Data.shared.agent.step_height);
 		actor.setGravity(GRAVITY);
 		actor.setSolidMask(Room.SOLID);
 	}

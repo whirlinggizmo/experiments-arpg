@@ -26,7 +26,9 @@ Every milestone passes on two targets:
 Each target is checked on two machines:
 
 - **The desk machine:** 60 frames a second, every frame.
-- **A mid laptop with an integrated GPU:** the milestone's stated budget. This is the player the web build is for.
+- **A mid laptop with an integrated GPU:** the milestone's stated budget. This is the player the web build is for. It is an i7-9750H
+  with Intel UHD 630 graphics, 1920x1080 at 60 Hz, on Windows 11. Its page runs in Edge, which Windows' graphics settings hold to the
+  UHD 630, as it also has a discrete GPU.
 
 The aim is 60 frames a second everywhere. The web may drop to 30 when a milestone's measurements show 60 can't be held there, decided
 per milestone from its numbers. At 30 the frame's budget doubles to 33.3 ms, and the fixed steps stay at 60 a second, two in each
@@ -135,6 +137,34 @@ The characters' clips are in place: none moves its root. Until an engine retarge
 whose movement is given as data beside the clip (a distance over the clip's time), which the engine applies as root motion. Both engines
 read the same data.
 
+What both engines share is in [assets/m2.json](../assets/m2.json), its units in its names or its note:
+
+- **The room** is M1's floors and outer walls, three of its stairs, the ramp, and walls inside on the lower floor. Every gap between
+  pieces is at least 1.5 m or too narrow for the agent, so a path is open in both engines or in neither.
+- **The lighting, the shadows and the camera** are M1's, and every monster casts a shadow of its own shape. Colors in the file are
+  sRGB: a tint is decoded and multiplied with the outfit's color in linear light.
+- **The pack** is 50 monsters, each with its place, outfit and tint. A monster runs to the hero along a path it finds again every 30
+  ticks, on the ticks where the tick's number plus its own (its place in the file, from 0) is a multiple of 30, so the searches are
+  spread. It also finds one on the tick it first runs, or runs again after it comes back. How it goes around the
+  others is each engine's own.
+- **Distances** (`start_distance`, `reach`) are between centers, across the ground, and count only while the two stand within 0.9 m
+  of each other in height, half the agent's, so nothing hits up through the raised floor's edge.
+- **Its attack** starts within `start_distance` of the hero, and hits at `hit_seconds` if the hero is within `reach` and the arc
+  ahead. A rest follows. The hero isn't slowed or thrown by a hit.
+- **The lunge** is (time, distance) pairs over the attack's clip. The distance is the total so far, linear between the pairs, along
+  the monster's facing as the attack began. A wall stops it, and so does the hero, two radii away.
+- **The hero's swing** plays `time_scale` times faster than its clip, and `hit_seconds` is the clip's own time (0.427 s at 1.5 is
+  0.285 s after it starts). It hits every living monster within its reach and arc then, and swings again while its button is held.
+  One hit plays the hit clip, which stops what the monster was doing; a monster without health plays the death clip once, bursts,
+  and doesn't hit or stand in the way. It is back at its place `respawn_seconds` after its death, with its health whole, even
+  where another stands, and the two move apart as steering has them.
+- **The burst** is from `height` above the feet, its particles thrown every way, opaque squares that face the camera, unlit. The seed is
+  for one engine's runs to repeat: the engines' generators differ.
+- **The hero** without health is back at its start with its health whole.
+- **The timed run's hero** runs M1's circle for 2 s, stands for 2 s, and so on, the circle's turn waiting while it stands. It faces the
+  nearest living monster, slashes every 1.2 s, and doesn't lose health. Which monster is nearest differs between the engines, as
+  their steering does, so their frames aren't the same.
+
 Passes when: 50 monsters hold the budget on the desk machine's page and the laptop's, none walks through a wall, and paths go around other
 monsters rather than into them.
 
@@ -208,6 +238,6 @@ Both engines load the same files from assets/, glTF for models and levels, each 
 
 ## 5. Questions
 
-1. The laptop: which machine, and its budgets for M3 and M4.
+1. The laptop's budgets for M3 and M4.
 2. M7's latency, correction rate and bandwidth figures.
 3. The measurement format's fields (docs/MEASUREMENTS.md), until both engines print it.

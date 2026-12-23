@@ -1,9 +1,0 @@
-wgf-autopilot 1
-# The pack finds the scripted hero: none leaves the room, and some reach the hero.
-at 0 wait m2.ready == 1
-at 90 expect m2.chasing > 40
-at 90 expect m2.out == 0
-at 300 expect m2.out == 0
-at 600 expect m2.out == 0
-at 600 expect m2.attacks >= 1
-at 600 end

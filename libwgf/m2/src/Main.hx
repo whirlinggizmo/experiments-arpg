@@ -1,30 +1,26 @@
 import wgf.*;
 
 /**
-	The ARPG suite's M2 on libwgf, a pack fight (docs/SPEC.md): 50 monsters find the hero through the room. In progress: they chase and
-	attack, but don't go around one another, and nothing is hurt yet.
+	The ARPG suite's M2 on libwgf, a pack fight (docs/SPEC.md): 50 monsters find the hero through the room, fight and die, and come back.
+	What both engines share is assets/m2.json. In progress: the monsters don't go around one another yet.
 
-	WASD moves the hero relative to the camera, facing the cursor; the right button or Space attacks.
+	WASD moves the hero relative to the camera, facing the cursor; the right button or Space attacks, again and again while held. The bar is the hero's health.
 
-	Options (`--name=value` natively, `?name=value` in a page): `script=1` runs the hero in M1's circle; `measure=1` does too, times 600
+	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
-	(50); `shadows=blob` casts each monster's shadow as an ellipse.
+	of the file's (all); `shadows=blob` casts each monster's shadow as an ellipse.
 
-	Probes: m2.ready, m2.chasing, m2.attacking, m2.attacks (the attacks begun so far), m2.close (the pairs of monsters whose capsules overlap), m2.out (the monsters outside the
+	Probes: m2.ready, m2.chasing, m2.attacking, m2.alive, m2.attacks, m2.landed, m2.deaths (the attacks
+	begun, the punches that hit, and the deaths so far), m2.close (the pairs of monsters whose capsules overlap), m2.out (the monsters outside the
 	room's walls or under its floor).
 **/
 class Main {
 	static final UP_X = -Math.sin(Math.PI / 4);
 	static final UP_Z = -Math.cos(Math.PI / 4);
-	static inline final SCRIPT_TURN = 0.9;
-	static final OUTFITS = [
-		{pack: "female", name: "Medieval"},
-		{pack: "male", name: "Farmer"},
-		{pack: "female", name: "Punk"},
-		{pack: "male", name: "King"},
-		{pack: "female", name: "Witch"},
-		{pack: "male", name: "Swat"}
-	];
+	static final data = Data.shared;
+	static var clips:Array<Mesh>;
+	// The burst goes every way.
+	static final SPREAD = Math.PI;
 
 	static var layer:Layer3d;
 	static var camera:Camera3d;
@@ -34,8 +30,10 @@ class Main {
 	static var ready = false;
 	static var scripted = false;
 	static var seconds = 0.0;
+	static var heading = 0.0;
 	static var ticks = 0;
 	static var frames = 0;
+	static var burst:Emitter3d;
 	static var measurement:Null<Measurement> = null;
 
 	static final mouse = new Vec2();
@@ -56,9 +54,10 @@ class Main {
 		App.enableGltf();
 		App.enableShadows();
 		App.enableArcade3d();
+		App.enableEmitters();
 		Asset.setHost("assets");
 		final measured = App.getOptionInt("measure", 0) == 1;
-		final count = App.getOptionInt("monsters", 50);
+		final count = Std.int(Math.min(App.getOptionInt("monsters", 50), data.monsters.length));
 		scripted = measured || App.getOptionInt("script", 0) == 1;
 		if (measured)
 			measurement = new Measurement("M2", App.hasOption("machine") ? App.getOption("machine") : "desk", {monsters: count});
@@ -83,24 +82,34 @@ class Main {
 
 		room = new Room(layer);
 		final female = Mesh.create("models/female/Animations.glb"), male = Mesh.create("models/male/Animations.glb");
-		hero = new Hero(layer, outfit("female", "Adventurer", ["Backpack"], ["models/female/Sword.glb"]), female, 0, 0, -0.3);
-		final meshes = [for (o in OUTFITS) outfit(o.pack, o.name, [], [])];
+		final start = data.hero.start;
+		hero = new Hero(layer, outfit("female", "Adventurer", ["Backpack"], ["models/female/Sword.glb"]), female, start[0], start[1], start[2]);
+		hero.unhurt = scripted;
+		clips = [female, male];
+		final meshes = [for (o in data.outfits) outfit(o.pack, o.name, [], [])];
 		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
 		for (i in 0...count) {
-			// Two in three on the raised floor, rows of 15; the rest along the lower floor's near wall, rows of 14.
-			final raised = i % 3 != 2;
-			final n = raised ? i - Std.int(i / 3) : Std.int(i / 3);
-			final across = raised ? 15 : 14, row = Std.int(n / across), column = n % across;
-			final x = (column - (across - 1) / 2) * 1.9;
-			final kind = i % OUTFITS.length;
-			final monster = new Monster(layer, meshes[kind], OUTFITS[kind].pack == "male" ? male : female, i, x, raised ? 3 : 0,
-				raised ? -9.6 + row * 1.2 % 4 : 9.6 - row * 1.2 % 3);
+			final one = data.monsters[i];
+			final monster = new Monster(layer, meshes[one.outfit], data.outfits[one.outfit].pack == "male" ? male : female, i, one.feet);
+			monster.body.setTint(Data.color(one.tint));
 			if (blob)
 				monster.body.setShadowShape(ShadowShape.BLOB);
 			monsters.push(monster);
 		}
 		for (mesh in meshes)
 			Resource.release(mesh);
+		final look = data.burst;
+		burst = Emitter3d.create();
+		burst.setParent(layer);
+		burst.setSeed(look.seed);
+		burst.setMax(look.count * data.monsters.length);
+		burst.setLife(look.life[0], look.life[1]);
+		burst.setColor(Data.color(look.color_start), Data.color(look.color_end));
+		burst.setSize(look.size_start, look.size_end, 0);
+		burst.setGravity(0, -look.gravity, 0);
+		final speed = (look.speed[0] + look.speed[1]) / 2;
+		burst.setVelocity(0, speed, 0, SPREAD, (look.speed[1] - speed) / speed);
+		burst.setAlphaMode(AlphaMode.OPAQUE, 0.5);
 		final follow:Follow = camera;
 		follow.setTarget(hero.actor);
 		follow.setMode(FollowMode.FIXED);
@@ -126,11 +135,28 @@ class Main {
 		return true;
 	}
 
+	// The moments the slash and the punches hit, as events of the clips every body plays.
+	static function setEvents() {
+		clips[0].setAnimationEvent(hero.clip(data.hero.swing.clip), data.hero.swing.hit_seconds, Hero.SLASH);
+		for (i in 0...clips.length)
+			for (monster in monsters)
+				if (monster.clips == clips[i]) {
+					for (name in data.monster.attack.clips)
+						clips[i].setAnimationEvent(monster.clip(name), data.monster.attack.hit_seconds, Monster.PUNCH);
+					break;
+				}
+	}
+
 	static function tick() {
 		if (!ready)
 			return;
 		ticks++;
 		final delta = Loop.getTickDeltaTime();
+		final swing = data.hero.swing;
+		if (hero.strikes())
+			for (monster in monsters)
+				if (monster.isAlive() && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees) && monster.harm(swing.damage))
+					burst.burstAt(data.burst.count, monster.x, monster.y - Walker.HEIGHT / 2 + data.burst.height, monster.z);
 		for (monster in monsters)
 			monster.tick(room.nav, hero, ticks, delta);
 	}
@@ -141,18 +167,28 @@ class Main {
 			hero.start();
 			for (monster in monsters)
 				monster.start();
+			setEvents();
 			Probe.setValue("m2.ready", 1);
 		}
 		if (ready) {
 			control(Loop.getFrameDeltaTime());
 			final started = haxe.Timer.stamp();
 			hero.pose();
-			if (measurement != null)
+			if (measurement != null) {
 				measurement.posed(haxe.Timer.stamp() - started);
-			else
+				var alive = 0;
+				for (monster in monsters)
+					if (monster.isAlive())
+						alive++;
+				measurement.living(alive);
+			} else
 				report();
 		}
 		layer.draw();
+		if (ready && measurement == null) {
+			Draw.rectangle(20, 680, 300, 20, Color.make(40, 20, 20, 255));
+			Draw.rectangle(20, 680, 300 * hero.health / data.hero.health, 20, Color.make(200, 40, 40, 255));
+		}
 		// The timed frames are the fight's: the warm-up starts once everything is loaded.
 		if (ready && measurement != null && measurement.record(++frames))
 			App.quit();
@@ -160,12 +196,23 @@ class Main {
 
 	static function control(delta:Float) {
 		if (scripted) {
-			// M1's scripted run: a circle at run speed, the aim circling the hero faster, a slash every 1.2 seconds.
-			final before = seconds;
+			// M1's circle, run and stood by turns, facing the nearest living monster.
+			final script = data.script, before = seconds;
 			seconds += delta;
-			final heading = seconds * SCRIPT_TURN, around = seconds * 1.7;
-			hero.update(Math.cos(heading), Math.sin(heading), hero.x + Math.cos(around) * 4, hero.z + Math.sin(around) * 4,
-				Std.int(seconds / 1.2) != Std.int(before / 1.2), delta);
+			final runs = seconds % (script.run_seconds + script.stand_seconds) < script.run_seconds;
+			if (runs)
+				heading += script.turn_rate * delta;
+			var near:Null<Monster> = null, best = Math.POSITIVE_INFINITY;
+			for (monster in monsters) {
+				final dx = monster.x - hero.x, dy = monster.y - hero.y, dz = monster.z - hero.z, d = dx * dx + dy * dy + dz * dz;
+				if (monster.isAlive() && d < best) {
+					best = d;
+					near = monster;
+				}
+			}
+			final mx = runs ? Math.cos(heading) : 0, mz = runs ? Math.sin(heading) : 0;
+			hero.update(mx, mz, near != null ? near.x : hero.x + mx, near != null ? near.z : hero.z + mz,
+				Std.int(seconds / script.slash_every_seconds) != Std.int(before / script.slash_every_seconds), delta);
 			return;
 		}
 		final right = (Keyboard.isDown(KeyboardKey.D) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.A) ? 1 : 0);
@@ -181,16 +228,22 @@ class Main {
 		camera.screenToDirection(mouse.x, mouse.y, along);
 		final aimed = (layer : Collider).castRay(from.x, from.y, from.z, along.x, along.y, along.z, 200, Room.SOLID, rayActors, rayHits) > 0;
 		hero.update(mx, mz, aimed ? rayHits[0] : hero.x + mx, aimed ? rayHits[2] : hero.z + mz,
-			Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE), delta);
+			Mouse.isDown(MouseButton.RIGHT) || Keyboard.isDown(KeyboardKey.SPACE), delta);
 	}
 
-	static var attacks = 0;
-
 	static function report() {
-		attacks = 0;
-		for (monster in monsters)
+		var attacks = 0, landed = 0, deaths = 0, alive = 0;
+		for (monster in monsters) {
 			attacks += monster.attacks;
+			landed += monster.landed;
+			deaths += monster.deaths;
+			if (monster.isAlive())
+				alive++;
+		}
 		Probe.setValue("m2.attacks", attacks);
+		Probe.setValue("m2.landed", landed);
+		Probe.setValue("m2.deaths", deaths);
+		Probe.setValue("m2.alive", alive);
 		var chasing = 0, attacking = 0, close = 0, out = 0;
 		for (i in 0...monsters.length) {
 			final a = monsters[i];

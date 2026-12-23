@@ -5,72 +5,136 @@ enum abstract Doing(Int) {
 	var IDLE;
 	var CHASING;
 	var ATTACKING;
+	var RESTING;
+	var HURT;
+	var DEAD;
 }
 
 /**
-	A monster: it runs to the hero along a path on the navmesh, and attacks within reach.
+	A monster: it runs to the hero along a path on the navmesh, attacks within reach with a lunge, and is hurt and dies, once a tick.
+	Its numbers are assets/m2.json's.
 
-	The path is found again every REPATH ticks, each monster on its own tick, so the searches are spread. Monsters don't go around one
-	another yet: that is the steering libwgf doesn't have.
+	Monsters don't go around one another yet: that is the steering libwgf doesn't have.
 **/
 class Monster extends Walker {
-	public static inline final SPEED = 3.4;
-	static inline final REACH = 1.3;
-	static inline final REPATH = 30;
+	/** The punch's event, at the moment it hits. **/
+	public static inline final PUNCH = 1;
+
 	static inline final FADE = 0.2;
 	// Run_Forward's own speed (docs/SPEC.md, M1).
 	static inline final RUN_CLIP_SPEED = 4.29;
 	static inline final MOST_CORNERS = 32;
-	static final PREFIX = "CharacterArmature|";
+	static final data = Data.shared.monster;
 	static final found:Array<Float> = [for (_ in 0...3 * MOST_CORNERS) 0.0];
+	static final events = [0, 0, 0, 0];
 
 	public var doing(default, null) = IDLE;
 
-	/** The attacks begun so far. **/
+	/** The attacks begun, the punches that hit, and the deaths, so far. **/
 	public var attacks(default, null) = 0;
 
+	public var landed(default, null) = 0;
+	public var deaths(default, null) = 0;
+
 	final index:Int;
+	final home:Array<Float>;
 	final path:Array<Float> = [for (_ in 0...3 * MOST_CORNERS) 0.0];
 	var corners = 0;
 	var corner = 0;
+	// Whether it has just appeared: its first path is found at once, the next ones on its own ticks.
+	var fresh = true;
 	var idle = -1;
 	var run = -1;
 	var attack = -1;
+	var hurt = -1;
+	var death = -1;
+	var health = data.health;
+	// The seconds in what it is doing, and the attack's heading.
+	var clock = 0.0;
+	var heading = 0.0;
 
-	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, index:Int, x:Float, feet:Float, z:Float) {
-		super(layer, mesh, clips, x, feet, z);
+	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, index:Int, home:Array<Float>) {
+		super(layer, mesh, clips, home[0], home[1], home[2]);
 		this.index = index;
+		this.home = home;
 	}
 
 	override function start() {
 		super.start();
-		idle = body.findAnimation(PREFIX + "Idle");
-		run = body.findAnimation(PREFIX + "Run_Forward");
-		attack = body.findAnimation(PREFIX + (index % 2 == 0 ? "Punch_Right" : "Punch_Left"));
+		idle = clip("Idle");
+		run = clip("Run_Forward");
+		attack = clip(data.attack.clips[index % data.attack.clips.length]);
+		hurt = clip(data.hit.clip);
+		death = clip(data.death.clip);
 		body.setAnimationLoop(true);
 		body.playAnimation(idle, 0);
-		// The pack doesn't step in time.
+		// The pack doesn't breathe in time.
 		body.setAnimationTime(index * 0.37 % body.getAnimationDuration(idle));
 	}
 
-	/** Chases and attacks, once a tick. **/
-	public function tick(nav:Navmesh, hero:Walker, ticks:Int, delta:Float) {
+	public inline function isAlive():Bool
+		return doing != DEAD;
+
+	/** Does a tick's worth: chases, attacks, or waits. **/
+	public function tick(nav:Navmesh, hero:Hero, ticks:Int, delta:Float) {
 		look();
-		final hx = hero.x - x, hz = hero.z - z;
-		final near = hx * hx + hz * hz < REACH * REACH && Math.abs(hero.y - y) < 1;
-		if (doing == ATTACKING) {
-			move(0, 0);
-			turn(Math.atan2(hx, hz), delta);
-			if (body.getAnimationState() == PlayState.COMPLETE)
-				become(near ? ATTACKING : CHASING);
-			return;
+		clock += delta;
+		final hits = popHits();
+		switch doing {
+			case DEAD:
+				move(0, 0);
+				if (clock >= data.death.respawn_seconds) {
+					health = data.health;
+					stand(home[0], home[1], home[2]);
+					corners = 0;
+					fresh = true;
+					become(IDLE);
+				}
+			case HURT:
+				move(0, 0);
+				if (body.getAnimationState() == PlayState.COMPLETE)
+					become(CHASING);
+			case ATTACKING:
+				lunge(hero, delta);
+				if (hits && reaches(hero, heading, data.attack.reach, data.attack.arc_degrees)) {
+					landed++;
+					hero.harm(data.attack.damage);
+				}
+				if (body.getAnimationState() == PlayState.COMPLETE)
+					become(RESTING);
+			case RESTING:
+				move(0, 0);
+				turn(Math.atan2(hero.x - x, hero.z - z), delta);
+				if (clock >= data.attack.rest_seconds)
+					become(CHASING);
+			case IDLE, CHASING:
+				if (reaches(hero, facing, data.attack.start_distance, 360)) {
+					// Faces the hero first, then commits to the heading.
+					move(0, 0);
+					heading = Math.atan2(hero.x - x, hero.z - z);
+					turn(heading, delta);
+					if (Math.abs(Warp.wrap(heading - facing)) < 0.1)
+						become(ATTACKING);
+				} else
+					chase(nav, hero, ticks, delta);
 		}
-		if (near) {
-			move(0, 0);
-			become(ATTACKING);
-			return;
+	}
+
+	/** Hurts the monster, and returns whether that killed it. **/
+	public function harm(damage:Float):Bool {
+		health -= damage;
+		if (health > 0) {
+			become(HURT);
+			return false;
 		}
-		if ((ticks + index) % REPATH == 0) {
+		deaths++;
+		become(DEAD);
+		return true;
+	}
+
+	function chase(nav:Navmesh, hero:Hero, ticks:Int, delta:Float) {
+		if (fresh || (ticks + index) % data.path_ticks == 0) {
+			fresh = false;
 			corners = nav.findPath(x, y - Walker.HEIGHT / 2, z, hero.x, hero.y - Walker.HEIGHT / 2, hero.z, found);
 			for (i in 0...3 * corners)
 				path[i] = found[i];
@@ -91,22 +155,58 @@ class Monster extends Walker {
 			return;
 		}
 		become(CHASING);
-		move(dx / distance * SPEED, dz / distance * SPEED);
+		move(dx / distance * data.run_speed, dz / distance * data.run_speed);
 		turn(Math.atan2(dx, dz), delta);
 	}
 
+	// Moves by the lunge's distance over this tick, along the attack's heading; the arcade body stops it at a wall, and the hero stops
+	// it two radii away.
+	function lunge(hero:Hero, delta:Float) {
+		final dx = hero.x - x, dz = hero.z - z;
+		final by = Math.min(lunged(clock) - lunged(clock - delta), Math.max(0, Math.sqrt(dx * dx + dz * dz) - 2 * Walker.RADIUS));
+		move(Math.sin(heading) * by / delta, Math.cos(heading) * by / delta);
+	}
+
+	// The lunge's distance so far at a time, linear between its pairs.
+	static function lunged(time:Float):Float {
+		final pairs = data.attack.lunge;
+		if (time <= pairs[0][0])
+			return pairs[0][1];
+		for (i in 1...pairs.length)
+			if (time < pairs[i][0]) {
+				final a = pairs[i - 1], b = pairs[i];
+				return a[1] + (b[1] - a[1]) * (time - a[0]) / (b[0] - a[0]);
+			}
+		return pairs[pairs.length - 1][1];
+	}
+
+	// Takes the clips' events, and returns whether the punch hits now.
+	function popHits():Bool {
+		var hits = false;
+		for (i in 0...body.popAnimationEvents(events))
+			hits = hits || events[i] == PUNCH;
+		return hits;
+	}
+
+	// The states' table: each one's clip, its speed, and whether it loops.
 	function become(next:Doing) {
-		if (next == doing && next != ATTACKING)
+		if (next == doing && next != HURT)
 			return;
 		doing = next;
+		clock = 0;
 		if (next == ATTACKING)
 			attacks++;
-		body.setAnimationLoop(next != ATTACKING);
-		body.setAnimationSpeed(next == CHASING ? SPEED / RUN_CLIP_SPEED : 1);
+		final loops = next == IDLE || next == CHASING || next == RESTING;
 		body.playAnimation(switch next {
-			case IDLE: idle;
+			case IDLE, RESTING: idle;
 			case CHASING: run;
 			case ATTACKING: attack;
-		}, FADE);
+			case HURT: hurt;
+			case DEAD: death;
+		}, next == IDLE ? 0 : FADE);
+		body.setAnimationLoop(loops);
+		body.setAnimationTimeScale(next == CHASING ? data.run_speed / RUN_CLIP_SPEED : 1);
+		if (!loops)
+			body.setAnimationTime(0);
 	}
 }
