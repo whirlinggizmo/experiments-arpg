@@ -1,0 +1,9 @@
+wgf-autopilot 1
+# The gait test (--script=2) warped: the backward run, then the forward one, each warped 45 degrees, then 90 across the facing (the forward run kept, to its left).
+at 0 wait m1.ready == 1
+at 60 expect m1.backward == 1
+at 60 expect m1.warp < -30
+at 130 expect m1.backward == 0
+at 130 expect m1.warp < -30
+at 200 expect m1.warp > 80
+at 200 end

@@ -11,8 +11,10 @@ import wgf.*;
 	- The left button moves the hero to the place clicked, held to keep following the cursor. The way there is a path on a navmesh of
 	  the level, around its walls and up its stairs and ramp to the raised floor.
 	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards,
-	  through a blend space of Idle, Walk, and runs in eight directions. The camera looks from 45 degrees round (CAMERA_YAW), so
-	  W runs up the screen along the room's diagonal.
+	  on a forward and a backward run with an orientation warp (Warp: the legs turned toward the travel, the spine and head back to
+	  the aim), through a blend space of Idle, Walk, and the two runs. `locomotion=blend8` blends the runs in eight directions
+	  instead, without the warp. The camera looks from 45 degrees round (CAMERA_YAW), so W runs up the screen along the room's
+	  diagonal.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  hit event is logged with the slash's time.
 
@@ -20,7 +22,8 @@ import wgf.*;
 	runs a circle while aiming around it and attacking), as Gyre's does, and `script=2` is a gait test (the hero faces the screen's left, running each of
 	eight ways and back, so each blend of two runs plays in turn); `measure=1` scripts the run, warms up 120 frames, times 600
 	and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits, and `machine` names the machine in the line (`desk`
-	by default); `pack=male` makes the hero from Quaternius's Ultimate Modular Men (assets/models/male/), not the Women;
+	by default); `hero=360run` makes the hero from the 360run testbed's build of the Adventurer (assets/trials/360run/hero_woman.glb,
+	placed in a build's assets by hand: her bones renamed as UAL1's, her runs' trunk lean evened, without the sword); `pack=male` makes the hero from Quaternius's Ultimate Modular Men (assets/models/male/), not the Women;
 	`zoom` brings the camera closer (`zoom=4` for a close look at the hero); `quit_after_frame` quits after that frame; `start_x` starts
 	the hero there across the room (each stair's x, W and D held running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
 	the hero to that place once the navmesh is built, as a click there does.
@@ -28,7 +31,8 @@ import wgf.*;
 	The frame rate is shown at the top left, except in a timed run.
 
 	Probes, for an autopilot: m1.ready (1 once the room and the hero are loaded), m1.grounded, m1.speed (across the floor, units a
-	second), m1.x, m1.y, m1.z, m1.hits (the attacks' hits so far), and m1.path (the corners of the path the hero last set out on).
+	second), m1.x, m1.y, m1.z, m1.hits (the attacks' hits so far), m1.path (the corners of the path the hero last set out on), m1.warp (the warp, degrees toward the hero's left) and m1.backward (1
+	while the backward run plays).
 **/
 class Main {
 	// The kit's pieces are placed in its own units, under an actor of this scale: a 3 m grid, 0.375 m steps.
@@ -114,6 +118,14 @@ class Main {
 	// The character pack the hero is made from: models/female/ by default, models/male/ with `pack=male`.
 	static var male = false;
 	static var pack = "models/female";
+	// The testbed's hero (`hero=360run`), and the warp, unless `locomotion=blend8`.
+	static var testbed = false;
+	static var warp:Null<Warp> = null;
+	static var warped = true;
+	static var runSpeed = 0.0;
+	// The runs' own speeds, metres a second, measured by the testbed from the planted foot.
+	static inline final FORWARD_SPEED = 4.29;
+	static inline final BACKWARD_SPEED = 4.55;
 	static var scriptSeconds = 0.0;
 	static var frames = 0;
 	static var lastFrame = -1;
@@ -142,6 +154,8 @@ class Main {
 		Asset.setHost("assets");
 		male = App.hasOption("pack") && App.getOption("pack") == "male";
 		pack = male ? "models/male" : "models/female";
+		testbed = App.hasOption("hero") && App.getOption("hero") == "360run";
+		warped = !(App.hasOption("locomotion") && App.getOption("locomotion") == "blend8");
 		gait = App.getOptionInt("script", 0) == 2;
 		zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
 		scripted = gait || App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
@@ -274,6 +288,14 @@ class Main {
 		hero.setPosition(App.getOptionFloat("start_x", 0), 1, scripted ? -0.3 : 3);
 		// The five files and the sword, merged on the body's skeleton into one mesh: one model, one blend, one attack layer,
 		// one event queue. The sword's file places it under Middle1.R, so it follows her hand through every clip.
+		if (testbed) {
+			// One file: the five parts and the clips, on bones named as UAL1's.
+			clips = Mesh.create('trials/360run/hero_woman.glb');
+			body = Model.create(clips);
+			body.setPosition(0, -0.9, 0);
+			body.setParent(hero);
+			return;
+		}
 		final meshes = [for (name in PARTS) Mesh.create('$pack/Adventurer/Adventurer_$name.glb')];
 		meshes.push(Mesh.create('$pack/Sword.glb'));
 		final merged = Mesh.createMerged(meshes, meshes[0]); // pending until its pieces load, which are held for the run
@@ -304,7 +326,17 @@ class Main {
 		body.setAnimationLoop(true);
 		body.playBlendSpace(running, 0);
 		// The slash's moment of striking, once, on the clips every part plays.
-		slash = body.findAnimation("CharacterArmature|Sword_Slash");
+		slash = body.findAnimation(testbed ? "Slash" : "CharacterArmature|Sword_Slash");
+		if (warped)
+			warp = testbed ? new Warp(body, "thigh_l", "spine_01", [
+				{name: "spine_01", share: 0.3},
+				{name: "spine_02", share: 0.35},
+				{name: "spine_03", share: 0.35}
+			], [{name: "neck_01", share: 0.4}, {name: "Head", share: 0.6}]) : new Warp(body, "UpperLeg.L", "Abdomen", [
+				{name: "Abdomen", share: 0.3},
+				{name: "Torso", share: 0.35},
+				{name: "Chest", share: 0.35}
+			], [{name: "Neck", share: 0.4}, {name: "Head", share: 0.6}]);
 		clips.setAnimationEvent(slash, body.getAnimationDuration(slash) * HIT_AT, HIT);
 		Probe.setValue("m1.ready", 1);
 		return true;
@@ -313,15 +345,22 @@ class Main {
 	// The moves around the idle, a blend space in the hero's own directions (x to its right, y ahead): Idle, Walk toward a stop,
 	// and the runs eight ways (Run_Forward to Run_ForwardRight: the pack's Run and Run_Back turned toward each, the hips into the
 	// travel and against it on the backward diagonals, the chest half, retimed and leaned).
+	// Warped, the runs are the forward one at (0, 1) and the backward one at (0, -1), and the position is (0, the speed), negative
+	// while the backward run plays.
 	static function runs():BlendSpace {
 		final space = BlendSpace.create();
-		space.add("CharacterArmature|Idle", 0, 0);
-		space.add("CharacterArmature|Walk", 0, 0.32);
+		final prefix = testbed ? "" : "CharacterArmature|";
+		space.add(prefix + "Idle", 0, 0);
+		space.add(prefix + (testbed ? "Walk_F" : "Walk"), 0, 0.32);
 		final d = Math.sqrt(0.5);
-		final names = ["Forward", "ForwardLeft", "Left", "BackwardLeft", "Backward", "BackwardRight", "Right", "ForwardRight"];
+		final names = testbed ? ["Jog_F", "Jog_FL", "Jog_L", "Jog_BL", "Jog_B", "Jog_BR", "Jog_R", "Jog_FR"] : [
+			for (way in ["Forward", "ForwardLeft", "Left", "BackwardLeft", "Backward", "BackwardRight", "Right", "ForwardRight"])
+				"CharacterArmature|Run_" + way
+		];
 		final at = [[0.0, 1.0], [-d, d], [-1.0, 0.0], [-d, -d], [0.0, -1.0], [d, -d], [1.0, 0.0], [d, d]];
 		for (i in 0...8)
-			space.add("CharacterArmature|Run_" + names[i], at[i][0], at[i][1]);
+			if (!warped || i == 0 || i == 4)
+				space.add(names[i], at[i][0], at[i][1]);
 		return space;
 	}
 
@@ -330,6 +369,11 @@ class Main {
 			ready = getReady();
 		if (ready)
 			update(Loop.getFrameDeltaTime());
+		// The warp's turns, on this frame's pose: the spine takes the aim the facing hasn't reached.
+		if (ready && warp != null) {
+			final h = hero.getPosition(at);
+			warp.apply(aimed ? Warp.wrap(Math.atan2(aimX - h.x, aimZ - h.z) - facing) : 0);
+		}
 		layer.draw();
 		frames++;
 		if (measurement != null && measurement.record(frames))
@@ -426,19 +470,31 @@ class Main {
 		facing += turn > most ? most : turn < -most ? -most : turn;
 		body.setRotation(0, facing, 0);
 
-		// The blend position: the move in the hero's own directions, ahead along its facing and right of it, eased.
-		final aheadX = Math.sin(facing), aheadZ = Math.cos(facing);
-		final targetAhead = moveX * aheadX + moveZ * aheadZ;
-		final targetRight = -(moveX * aheadZ - moveZ * aheadX);
 		final ease = 1 - Math.exp(-BLEND_RATE * delta);
-		blendX += (targetRight - blendX) * ease;
-		blendY += (targetAhead - blendY) * ease;
-		body.setBlendPosition(blendX, blendY);
+		if (warp != null) {
+			// The run nearer the travel, its stride carried across a switch; the blend position the speed, eased.
+			if (warp.update(delta, facing, moveX * RUN_SPEED, moveZ * RUN_SPEED, RUN_SPEED)) {
+				final time = body.getAnimationTime();
+				body.playBlendSpace(running, FADE);
+				body.setAnimationTime(time);
+			}
+			runSpeed += (speed - runSpeed) * ease;
+			body.setBlendPosition(0, warp.backward ? -runSpeed : runSpeed);
+			body.setAnimationSpeed(RUN_SPEED / (warp.backward ? BACKWARD_SPEED : FORWARD_SPEED));
+		} else {
+			// The blend position: the move in the hero's own directions, ahead along its facing and right of it, eased.
+			final aheadX = Math.sin(facing), aheadZ = Math.cos(facing);
+			final targetAhead = moveX * aheadX + moveZ * aheadZ;
+			final targetRight = -(moveX * aheadZ - moveZ * aheadX);
+			blendX += (targetRight - blendX) * ease;
+			blendY += (targetAhead - blendY) * ease;
+			body.setBlendPosition(blendX, blendY);
+		}
 
 		if (attack && !attacking) {
 			attacking = true;
 			attackTime = 0;
-			body.playLayerAnimation(0, slash, UPPER_BODY, 0.1, false);
+			body.playLayerAnimation(0, slash, testbed ? "spine_01" : UPPER_BODY, 0.1, false);
 		}
 		if (attacking) {
 			attackTime += delta;
@@ -463,6 +519,9 @@ class Main {
 		Probe.setValue("m1.z", pz);
 		Probe.setValue("m1.hits", hits);
 		Probe.setValue("m1.path", corners);
+		// The warp, degrees toward the hero's left, and 1 while the backward run plays.
+		Probe.setValue("m1.warp", warp != null ? warp.warp * 180 / Math.PI : 0);
+		Probe.setValue("m1.backward", warp != null && warp.backward ? 1 : 0);
 	}
 
 	// Sets the hero out for a place, along a path on the navmesh from its feet; straight there while the navmesh is still being
