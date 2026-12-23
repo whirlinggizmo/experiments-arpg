@@ -97,7 +97,9 @@ Strafing and running backwards are at run speed, 4.2 m/s. Two runs play, Run_For
   about the vertical.
 - **The turn back:** the spine turns back by 0.85 of the warp (Abdomen 0.3 of that, Torso 0.35, Chest 0.35), and the head by the
   rest (Neck 0.4, Head 0.6). The spine also takes the angle the facing hasn't reached, up to 70 degrees, and turns 90 at
-  most. So the head stays on the aim and the chest within 15 degrees of it, until the spine reaches its limit.
+  most. So the head stays on the aim and the chest within about 15 degrees of it, until the spine reaches its limit.
+- **The rate:** each clip plays at the hero's speed over its own, as measured from its planted foot: Run_Forward's is 4.29 m/s,
+  Run_Backward's 4.55, and Walk's 1.38.
 - **The order:** the joints turn after every layer has posed them, the upper body's attack included.
 
 The hero runs until it is where it is going and stops there, without slowing first. Walking is a mode of its own, at Walk's speed
