@@ -192,6 +192,7 @@ class Monster extends Walker {
 	function become(next:Doing) {
 		if (next == doing && next != HURT)
 			return;
+		final fade = doing == DEAD ? 0 : FADE; // back at its place, it stands at once
 		doing = next;
 		clock = 0;
 		if (next == ATTACKING)
@@ -203,7 +204,7 @@ class Monster extends Walker {
 			case ATTACKING: attack;
 			case HURT: hurt;
 			case DEAD: death;
-		}, next == IDLE ? 0 : FADE);
+		}, fade);
 		body.setAnimationLoop(loops);
 		body.setAnimationTimeScale(next == CHASING ? data.run_speed / RUN_CLIP_SPEED : 1);
 		if (!loops)

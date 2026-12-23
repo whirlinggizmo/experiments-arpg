@@ -43,6 +43,7 @@ class Walker {
 	/** Puts the walker down with its feet at a place. **/
 	public function stand(x:Float, feet:Float, z:Float) {
 		actor.setPosition(x, feet + HEIGHT / 2 + 0.05, z);
+		actor.snap(); // drawn there at once, not on the way from where it was
 		look();
 	}
 
@@ -86,8 +87,13 @@ class Walker {
 
 	/** Turns the character toward a heading, at TURN_RATE. **/
 	public function turn(wanted:Float, delta:Float) {
-		final by = Warp.wrap(wanted - facing), most = TURN_RATE * delta;
-		facing = Warp.wrap(facing + (by > most ? most : by < -most ? -most : by));
+		facing = turned(wanted, delta);
 		body.setRotation(0, facing, 0);
+	}
+
+	/** Returns the facing after turning toward a heading for a time, at TURN_RATE. **/
+	function turned(wanted:Float, delta:Float):Float {
+		final by = Warp.wrap(wanted - facing), most = TURN_RATE * delta;
+		return Warp.wrap(facing + (by > most ? most : by < -most ? -most : by));
 	}
 }

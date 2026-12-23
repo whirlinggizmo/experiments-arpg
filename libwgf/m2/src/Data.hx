@@ -2,7 +2,7 @@
 typedef Shared = {
 	room:{scale:Float, ramp_x:Float, pieces:Array<{piece:String, at:Array<Float>, yaw_degrees:Float}>},
 	agent:{radius:Float, height:Float, step_height:Float, max_slope_degrees:Float},
-	hero:{start:Array<Float>, run_speed:Float, health:Float, swing:{clip:String, time_scale:Float, hit_seconds:Float, reach:Float, arc_degrees:Float, damage:Float}},
+	hero:{start:Array<Float>, run_speed:Float, health:Float, swing:{clip:String, time_scale:Float, strokes:Array<{hit_seconds:Float, end_seconds:Float}>, reach:Float, arc_degrees:Float, damage:Float}},
 	monster:{
 		run_speed:Float, turn_rate:Float, health:Float, path_ticks:Int,
 		attack:{clips:Array<String>, start_distance:Float, hit_seconds:Float, reach:Float, arc_degrees:Float, damage:Float,

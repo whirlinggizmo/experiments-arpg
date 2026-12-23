@@ -20,7 +20,7 @@
 		"start": [0, 0, -0.3],
 		"run_speed": 4.2,
 		"health": 100,
-		"swing": {"clip": "Sword_Slash", "time_scale": 1.5, "hit_seconds": 0.427, "reach": 2.0, "arc_degrees": 120, "damage": 15}
+		"swing": {"clip": "Sword_Slash", "time_scale": 1.0, "strokes": [{"hit_seconds": 0.133, "end_seconds": 0.233}, {"hit_seconds": 0.367, "end_seconds": 0.5}], "reach": 2.0, "arc_degrees": 120, "damage": 15}
 	},
 	"monster": {
 		"run_speed": 3.0,

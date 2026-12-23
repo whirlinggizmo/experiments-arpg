@@ -1,0 +1,11 @@
+wgf-autopilot 1
+# The hero's slash: a press plays one stroke, and a button held plays the two strokes in turn, a hit every quarter of a second.
+at 0 wait m2.ready == 1
+at 10 key down space
+at 13 key up space
+at 80 expect m2.slashes == 1
+at 100 key down space
+at 220 key up space
+at 280 expect m2.slashes >= 8
+at 280 expect m2.slashes <= 10
+at 280 end
