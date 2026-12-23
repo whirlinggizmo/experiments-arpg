@@ -81,7 +81,9 @@ The hero moves through a small room of walls, steps and ramps. The player moves 
   strafes and runs backwards when the cursor is to its side or behind it. Attacks are aimed at the cursor and play on the upper body
   while the legs keep running.
 
-Shift held walks instead of running, either way, at 1.36 m/s, the hero at that speed until it stops.
+Shift held keeps the hero standing where it is: WASD and clicks don't move it, and a click turns it to face the cursor. Backslash (the
+key's position, not its character) switches between running and walking, either way of moving, at 1.36 m/s for the walk. It starts
+running.
 
 The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical so it looks from the +x, +z side along
 the room's diagonal. Its vertical field of view is 0.87 radians. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, a run ahead and one behind, attack and hit clips.

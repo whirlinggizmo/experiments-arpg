@@ -33,7 +33,8 @@ import helix.recast.NavigationPath3d;
 	- W, A, S and D move it relative to the camera (W up the screen, D to its right) while it faces the cursor's place on the ground:
 	  it strafes and runs backwards with a run ahead and one behind, its legs turned toward the travel and its spine and head back
 	  toward the cursor (`Warp`).
-	- Shift held walks instead of runs, either way.
+	- Shift held keeps the hero standing where it is: the keys and clicks don't move it, and a click turns it to face the cursor.
+	- Backslash switches between running and walking, either way.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  "hit" event is printed with the slash's time.
 
@@ -98,6 +99,12 @@ class RoomScene extends Scene {
 	var aimed = false;
 	final aim = new Vector3();
 	var attacking = false;
+	// Whether the hero walks rather than runs, and whether it was kept standing in the last frame.
+	var walks = false;
+	var stood = false;
+	// The facing a click turns the hero to while it is kept standing, until it faces there or moves.
+	var turning = false;
+	var turnTo = 0.;
 
 	final ray = new Ray3d();
 	final hit = new ColliderHit3d();
@@ -137,7 +144,8 @@ class RoomScene extends Scene {
 		actions.bind("right", Keyboard(Key.D));
 		actions.bind("forward", Keyboard(Key.W));
 		actions.bind("back", Keyboard(Key.S));
-		actions.bind("walk", Keyboard(Key.Shift));
+		actions.bind("stand", Keyboard(Key.Shift));
+		actions.bind("walk", Keyboard(Key.Backslash));
 		actions.bind("move", Mouse(MouseButton.Left));
 		actions.bind("attack", Mouse(MouseButton.Right), Keyboard(Key.Space));
 		var config = application.config;
@@ -228,6 +236,8 @@ class RoomScene extends Scene {
 		var collider = levelCollider(new BoxShape(width, height, depth), x, y, z, tilt);
 		var material = resources.createMaterial3d();
 		material.resource.color = color;
+		// As the kit's stone.
+		material.resource.roughness = .9;
 		collider.add(Model3d.fromMesh(resources.createMeshData(MeshData.fromBox(width, height, depth)), material));
 	}
 
@@ -301,8 +311,21 @@ class RoomScene extends Scene {
 			moveZ = -right * Math.sin(CAMERA_YAW) - up * Math.cos(CAMERA_YAW);
 			findAim();
 			var pointer = application.pointer;
-			if (aimed && !pointer.overUi && (actions.isPressed("move") || actions.isDown("move") && aim.distance(clicked) > FOLLOW_DISTANCE))
+			var clicks = aimed && !pointer.overUi && actions.isDown("move");
+			if (actions.isPressed("walk"))
+				walks = !walks;
+			var stands = actions.isDown("stand");
+			if (stands) {
+				// Kept where it is, its run ended, turning to the cursor while the button is held.
+				moveX = moveZ = 0;
+				hasTarget = false;
+				if (clicks) {
+					turning = true;
+					turnTo = Math.atan2(aim.x - hero.transform.position.x, aim.z - hero.transform.position.z);
+				}
+			} else if (clicks && (stood || actions.isPressed("move") || aim.distance(clicked) > FOLLOW_DISTANCE))
 				setOut();
+			stood = stands;
 			attack = actions.isPressed("attack");
 		}
 		var length = Math.sqrt(moveX * moveX + moveZ * moveZ);
@@ -328,7 +351,7 @@ class RoomScene extends Scene {
 		}
 		// The gait's whole speed until the hero stops.
 		var moves = moveX != 0 || moveZ != 0;
-		var speed = !moves ? 0 : !scripted && application.actions.isDown("walk") ? WALK_SPEED : RUN_SPEED;
+		var speed = !moves ? 0 : walks ? WALK_SPEED : RUN_SPEED;
 		hero.velocity.x = moveX * speed;
 		hero.velocity.z = moveZ * speed;
 
@@ -339,7 +362,11 @@ class RoomScene extends Scene {
 			wanted = Math.atan2(aim.x - p.x, aim.z - p.z);
 		else if (moves)
 			wanted = Math.atan2(moveX, moveZ);
+		else if (turning)
+			wanted = turnTo;
 		var left = Warp.wrap(wanted - facing);
+		if (moves || Math.abs(left) < .001)
+			turning = false;
 		var most = TURN_RATE * delta;
 		var turn = left > most ? most : left < -most ? -most : left;
 		facing += turn;
