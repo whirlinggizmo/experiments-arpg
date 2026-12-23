@@ -1,0 +1,37 @@
+wgf-autopilot 1
+# Shift stands and backslash walks: with Shift held neither the keys nor a click moves the hero, though a click turns it to the cursor and
+# ends a click-run; backslash switches the keys from running to walking and back.
+at 0 wait m1.ready == 1
+at 10 key down w
+at 40 expect m1.speed > 4
+at 50 key down left_shift
+at 60 expect m1.speed < 0.01
+at 70 key up w
+at 72 key up left_shift
+at 80 key down backslash
+at 82 key up backslash
+at 90 key down s
+at 110 expect m1.speed > 1.3
+at 110 expect m1.speed < 1.4
+at 120 key up s
+at 122 key down backslash
+at 124 key up backslash
+at 130 key down s
+at 150 expect m1.speed > 4
+at 160 key up s
+at 180 expect m1.speed < 0.01
+# A click-run, ended by Shift.
+at 190 mouse move 640 200
+at 192 mouse click left
+at 215 expect m1.speed > 4
+at 220 key down left_shift
+at 235 expect m1.speed < 0.01
+# A click with Shift held turns it toward the screen's right, and doesn't move it.
+at 240 mouse move 1000 360
+at 242 mouse click left
+at 270 expect m1.facing > 90
+at 270 expect m1.facing < 180
+at 270 expect m1.speed < 0.01
+at 272 key up left_shift
+at 290 expect m1.speed < 0.01
+at 290 end

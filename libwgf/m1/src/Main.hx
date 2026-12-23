@@ -15,7 +15,9 @@ import wgf.*;
 	  the aim), through a blend space of Idle, Walk, and the two runs. `locomotion=blend8` blends the runs in eight directions
 	  instead, without the warp. The camera looks from 45 degrees round (CAMERA_YAW), so W runs up the screen along the room's
 	  diagonal.
-	- Shift held walks, either way, at 1.36 m/s in place of the run's 4.2. Backward, Walk plays in reverse.
+	- Shift held keeps the hero standing where it is: the keys and clicks don't move it, and a click turns it to face the cursor.
+	- Backslash switches between running and walking, either way, at 1.36 m/s in place of the run's 4.2. Backward, Walk plays in
+	  reverse.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  hit event is logged with the slash's time.
 
@@ -25,14 +27,14 @@ import wgf.*;
 	and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits, and `machine` names the machine in the line (`desk`
 	by default); `hero=360run` makes the hero from the 360run testbed's build of the Adventurer (assets/trials/360run/hero_woman.glb,
 	placed in a build's assets by hand: her bones renamed as UAL1's, her runs' trunk lean evened, without the sword); `pack=male` makes the hero from Quaternius's Ultimate Modular Men (assets/models/male/), not the Women;
-	`zoom` brings the camera closer (`zoom=4` for a close look at the hero); `walk=1` walks without Shift; `quit_after_frame` quits after that frame; `start_x` starts
+	`zoom` brings the camera closer (`zoom=4` for a close look at the hero); `walk=1` starts walking; `quit_after_frame` quits after that frame; `start_x` starts
 	the hero there across the room (each stair's x, W and D held running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
 	the hero to that place once the navmesh is built, as a click there does.
 
 	The frame rate is shown at the top left, except in a timed run.
 
 	Probes, for an autopilot: m1.ready (1 once the room and the hero are loaded), m1.grounded, m1.speed (across the floor, units a
-	second), m1.x, m1.y, m1.z, m1.hits (the attacks' hits so far), m1.path (the corners of the path the hero last set out on), m1.warp (the warp, degrees toward the hero's left) and m1.backward (1
+	second), m1.x, m1.y, m1.z, m1.hits (the attacks' hits so far), m1.path (the corners of the path the hero last set out on), m1.warp (the warp, degrees toward the hero's left) m1.facing (its heading, degrees) and m1.backward (1
 	while the backward run plays).
 **/
 class Main {
@@ -92,6 +94,9 @@ class Main {
 	static var facing = 0.0;
 	// The way the facing turns toward: the cursor while the hero aims, else its travel.
 	static var wanted = 0.0;
+	// Whether a click with Shift held is still turning the hero, and toward what.
+	static var facingClick = false;
+	static var clicked = 0.0;
 	static var blendX = 0.0;
 	static var blendY = 0.0;
 	// The level's navmesh, and the path to the place clicked, while the hero runs it: its corners, three floats each, and the
@@ -131,7 +136,8 @@ class Main {
 	static inline final FORWARD_SPEED = 4.29;
 	static inline final BACKWARD_SPEED = 4.55;
 	static inline final WALK_CLIP_SPEED = 1.38;
-	// Whether Shift was held (or `walk=1`) at the last move, and whether Walk plays in reverse, for a walk backward.
+	// Whether backslash (or `walk=1`) has set the hero to walk, whether it walked at the last move, and whether Walk plays in reverse, for a walk backward.
+	static var walks = false;
 	static var walking = false;
 	static var reversed = false;
 	static var scriptSeconds = 0.0;
@@ -166,6 +172,7 @@ class Main {
 		warped = !(App.hasOption("locomotion") && App.getOption("locomotion") == "blend8");
 		gait = App.getOptionInt("script", 0) == 2;
 		zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
+		walks = App.getOptionInt("walk", 0) == 1;
 		scripted = gait || App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
 		if (App.getOptionInt("measure", 0) == 1)
 			measurement = new Measurement("M1", App.hasOption("machine") ? App.getOption("machine") : "desk");
@@ -425,13 +432,25 @@ class Main {
 			attack = Std.int(scriptSeconds / 1.2) != Std.int((scriptSeconds - delta) / 1.2);
 		} else {
 			// The keys move relative to the camera: W up the screen, D to its right, on the ground.
+			final standing = Keyboard.isDown(KeyboardKey.LEFT_SHIFT) || Keyboard.isDown(KeyboardKey.RIGHT_SHIFT);
+			if (Keyboard.isPressed(KeyboardKey.BACKSLASH))
+				walks = !walks;
 			final right = (Keyboard.isDown(KeyboardKey.D) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.A) ? 1 : 0);
 			final up = (Keyboard.isDown(KeyboardKey.W) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.S) ? 1 : 0);
 			moveX = right * RIGHT_X + up * UP_X;
 			moveZ = right * RIGHT_Z + up * UP_Z;
 			findAim();
+			if (standing) {
+				// Where it is, a click-run's path dropped; a click turns it.
+				moveX = moveZ = 0;
+				hasTarget = false;
+				if (Mouse.isDown(MouseButton.LEFT) && aimed) {
+					facingClick = true;
+					clicked = Math.atan2(aimX - px, aimZ - pz);
+				}
+			}
 			// Held, the path is found again once the cursor's place moves on.
-			if (Mouse.isDown(MouseButton.LEFT) && aimed
+			if (!standing && Mouse.isDown(MouseButton.LEFT) && aimed
 				&& (Mouse.isPressed(MouseButton.LEFT) || !hasTarget || Math.abs(aimX - targetX) + Math.abs(aimZ - targetZ) > 0.25))
 				route(px, py, pz, aimX, aimY, aimZ);
 			attack = Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE);
@@ -462,7 +481,7 @@ class Main {
 		}
 		// The speed is the way of moving's, whole until the hero stops; the last one is kept as the pose eases to the idle.
 		if (moveX != 0 || moveZ != 0)
-			walking = Keyboard.isDown(KeyboardKey.LEFT_SHIFT) || Keyboard.isDown(KeyboardKey.RIGHT_SHIFT) || App.getOptionInt("walk", 0) == 1;
+			walking = walks;
 		if (walking) {
 			moveX *= WALK_SPEED / RUN_SPEED;
 			moveZ *= WALK_SPEED / RUN_SPEED;
@@ -477,6 +496,10 @@ class Main {
 			wanted = Math.atan2(aimX - px, aimZ - pz);
 		else if (speed > 0.05)
 			wanted = Math.atan2(moveX, moveZ);
+		else if (facingClick)
+			wanted = clicked;
+		if (speed > 0.05 || Math.abs(Warp.wrap(clicked - facing)) < 0.01)
+			facingClick = false;
 		var turn = wanted - facing;
 		while (turn > Math.PI)
 			turn -= 2 * Math.PI;
@@ -544,6 +567,7 @@ class Main {
 		// The warp, degrees toward the hero's left, and 1 while the backward run plays.
 		Probe.setValue("m1.warp", warp != null ? warp.warp * 180 / Math.PI : 0);
 		Probe.setValue("m1.backward", warp != null && warp.backward ? 1 : 0);
+		Probe.setValue("m1.facing", Warp.wrap(facing) * 180 / Math.PI);
 	}
 
 	// Sets the hero out for a place, along a path on the navmesh from its feet; straight there while the navmesh is still being
