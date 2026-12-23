@@ -134,8 +134,13 @@ class Measurement {
 
 	static function browser():String {
 		final agent:String = js.Syntax.code("navigator.userAgent");
-		final found = ~/(Edg|Brave|Chromium|Chrome)\/([0-9]+)/;
-		return found.match(agent) ? found.matched(1) + " " + found.matched(2) : agent;
+		// Edge's agent names Chrome too, before itself.
+		for (name in ["Edg", "Chromium", "Chrome"]) {
+			final found = new EReg(name + "/([0-9]+)", "");
+			if (found.match(agent))
+				return (name == "Edg" ? "Edge" : name) + " " + found.matched(1);
+		}
+		return agent;
 	}
 	#end
 

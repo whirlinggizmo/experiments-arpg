@@ -1,17 +1,18 @@
 // Runs milestones' pages in a browser on another machine, and completes their measurement lines (docs/MEASUREMENTS.md).
 //
 //   node tools/run_remote.cjs DIRECTORY... --machine laptop [--tunnel HOST] [--times 3] [--port 8771] [--query measure=1]
-//       [--out results.jsonl] [--timeout 1800]
+//       [--gpu NAME] [--out results.jsonl] [--timeout 1800]
 //
 // A browser started over ssh has no GPU, so a person on that machine opens the page this prints and presses its button. The page goes full
 // screen, runs each DIRECTORY's page --times times in turn, and sends each line back, to which this adds the sizes, as tools/run_web.cjs does.
 // --tunnel HOST opens an ssh tunnel so that the page is http://localhost:PORT/ there: a page is cross-origin isolated, and its timer precise,
-// only on localhost or https. The exit code is 0 when every line arrived at the screen's full size, 1 otherwise.
+// only on localhost or https. --gpu NAME keeps the button off unless the browser's GPU has NAME in its name, as Windows picks the GPU for each
+// application, and Brave doesn't tell its name. The exit code is 0 when every line arrived at the screen's full size, 1 otherwise.
 'use strict';
 const path = require('path'), http = require('http'), fs = require('fs'), {spawn} = require('child_process');
 const {sizes, TYPES} = require('./run_web.cjs');
 
-const options = {machine: 'laptop', tunnel: null, times: '3', port: '8771', query: 'measure=1', out: null, timeout: '1800'};
+const options = {machine: 'laptop', tunnel: null, times: '3', port: '8771', query: 'measure=1', gpu: '', out: null, timeout: '1800'};
 const directories = [];
 for (let i = 2; i < process.argv.length; i++) {
 	const arg = process.argv[i];
@@ -38,8 +39,13 @@ is running, then press Start and leave the mouse and keyboard alone.</p><button 
 <script>
 const runs = ${JSON.stringify(runs)}, query = ${JSON.stringify(`${options.query}&machine=${encodeURIComponent(options.machine)}`)};
 const g = document.createElement('canvas').getContext('webgl2', {powerPreference: 'high-performance'}), e = g && g.getExtension('WEBGL_debug_renderer_info');
-gpu.textContent = 'GPU: ' + (g ? g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) : 'none') + (crossOriginIsolated ? '' : ' (the timer is coarse: not isolated)');
+const gpuName = g ? g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) : 'none', wanted = ${JSON.stringify(options.gpu)};
+gpu.textContent = 'GPU: ' + gpuName + (crossOriginIsolated ? '' : ' (the timer is coarse: not isolated)');
 if (g) g.getExtension('WEBGL_lose_context').loseContext();
+if (!gpuName.includes(wanted)) {
+	go.hidden = true;
+	log.textContent = 'This browser is not on the ' + wanted + ' GPU, so its times would not count. Open this page in the browser that is.';
+}
 go.onclick = async () => {
 	go.hidden = true;
 	try { await document.documentElement.requestFullscreen(); } catch (x) { log.textContent += 'not full screen: ' + x.message + '\\n'; }
@@ -113,10 +119,11 @@ function finish() {
 	process.exit(lines === runs.length && !narrow ? 0 : 1);
 }
 
-server.listen(Number(options.port), '127.0.0.1', () => {
+// Through a tunnel, the server's own port is another, so that the page opens on the other machine alone.
+server.listen(options.tunnel ? 0 : Number(options.port), '127.0.0.1', () => {
 	if (options.tunnel) {
 		tunnel = spawn('ssh', ['-N', '-o', 'BatchMode=yes', '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=15', '-R',
-			`${options.port}:127.0.0.1:${options.port}`, options.tunnel], {stdio: ['ignore', 'inherit', 'inherit']});
+			`${options.port}:127.0.0.1:${server.address().port}`, options.tunnel], {stdio: ['ignore', 'inherit', 'inherit']});
 		tunnel.on('exit', code => { console.error(`the tunnel to ${options.tunnel} closed (${code})`); process.exit(1); });
 	}
 	console.error(`open http://localhost:${options.port}/ ${options.tunnel ? 'on ' + options.tunnel : 'here'}, and press Start`);
