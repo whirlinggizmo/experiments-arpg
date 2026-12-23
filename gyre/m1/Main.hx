@@ -12,11 +12,14 @@ import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
 import helix.gyre.SceneLayer3d;
 import helix.gyre.Model3d;
+import helix.gyre.NavigationMesh3d;
 import helix.gyre.Node3d;
 import helix.gyre.Resources;
 import helix.gyre.Scene;
 import helix.platform.Key;
 import helix.platform.MouseButton;
+import helix.math.Vector3;
+import helix.recast.NavigationPath3d;
 
 /** The suite's first milestone in Gyre (docs/SPEC.md, M1): one room, one hero.
 
@@ -25,7 +28,8 @@ import helix.platform.MouseButton;
 	files bound to one skeleton, with a sword. The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical
 	so it looks from the +x, +z side along the room's diagonal.
 
-	- The left button moves the hero to the place clicked, held to keep following the cursor.
+	- The left button moves the hero to the place clicked, around the walls and up the stairs (`NavigationMesh3d`), held to keep
+	  following the cursor. A place it can't reach leads it to the nearest it can.
 	- W, A, S and D move it relative to the camera (W up the screen, D to its right) while it faces the cursor's place on the ground:
 	  it strafes and runs backwards with a run ahead and one behind, its legs turned toward the travel and its spine and head back
 	  toward the cursor (`Warp`).
@@ -47,6 +51,10 @@ class Main {
 class RoomScene extends Scene {
 	// The kit's pieces are placed in its own units, under a node of this scale: a 3 m grid, 0.375 m steps.
 	static inline final KIT_SCALE = .75;
+	// The hero's capsule, and the step it climbs.
+	static inline final RADIUS = .35;
+	static inline final HEIGHT = 1.8;
+	static inline final STEP_HEIGHT = .4;
 	static inline final RUN_SPEED = 4.2;
 	// Walk's own speed.
 	static inline final WALK_SPEED = 1.36;
@@ -77,14 +85,18 @@ class RoomScene extends Scene {
 	// The hero's facing (radians about y, 0 along +z), and its speed against its run's, eased toward the target, for the blend space.
 	var facing = 0.;
 	var blended = 0.;
-	// The place clicked, while the hero runs to it.
+	// Where the hero may walk, and its path to the place clicked while it runs to it: the corner it runs to, and that corner's place.
+	var navigation:NavigationMesh3d;
+	final path = new NavigationPath3d();
 	var hasTarget = false;
-	var targetX = 0.;
-	var targetZ = 0.;
+	var corner = 0;
+	final target = new Vector3();
+	// The place the path was found for: found again once the cursor's place, held, is this far from it.
+	static inline final FOLLOW_DISTANCE = .25;
+	final clicked = new Vector3();
 	// The cursor's place on the ground, while it is over the level.
 	var aimed = false;
-	var aimX = 0.;
-	var aimZ = 0.;
+	final aim = new Vector3();
 	var attacking = false;
 
 	final ray = new Ray3d();
@@ -135,6 +147,8 @@ class RoomScene extends Scene {
 
 		addSceneLayer(world);
 		buildRoom();
+		// For a body as the hero's (buildHero).
+		navigation = new NavigationMesh3d(level, {radius: RADIUS, height: HEIGHT, stepHeight: STEP_HEIGHT});
 		buildHero();
 
 		var sun = world.root.add(new DirectionalLight3d());
@@ -226,11 +240,11 @@ class RoomScene extends Scene {
 
 	// The hero: a capsule body of the character's height, the character's five files on one skeleton and a sword, under it.
 	function buildHero():Void {
-		hero = world.root.add(new Body3d(new CapsuleShape3d(.35, 1.8)));
+		hero = world.root.add(new Body3d(new CapsuleShape3d(RADIUS, HEIGHT)));
 		// Scripted, the hero starts at the circle's top, so the circle stays on the lower floor.
 		hero.transform.position.set(0, 1, scripted ? -.3 : 3);
 		hero.gravity = 20;
-		hero.stepHeight = .4;
+		hero.stepHeight = STEP_HEIGHT;
 		// The hero apart from the level's group, so the cursor's ray meets the level alone.
 		hero.group = HERO_GROUP;
 		body = hero.add(new Model3d(resources.loadModelData("assets/models/female/Adventurer/Adventurer_Body.glb")));
@@ -276,8 +290,8 @@ class RoomScene extends Scene {
 			moveZ = Math.sin(heading);
 			var p = hero.transform.position, around = scriptSeconds * 1.7;
 			aimed = true;
-			aimX = p.x + Math.cos(around) * 4;
-			aimZ = p.z + Math.sin(around) * 4;
+			aim.x = p.x + Math.cos(around) * 4;
+			aim.z = p.z + Math.sin(around) * 4;
 			attack = Std.int(scriptSeconds / 1.2) != Std.int((scriptSeconds - delta) / 1.2);
 		} else {
 			var actions = application.actions;
@@ -287,11 +301,8 @@ class RoomScene extends Scene {
 			moveZ = -right * Math.sin(CAMERA_YAW) - up * Math.cos(CAMERA_YAW);
 			findAim();
 			var pointer = application.pointer;
-			if (actions.isDown("move") && aimed && !pointer.overUi) {
-				hasTarget = true;
-				targetX = aimX;
-				targetZ = aimZ;
-			}
+			if (aimed && !pointer.overUi && (actions.isPressed("move") || actions.isDown("move") && aim.distance(clicked) > FOLLOW_DISTANCE))
+				setOut();
 			attack = actions.isPressed("attack");
 		}
 		var length = Math.sqrt(moveX * moveX + moveZ * moveZ);
@@ -301,12 +312,16 @@ class RoomScene extends Scene {
 			moveZ /= length;
 			hasTarget = false;
 		} else if (hasTarget) {
+			// Toward the path's corner, and on to the next once there.
 			var p = hero.transform.position;
-			var dx = targetX - p.x, dz = targetZ - p.z;
-			var distance = Math.sqrt(dx * dx + dz * dz);
-			if (distance < .15)
-				hasTarget = false;
-			else {
+			var dx = target.x - p.x, dz = target.z - p.z;
+			while (hasTarget && dx * dx + dz * dz < .15 * .15) {
+				nextCorner();
+				dx = target.x - p.x;
+				dz = target.z - p.z;
+			}
+			if (hasTarget) {
+				var distance = Math.sqrt(dx * dx + dz * dz);
 				moveX = dx / distance;
 				moveZ = dz / distance;
 			}
@@ -320,8 +335,8 @@ class RoomScene extends Scene {
 		// Facing: the cursor while the keys move or an attack plays, else the way the hero moves.
 		var p = hero.transform.position;
 		var wanted = facing;
-		if ((keyed || attacking || attack) && aimed && (aimX - p.x) * (aimX - p.x) + (aimZ - p.z) * (aimZ - p.z) > .01)
-			wanted = Math.atan2(aimX - p.x, aimZ - p.z);
+		if ((keyed || attacking || attack) && aimed && (aim.x - p.x) * (aim.x - p.x) + (aim.z - p.z) * (aim.z - p.z) > .01)
+			wanted = Math.atan2(aim.x - p.x, aim.z - p.z);
 		else if (moves)
 			wanted = Math.atan2(moveX, moveZ);
 		var left = Warp.wrap(wanted - facing);
@@ -361,6 +376,27 @@ class RoomScene extends Scene {
 			application.quit();
 	}
 
+	// Sets the hero out for the cursor's place along a path, or straight there without one, as while the navigation mesh is still built.
+	function setOut():Void {
+		clicked.copyFrom(aim);
+		if (navigation.findPath(hero.transform.position, aim, path)) {
+			hasTarget = true;
+			corner = 0;
+			nextCorner();
+		} else {
+			hasTarget = true;
+			target.copyFrom(aim);
+		}
+	}
+
+	// Goes on to the path's next corner, or ends the run after its last.
+	function nextCorner():Void {
+		if (++corner < path.cornerCount)
+			path.getCorner(corner, target);
+		else
+			hasTarget = false;
+	}
+
 	// The cursor's place on the level, where a ray through it meets the level's colliders.
 	function findAim():Void {
 		var pointer = application.pointer;
@@ -371,7 +407,6 @@ class RoomScene extends Scene {
 		if (world.castRay(ray, 200, LEVEL_GROUP, hit) == null)
 			return;
 		aimed = true;
-		aimX = ray.origin.x + ray.direction.x * hit.distance;
-		aimZ = ray.origin.z + ray.direction.z * hit.distance;
+		aim.copyFrom(hit.point);
 	}
 }
