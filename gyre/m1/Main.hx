@@ -27,7 +27,9 @@ import helix.platform.MouseButton;
 
 	- The left button moves the hero to the place clicked, held to keep following the cursor.
 	- W, A, S and D move it relative to the camera (W up the screen, D to its right) while it faces the cursor's place on the ground:
-	  it strafes and runs backwards through a blend space of Idle, Walk and runs in eight directions.
+	  it strafes and runs backwards with a run ahead and one behind, its legs turned toward the travel and its spine and head back
+	  toward the cursor (`Warp`).
+	- Shift held walks instead of runs, either way.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  "hit" event is printed with the slash's time.
 
@@ -37,7 +39,7 @@ import helix.platform.MouseButton;
 	machine in the line (`desk` by default). */
 class Main {
 	static function main():Void {
-		new Application({title: "Gyre: ARPG M1", designWidth: 1280, designHeight: 720}).run(new RoomScene());
+		new Application({title: "Gyre: ARPG M1", designWidth: 1280, designHeight: 720, msaaSampleCount: 4}).run(new RoomScene());
 	}
 }
 
@@ -46,6 +48,12 @@ class RoomScene extends Scene {
 	// The kit's pieces are placed in its own units, under a node of this scale: a 3 m grid, 0.375 m steps.
 	static inline final KIT_SCALE = .75;
 	static inline final RUN_SPEED = 4.2;
+	// Walk's own speed.
+	static inline final WALK_SPEED = 1.36;
+	// The clips' own speeds over the ground, from the planted foot, in metres a second.
+	static inline final FORWARD_STRIDE = 4.29;
+	static inline final BACKWARD_STRIDE = 4.55;
+	static inline final WALK_STRIDE = 1.38;
 	static inline final TURN_RATE = 14.;
 	static inline final BLEND_RATE = 10.;
 	// The camera's turn about the vertical: it looks from the +x, +z side along the room's diagonal.
@@ -63,10 +71,12 @@ class RoomScene extends Scene {
 	var arms:AnimationLayer3d;
 	final running = new BlendSpace();
 
-	// The hero's facing (radians about y, 0 along +z), and its blend position, eased toward the target.
+	var warp:Warp;
+	var walkSeconds = 0.;
+
+	// The hero's facing (radians about y, 0 along +z), and its speed against its run's, eased toward the target, for the blend space.
 	var facing = 0.;
-	var blendX = 0.;
-	var blendY = 0.;
+	var blended = 0.;
 	// The place clicked, while the hero runs to it.
 	var hasTarget = false;
 	var targetX = 0.;
@@ -115,6 +125,7 @@ class RoomScene extends Scene {
 		actions.bind("right", Keyboard(Key.D));
 		actions.bind("forward", Keyboard(Key.W));
 		actions.bind("back", Keyboard(Key.S));
+		actions.bind("walk", Keyboard(Key.Shift));
 		actions.bind("move", Mouse(MouseButton.Left));
 		actions.bind("attack", Mouse(MouseButton.Right), Keyboard(Key.Space));
 		var config = application.config;
@@ -222,24 +233,19 @@ class RoomScene extends Scene {
 		body.add(new Model3d(resources.loadModelData("assets/models/female/Sword.glb"))).bindSkeleton(body);
 		body.animations.addAnimations(resources.loadAnimationData("assets/models/female/Animations.glb"));
 
-		// The moves around the idle, in the hero's own directions (x to its right, y ahead). Walk is blended in for a
-		// moment as the hero starts and stops.
+		// The moves around the idle by speed, the run ahead at 1, the run behind at -1 and Walk either way at its own speed
+		// against theirs, played in reverse behind.
 		running.add("Idle", 0, 0);
-		// Each run at the hero's run speed, Walk at its own speed against it.
-		running.add("Walk", 0, .32);
-		var diagonal = Math.sqrt(.5);
+		running.add("Walk", 0, WALK_SPEED / RUN_SPEED);
+		running.add("Walk", 0, -WALK_SPEED / RUN_SPEED);
 		running.add("Run_Forward", 0, 1);
-		running.add("Run_ForwardRight", diagonal, diagonal);
-		running.add("Run_Right", 1, 0);
-		running.add("Run_BackwardRight", diagonal, -diagonal);
 		running.add("Run_Backward", 0, -1);
-		running.add("Run_BackwardLeft", -diagonal, -diagonal);
-		running.add("Run_Left", -1, 0);
-		running.add("Run_ForwardLeft", -diagonal, diagonal);
 		body.animator.base.playBlendSpace(running);
+		warp = new Warp(body.animator);
 
 		// The slash's moment of striking, once, on the data every model shares.
 		var data = resources.loadAnimationData("assets/models/female/Animations.glb").resource;
+		walkSeconds = data.findAnimation("Walk").duration;
 		var slash = data.findAnimation("Sword_Slash");
 		slash.removeEvents("hit");
 		slash.addEvent(slash.duration * .4, "hit");
@@ -298,34 +304,42 @@ class RoomScene extends Scene {
 				moveZ = dz / distance;
 			}
 		}
-		var speed = Math.sqrt(moveX * moveX + moveZ * moveZ);
-		hero.velocity.x = moveX * RUN_SPEED;
-		hero.velocity.z = moveZ * RUN_SPEED;
+		// The gait's whole speed until the hero stops.
+		var moves = moveX != 0 || moveZ != 0;
+		var speed = !moves ? 0 : !scripted && application.actions.isDown("walk") ? WALK_SPEED : RUN_SPEED;
+		hero.velocity.x = moveX * speed;
+		hero.velocity.z = moveZ * speed;
 
 		// Facing: the cursor while the keys move or an attack plays, else the way the hero moves.
 		var p = hero.transform.position;
 		var wanted = facing;
 		if ((keyed || attacking || attack) && aimed && (aimX - p.x) * (aimX - p.x) + (aimZ - p.z) * (aimZ - p.z) > .01)
 			wanted = Math.atan2(aimX - p.x, aimZ - p.z);
-		else if (speed > .05)
+		else if (moves)
 			wanted = Math.atan2(moveX, moveZ);
-		var turn = wanted - facing;
-		while (turn > Math.PI)
-			turn -= 2 * Math.PI;
-		while (turn < -Math.PI)
-			turn += 2 * Math.PI;
+		var left = Warp.wrap(wanted - facing);
 		var most = TURN_RATE * delta;
-		facing += turn > most ? most : turn < -most ? -most : turn;
+		var turn = left > most ? most : left < -most ? -most : left;
+		facing += turn;
 		body.transform.rotation.set(0, Math.sin(facing / 2), 0, Math.cos(facing / 2));
 
-		// The blend position: the move in the hero's own directions, ahead along its facing and right of it.
-		var aheadX = Math.sin(facing), aheadZ = Math.cos(facing);
-		var targetY = moveX * aheadX + moveZ * aheadZ,
-			targetRight = -(moveX * aheadZ - moveZ * aheadX);
-		var ease = 1 - Math.exp(-BLEND_RATE * delta);
-		blendX += (targetRight - blendX) * ease;
-		blendY += (targetY - blendY) * ease;
-		body.animator.base.setBlendPosition(blendX, blendY);
+		// The run nearer the travel, faded to over 0.2 seconds with the stride where it was, and the blend position by speed.
+		var base = body.animator.base;
+		if (warp.update(delta, facing, left - turn, moveX, moveZ)) {
+			var time = base.time;
+			base.playBlendSpace(running, .2);
+			base.time = time;
+		}
+		blended += (speed / RUN_SPEED - blended) * (1 - Math.exp(-BLEND_RATE * delta));
+		base.setBlendPosition(0, warp.backward ? -blended : blended);
+		// Each clip at the pace of the hero's speed. A walk backward is Walk with its time run back, as a layer doesn't play in reverse.
+		var walking = speed == WALK_SPEED;
+		base.speed = !moves ? 1 : walking ? WALK_SPEED / WALK_STRIDE : RUN_SPEED / (warp.backward ? BACKWARD_STRIDE : FORWARD_STRIDE);
+		if (walking && warp.backward) {
+			var time = base.time - delta * base.speed;
+			base.speed = 0;
+			base.time = time < 0 ? time + walkSeconds : time;
+		}
 
 		if (attack && !attacking) {
 			attacking = true;

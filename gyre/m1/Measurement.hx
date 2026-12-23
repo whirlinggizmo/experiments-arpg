@@ -68,6 +68,7 @@ class Measurement {
 			threads: 1,
 			resolution: [application.window.viewportWidth, application.window.viewportHeight, 1],
 			scale_3d: 1,
+			msaa: application.msaaSampleCount,
 			frames: TIMED,
 			frame_ms: summary(frame),
 			interval_ms: summary(interval),
