@@ -28,17 +28,22 @@ import helix.recast.NavigationPath3d;
 	files bound to one skeleton, with a sword. The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical
 	so it looks from the +x, +z side along the room's diagonal.
 
-	- The left button moves the hero to the place clicked, around the walls and up the stairs (`NavigationMesh3d`), held to keep
-	  following the cursor. A place it can't reach leads it to the nearest it can.
-	- W, A, S and D move it relative to the camera (W up the screen, D to its right) while it faces the cursor's place on the ground:
-	  it strafes and runs backwards with a run ahead and one behind, its legs turned toward the travel and its spine and head back
-	  toward the cursor (`Warp`).
-	- Shift held keeps the hero standing where it is: the keys and clicks don't move it, and a click turns it to face the cursor.
+	The player moves it in one of two modes, which F2 switches between:
+
+	- With the keys, the first: W, A, S and D move it relative to the camera (W up the screen, D to its right), and it faces the cursor's
+	  place on the ground, standing or moving. It strafes and runs backwards with a run ahead and one behind, its legs turned toward the
+	  travel and its spine and head back toward the cursor (`Warp`). The left button doesn't do anything.
+	- With clicks: the left button moves it to the place clicked, around the walls and up the stairs (`NavigationMesh3d`), held to keep
+	  following the cursor. A place it can't reach leads it to the nearest it can. It faces the way it runs, and the keys don't move it.
+
+	In both:
+
+	- Shift held keeps the hero standing where it is. With clicks, a click then turns it to face the cursor.
 	- Backslash switches between running and walking, either way.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  "hit" event is printed with the slash's time.
 
-	Options (`--name=value` natively, `?name=value` in a page): `quit_after_frame` quits after that frame; `script=1` replaces the
+	Options (`--name=value` natively, `?name=value` in a page): `controls=click` starts in the clicks' mode; `quit_after_frame` quits after that frame; `script=1` replaces the
 	input with the suite's scripted run (the hero runs a circle while aiming around it and attacking); `measure=1` scripts the run,
 	warms up 120 frames, times 600 and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits. `machine` names the
 	machine in the line (`desk` by default). */
@@ -102,6 +107,8 @@ class RoomScene extends Scene {
 	// Whether the hero walks rather than runs, and whether it was kept standing in the last frame.
 	var walks = false;
 	var stood = false;
+	// Whether clicks move the hero, or the keys, while it faces the cursor.
+	var clicking = false;
 	// The facing a click turns the hero to while it is kept standing, until it faces there or moves.
 	var turning = false;
 	var turnTo = 0.;
@@ -146,10 +153,12 @@ class RoomScene extends Scene {
 		actions.bind("back", Keyboard(Key.S));
 		actions.bind("stand", Keyboard(Key.Shift));
 		actions.bind("walk", Keyboard(Key.Backslash));
+		actions.bind("controls", Keyboard(Key.F2));
 		actions.bind("move", Mouse(MouseButton.Left));
 		actions.bind("attack", Mouse(MouseButton.Right), Keyboard(Key.Space));
 		var config = application.config;
 		scripted = config.getInt("script", 0) == 1 || config.getInt("measure", 0) == 1;
+		clicking = !scripted && config.getString("controls", "keys") == "click";
 		if (config.getInt("measure", 0) == 1)
 			measurement = new Measurement(application, config.getString("machine", "desk"));
 
@@ -248,7 +257,7 @@ class RoomScene extends Scene {
 		return collider;
 	}
 
-	// The hero: a capsule body of the character's height, the character's five files on one skeleton and a sword, under it.
+	// The hero: a capsule body of the character's height, the character's five files and a sword merged into one model under it.
 	function buildHero():Void {
 		hero = world.root.add(new Body3d(new CapsuleShape3d(RADIUS, HEIGHT)));
 		// Scripted, the hero starts at the circle's top, so the circle stays on the lower floor.
@@ -257,11 +266,22 @@ class RoomScene extends Scene {
 		hero.stepHeight = STEP_HEIGHT;
 		// The hero apart from the level's group, so the cursor's ray meets the level alone.
 		hero.group = HERO_GROUP;
-		body = hero.add(new Model3d(resources.loadModelData("assets/models/female/Adventurer/Adventurer_Body.glb")));
+		// Merged on the first's skeleton: their materials differ only in color, so they are one draw.
+		var pieces = [
+			for (file in [
+				"Adventurer/Adventurer_Body",
+				"Adventurer/Adventurer_Feet",
+				"Adventurer/Adventurer_Head",
+				"Adventurer/Adventurer_Legs",
+				"Adventurer/Adventurer_Backpack",
+				"Sword"
+			])
+				new Model3d(resources.loadModelData('assets/models/female/$file.glb'))
+		];
+		body = hero.add(Model3d.fromModels(pieces, pieces[0]));
+		for (piece in pieces)
+			piece.dispose();
 		body.transform.position.y = -.9;
-		for (part in ["Feet", "Head", "Legs", "Backpack"])
-			body.add(new Model3d(resources.loadModelData('assets/models/female/Adventurer/Adventurer_$part.glb'))).bindSkeleton(body);
-		body.add(new Model3d(resources.loadModelData("assets/models/female/Sword.glb"))).bindSkeleton(body);
 		body.animations.addAnimations(resources.loadAnimationData("assets/models/female/Animations.glb"));
 
 		// The moves around the idle by speed, the run ahead at 1, the run behind at -1 and Walk either way at its own speed
@@ -305,13 +325,19 @@ class RoomScene extends Scene {
 			attack = Std.int(scriptSeconds / 1.2) != Std.int((scriptSeconds - delta) / 1.2);
 		} else {
 			var actions = application.actions;
+			if (actions.isPressed("controls")) {
+				// It stands as the mode changes.
+				clicking = !clicking;
+				hasTarget = turning = false;
+			}
 			// The keys move relative to the camera: up the screen along the ground is (-sin, -cos) of its yaw, its right (cos, -sin).
-			var right = actions.getAxis("left", "right"), up = actions.getAxis("back", "forward");
+			var right = clicking ? 0. : actions.getAxis("left", "right"),
+				up = clicking ? 0. : actions.getAxis("back", "forward");
 			moveX = right * Math.cos(CAMERA_YAW) - up * Math.sin(CAMERA_YAW);
 			moveZ = -right * Math.sin(CAMERA_YAW) - up * Math.cos(CAMERA_YAW);
 			findAim();
 			var pointer = application.pointer;
-			var clicks = aimed && !pointer.overUi && actions.isDown("move");
+			var clicks = clicking && aimed && !pointer.overUi && actions.isDown("move");
 			if (actions.isPressed("walk"))
 				walks = !walks;
 			var stands = actions.isDown("stand");
@@ -329,8 +355,7 @@ class RoomScene extends Scene {
 			attack = actions.isPressed("attack");
 		}
 		var length = Math.sqrt(moveX * moveX + moveZ * moveZ);
-		var keyed = length > 0;
-		if (keyed) {
+		if (length > 0) {
 			moveX /= length;
 			moveZ /= length;
 			hasTarget = false;
@@ -355,10 +380,10 @@ class RoomScene extends Scene {
 		hero.velocity.x = moveX * speed;
 		hero.velocity.z = moveZ * speed;
 
-		// Facing: the cursor while the keys move or an attack plays, else the way the hero moves.
+		// Facing: the cursor when the keys move the hero, or while an attack plays, else the way it moves.
 		var p = hero.transform.position;
 		var wanted = facing;
-		if ((keyed || attacking || attack) && aimed && (aim.x - p.x) * (aim.x - p.x) + (aim.z - p.z) * (aim.z - p.z) > .01)
+		if ((!clicking || attacking || attack) && aimed && (aim.x - p.x) * (aim.x - p.x) + (aim.z - p.z) * (aim.z - p.z) > .01)
 			wanted = Math.atan2(aim.x - p.x, aim.z - p.z);
 		else if (moves)
 			wanted = Math.atan2(moveX, moveZ);

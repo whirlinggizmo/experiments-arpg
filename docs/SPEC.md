@@ -74,16 +74,18 @@ the same way by both engines.
 
 ### M1. One room, one hero
 
-The hero moves through a small room of walls, steps and ramps. The player moves it two ways:
+The hero moves through a small room of walls, steps and ramps. The player moves it in one of two modes, one at a time. F2 switches
+between them, and it starts with WASD. In a page, `?controls=click` starts it with clicks.
 
-- **Click to move:** the hero runs to the place clicked, around the room's walls.
-- **WASD with the cursor aimed:** the keys move the hero relative to the camera, and the hero faces the cursor's place on the ground. It
-  strafes and runs backwards when the cursor is to its side or behind it. Attacks are aimed at the cursor and play on the upper body
-  while the legs keep running.
+- **WASD:** the keys move the hero relative to the camera. It faces the cursor's place on the ground, standing or moving, so it strafes
+  and runs backwards when the cursor is to its side or behind it. A left click doesn't move it: from M2, it attacks.
+- **Click to move:** the hero runs to the place clicked, around the room's walls, and faces the way it runs. The keys don't move it.
 
-Shift held keeps the hero standing where it is: WASD and clicks don't move it, and a click turns it to face the cursor. Backslash (the
-key's position, not its character) switches between running and walking, either way of moving, at 1.36 m/s for the walk. It starts
-running.
+In both, the right button and Space attack toward the cursor, on the upper body while the legs keep running.
+
+Shift held keeps the hero standing where it is. With WASD it still faces the cursor, and with clicks, a click turns it to face the
+cursor. Backslash (the key's position, not its character) switches between running and walking, in both modes, at 1.36 m/s for the walk.
+It starts running.
 
 The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical so it looks from the +x, +z side along
 the room's diagonal. Its vertical field of view is 0.87 radians. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, a run ahead and one behind, attack and hit clips.
