@@ -26,6 +26,8 @@ link between the .blend files is relative, so a folder may move as a whole.
   Run_ForwardLeft. Each is made from the pack's Run or Run_Back, its hips turned toward its direction (into the travel ahead and
   to the sides, against it on the backward diagonals), leaned into the travel, and its stride and speed set so every run
   covers 4.2 m/s, the hero's run speed, in a 0.6 s cycle. The pack's Run, Run_Back, Run_Left and Run_Right aren't kept.
+- **The women's runs lean the trunk 10 degrees at most**, from 16 to 18 ahead and 26 back, so a run warped to a strafe (its hips
+  turned from the chest) doesn't bend the spine sideways. The head and the legs are where they were. The men's aren't edited.
 - **Looping clips loop without a hitch.** They start at 0, not at 1/30 s, and each ends on its first pose.
 - **Footfalls are aligned.** Run_Back, Run_Left and Walk start later in their cycles, so a blend of two clips plays their
   strides together.
@@ -73,11 +75,15 @@ as it comes (or as converted, for the men) and `<folder>` its folder in assets/m
        blender -b --factory-startup --python tools/build_toes.py -- <folder> weights <Outfit>
        blender -b --factory-startup --python tools/build_toes.py -- <folder> keys
 
-6. **The leg IK**, on the shared armature.
+6. **The trunk's lean**, in the women's runs. `--check` confirms it.
+
+       blender -b --factory-startup --python tools/straighten_trunk.py -- <folder>
+
+7. **The leg IK**, on the shared armature.
 
        blender -b --factory-startup <folder>/<name>.blend --python tools/add_leg_ik.py
 
-7. **The .glb files**, written from the .blend files into the folder. This step alone is run again after a change to a .blend file.
+8. **The .glb files**, written from the .blend files into the folder. This step alone is run again after a change to a .blend file.
 
        blender -b --factory-startup --python tools/export_character.py -- <folder> <folder>
 
