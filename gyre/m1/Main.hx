@@ -139,8 +139,15 @@ class RoomScene extends Scene {
 
 		var sun = world.root.add(new DirectionalLight3d());
 		sun.transform.lookAt(.6, -2, -1);
-		var sky = world.root.add(new HemisphereLight());
-		sky.skyColor = 0xff8090b0;
+		sun.color = 0xfffff4e4;
+		sun.intensity = .764;
+		sun.castsShadows = true;
+		sun.shadowDistance = 30;
+		// The same from every side.
+		var ambient = world.root.add(new HemisphereLight());
+		ambient.skyColor = ambient.groundColor = 0xff8090b0;
+		ambient.intensity = .5;
+		world.camera.fieldOfView = .87;
 		// 10 m up and 7 m back, turned by CAMERA_YAW.
 		world.camera.follow(hero, 7 * Math.sin(CAMERA_YAW), 10, 7 * Math.cos(CAMERA_YAW));
 	}
@@ -170,7 +177,7 @@ class RoomScene extends Scene {
 			}
 		}
 		// The raised floor's block, under its tiles.
-		block(40, 4, 8, 0xff3a3d45, 0, 2, -10, 0);
+		block(40, 4, 8, 0xff83868e, 0, 2, -10, 0);
 		// The near wall isn't drawn, so the camera sees in: a solid alone.
 		levelCollider(new BoxShape(40, 4, 1), 0, 2, 14.5, 0);
 		// Every stair type, each top at the raised floor's edge (z -6).
@@ -187,7 +194,7 @@ class RoomScene extends Scene {
 		var angle = 25 * Math.PI / 180, thickness = .4;
 		var length = 4 / Math.sin(angle);
 		var run = 4 / Math.tan(angle);
-		block(4, thickness, length, 0xff4a4f5a, 17, 2
+		block(4, thickness, length, 0xff9397a0, 17, 2
 			- thickness / 2 * Math.cos(angle), -6
 			+ run / 2
 			- thickness / 2 * Math.sin(angle), angle);
