@@ -67,7 +67,7 @@ class RoomScene extends Scene {
 	var facing = 0.;
 	var blendX = 0.;
 	var blendY = 0.;
-	// The place clicked, while the hero walks to it.
+	// The place clicked, while the hero runs to it.
 	var hasTarget = false;
 	var targetX = 0.;
 	var targetZ = 0.;
@@ -222,7 +222,8 @@ class RoomScene extends Scene {
 		body.add(new Model3d(resources.loadModelData("assets/models/female/Sword.glb"))).bindSkeleton(body);
 		body.animations.addAnimations(resources.loadAnimationData("assets/models/female/Animations.glb"));
 
-		// The moves around the idle, in the hero's own directions (x to its right, y ahead), a walk toward a stop.
+		// The moves around the idle, in the hero's own directions (x to its right, y ahead). Walk is blended in for a
+		// moment as the hero starts and stops.
 		running.add("Idle", 0, 0);
 		// Each run at the hero's run speed, Walk at its own speed against it.
 		running.add("Walk", 0, .32);
@@ -293,10 +294,8 @@ class RoomScene extends Scene {
 			if (distance < .15)
 				hasTarget = false;
 			else {
-				// Slowing over the last metre, toward the walk.
-				var scale = distance < 1 ? distance : 1;
-				moveX = dx / distance * scale;
-				moveZ = dz / distance * scale;
+				moveX = dx / distance;
+				moveZ = dz / distance;
 			}
 		}
 		var speed = Math.sqrt(moveX * moveX + moveZ * moveZ);
