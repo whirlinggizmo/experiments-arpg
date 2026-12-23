@@ -82,7 +82,17 @@ The hero moves through a small room of walls, steps and ramps. The player moves 
 Shift held walks instead of running, either way, at 1.36 m/s, the hero at that speed until it stops.
 
 The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical so it looks from the +x, +z side along
-the room's diagonal. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, a run ahead and one behind, attack and hit clips.
+the room's diagonal. Its vertical field of view is 0.87 radians. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, a run ahead and one behind, attack and hit clips.
+
+The room's lighting is the same in both engines. Colors are sRGB, lit in linear light:
+
+- **The sun** is color 255 244 228, shining along (0.6, -2, -1). A white surface facing it is lit at 0.76 of its color (an intensity
+  of 2.4 where the engine divides diffuse light by pi).
+- **The ambient light** is even, color 128 144 176 at 0.5.
+- **The sun's shadows** come from one 2048 map with a reach of 30 m. How the map is fitted and its edges filtered is each engine's
+  own: libwgf fits it to the first 30 m of the camera's view and takes 4 samples in a 2 by 2 grid, Gyre covers a square 30 m wide
+  around the hero and takes 9 in a 3 by 3 grid.
+- **The tone mapping** is Khronos PBR Neutral at an exposure of 0, and the background is 11 13 18.
 
 An engine needs: collision against a level's mesh with steps and slopes, the cursor's place on the ground, a blend space (the
 clips blended by speed), joints turned over a clip's pose (the orientation warp), bone masks for the upper body, and animation events (a named time
