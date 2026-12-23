@@ -79,6 +79,8 @@ The hero moves through a small room of walls, steps and ramps. The player moves 
   strafes and runs backwards when the cursor is to its side or behind it. Attacks are aimed at the cursor and play on the upper body
   while the legs keep running.
 
+Shift held walks instead of running, either way, at 1.36 m/s, the hero at that speed until it stops.
+
 The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical so it looks from the +x, +z side along
 the room's diagonal. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, a run ahead and one behind, attack and hit clips.
 
@@ -99,7 +101,7 @@ Strafing and running backwards are at run speed, 4.2 m/s. Two runs play, Run_For
 - **The order:** the joints turn after every layer has posed them, the upper body's attack included.
 
 The hero runs until it is where it is going and stops there, without slowing first. Walking is a mode of its own, at Walk's speed
-(1.36 m/s, 0.32 of the run's), not a step between running and standing. The runs, Walk and Idle blend by speed, eased at 10 per
+(1.36 m/s, 0.32 of the run's), not a step between running and standing, and Walk plays in reverse for a walk backward. The runs, Walk and Idle blend by speed, eased at 10 per
 second, and the warp is whole at any speed and none standing, eased at 14 per second.
 
 The hero's step height is 0.4, against the scaled stairs' 0.375: the room includes every stair type of the kit, the narrow one

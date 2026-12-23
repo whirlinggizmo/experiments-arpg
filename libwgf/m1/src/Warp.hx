@@ -78,8 +78,8 @@ class Warp {
 	}
 
 	/**
-		Turns the joints over this frame's pose: the pivot by the warp, the spine and the head back. `aim` is the angle the aim is
-		ahead of the facing (toward the hero's left), which the spine takes too.
+		Turns the joints over this frame's pose: the pivot by the warp, the spine and the head back. `aim` is the angle the
+		facing has yet to turn (toward the hero's left), which the spine takes too.
 	**/
 	public function apply(aim:Float) {
 		final w = warp * loco;

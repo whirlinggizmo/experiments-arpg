@@ -15,6 +15,7 @@ import wgf.*;
 	  the aim), through a blend space of Idle, Walk, and the two runs. `locomotion=blend8` blends the runs in eight directions
 	  instead, without the warp. The camera looks from 45 degrees round (CAMERA_YAW), so W runs up the screen along the room's
 	  diagonal.
+	- Shift held walks, either way, at 1.36 m/s in place of the run's 4.2. Backward, Walk plays in reverse.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
 	  hit event is logged with the slash's time.
 
@@ -24,7 +25,7 @@ import wgf.*;
 	and prints the suite's measurement line (docs/MEASUREMENTS.md), then quits, and `machine` names the machine in the line (`desk`
 	by default); `hero=360run` makes the hero from the 360run testbed's build of the Adventurer (assets/trials/360run/hero_woman.glb,
 	placed in a build's assets by hand: her bones renamed as UAL1's, her runs' trunk lean evened, without the sword); `pack=male` makes the hero from Quaternius's Ultimate Modular Men (assets/models/male/), not the Women;
-	`zoom` brings the camera closer (`zoom=4` for a close look at the hero); `quit_after_frame` quits after that frame; `start_x` starts
+	`zoom` brings the camera closer (`zoom=4` for a close look at the hero); `walk=1` walks without Shift; `quit_after_frame` quits after that frame; `start_x` starts
 	the hero there across the room (each stair's x, W and D held running up it, tests its steps); `goto_x`, `goto_y` and `goto_z` send
 	the hero to that place once the navmesh is built, as a click there does.
 
@@ -38,6 +39,7 @@ class Main {
 	// The kit's pieces are placed in its own units, under an actor of this scale: a 3 m grid, 0.375 m steps.
 	static inline final KIT_SCALE = 0.75;
 	static inline final RUN_SPEED = 4.2;
+	static inline final WALK_SPEED = 1.36;
 	static inline final TURN_RATE = 14.0;
 	static inline final BLEND_RATE = 10.0;
 	static inline final FADE = 0.2;
@@ -88,6 +90,8 @@ class Main {
 
 	// The hero's facing (radians about y, 0 along +z), and its move in its own directions, eased.
 	static var facing = 0.0;
+	// The way the facing turns toward: the cursor while the hero aims, else its travel.
+	static var wanted = 0.0;
 	static var blendX = 0.0;
 	static var blendY = 0.0;
 	// The level's navmesh, and the path to the place clicked, while the hero runs it: its corners, three floats each, and the
@@ -126,6 +130,10 @@ class Main {
 	// The runs' own speeds, metres a second, measured by the testbed from the planted foot.
 	static inline final FORWARD_SPEED = 4.29;
 	static inline final BACKWARD_SPEED = 4.55;
+	static inline final WALK_CLIP_SPEED = 1.38;
+	// Whether Shift was held (or `walk=1`) at the last move, and whether Walk plays in reverse, for a walk backward.
+	static var walking = false;
+	static var reversed = false;
 	static var scriptSeconds = 0.0;
 	static var frames = 0;
 	static var lastFrame = -1;
@@ -351,7 +359,7 @@ class Main {
 		final space = BlendSpace.create();
 		final prefix = testbed ? "" : "CharacterArmature|";
 		space.add(prefix + "Idle", 0, 0);
-		space.add(prefix + (testbed ? "Walk_F" : "Walk"), 0, 0.32);
+		space.add(prefix + (testbed ? "Walk_F" : "Walk"), 0, WALK_SPEED / RUN_SPEED);
 		final d = Math.sqrt(0.5);
 		final names = testbed ? ["Jog_F", "Jog_FL", "Jog_L", "Jog_BL", "Jog_B", "Jog_BR", "Jog_R", "Jog_FR"] : [
 			for (way in ["Forward", "ForwardLeft", "Left", "BackwardLeft", "Backward", "BackwardRight", "Right", "ForwardRight"])
@@ -369,11 +377,10 @@ class Main {
 			ready = getReady();
 		if (ready)
 			update(Loop.getFrameDeltaTime());
-		// The warp's turns, on this frame's pose: the spine takes the aim the facing hasn't reached.
+		// The warp's turns, on this frame's pose: the spine takes the angle the facing hasn't reached.
 		if (ready && warp != null) {
-			final h = hero.getPosition(at);
 			final started = haxe.Timer.stamp();
-			warp.apply(aimed ? Warp.wrap(Math.atan2(aimX - h.x, aimZ - h.z) - facing) : 0);
+			warp.apply(Warp.wrap(wanted - facing));
 			if (measurement != null)
 				measurement.posed(haxe.Timer.stamp() - started);
 		}
@@ -453,12 +460,19 @@ class Main {
 				moveZ = dz / distance;
 			}
 		}
+		// The speed is the way of moving's, whole until the hero stops; the last one is kept as the pose eases to the idle.
+		if (moveX != 0 || moveZ != 0)
+			walking = Keyboard.isDown(KeyboardKey.LEFT_SHIFT) || Keyboard.isDown(KeyboardKey.RIGHT_SHIFT) || App.getOptionInt("walk", 0) == 1;
+		if (walking) {
+			moveX *= WALK_SPEED / RUN_SPEED;
+			moveZ *= WALK_SPEED / RUN_SPEED;
+		}
 		final speed = Math.sqrt(moveX * moveX + moveZ * moveZ);
 		final v = hero.getVelocity(velocity);
 		hero.setVelocity(moveX * RUN_SPEED, v.y, moveZ * RUN_SPEED);
 
 		// Facing: the cursor while the keys move or an attack plays, else the way the hero moves.
-		var wanted = facing;
+		wanted = facing;
 		if ((keyed || attacking || attack) && aimed && (aimX - px) * (aimX - px) + (aimZ - pz) * (aimZ - pz) > 0.01)
 			wanted = Math.atan2(aimX - px, aimZ - pz);
 		else if (speed > 0.05)
@@ -475,14 +489,20 @@ class Main {
 		final ease = 1 - Math.exp(-BLEND_RATE * delta);
 		if (warp != null) {
 			// The run nearer the travel, its stride carried across a switch; the blend position the speed, eased.
-			if (warp.update(delta, facing, moveX * RUN_SPEED, moveZ * RUN_SPEED)) {
+			final switched = warp.update(delta, facing, moveX * RUN_SPEED, moveZ * RUN_SPEED);
+			final reverse = walking && warp.backward;
+			if (reverse != reversed)
+				runSpeed = speed; // Walk's side of the space from the backward run's, or back, not through the idle
+			if (switched || reverse != reversed) {
 				final time = body.getAnimationTime();
 				body.playBlendSpace(running, FADE);
 				body.setAnimationTime(time);
 			}
 			runSpeed += (speed - runSpeed) * ease;
-			body.setBlendPosition(0, warp.backward ? -runSpeed : runSpeed);
-			body.setAnimationSpeed(RUN_SPEED / (warp.backward ? BACKWARD_SPEED : FORWARD_SPEED));
+			reversed = reverse;
+			body.setBlendPosition(0, warp.backward && !reversed ? -runSpeed : runSpeed);
+			final rate = walking ? WALK_SPEED / WALK_CLIP_SPEED : RUN_SPEED / (warp.backward ? BACKWARD_SPEED : FORWARD_SPEED);
+			body.setAnimationSpeed(reversed ? -rate : rate);
 		} else {
 			// The blend position: the move in the hero's own directions, ahead along its facing and right of it, eased.
 			final aheadX = Math.sin(facing), aheadZ = Math.cos(facing);

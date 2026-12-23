@@ -1,0 +1,10 @@
+wgf-autopilot 1
+# The gait test (--script=2 --walk=1) walked: at Walk's speed, whole from the start, behind the facing and ahead of it.
+at 0 wait m1.ready == 1
+at 60 expect m1.backward == 1
+at 60 expect m1.speed > 1.3
+at 60 expect m1.speed < 1.4
+at 130 expect m1.backward == 0
+at 130 expect m1.speed > 1.3
+at 130 expect m1.speed < 1.4
+at 130 end
