@@ -10,7 +10,9 @@ import wgf.*;
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
 	of the file's (all); `feet=1` logs where the hero's
-	toes are each frame; `zoom` brings the camera closer; `shadows=blob` casts each monster's shadow as an ellipse.
+	toes are each frame; `zoom` brings the camera closer; `crowd=600` times a
+	growing crowd of zombies in place of the fight (Crowd.hx); `msaa=0` draws without smoothed edges;
+	`shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse.
 
 	Probes: m2.ready, m2.chasing, m2.attacking, m2.alive, m2.attacks, m2.landed, m2.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m2.slashes (the hero's strokes that reached their hit), m2.close (the pairs of monsters whose capsules overlap), m2.out (the monsters outside the
@@ -37,6 +39,9 @@ class Main {
 	static var frames = 0;
 	static var burst:Emitter3d;
 	static var measurement:Null<Measurement> = null;
+	// How many zombies the crowd's test goes up to, 0 for the fight.
+	static var most = 0;
+	static var crowd:Null<Crowd> = null;
 
 	static final mouse = new Vec2();
 	static final from = new Vec3();
@@ -47,7 +52,8 @@ class Main {
 	static function main() {
 		Window.setTitle("libwgf: ARPG M2");
 		Window.setResizable(true);
-		Window.setFlags(WindowFlag.MSAA);
+		if (App.getOptionInt("msaa", 4) > 0)
+			Window.setFlags(WindowFlag.MSAA);
 		Presentation.set(PresentationMode.EXPAND, 1280, 720);
 		Runtime.run(init, tick, frame, null);
 	}
@@ -59,7 +65,9 @@ class Main {
 		App.enableEmitters();
 		Asset.setHost("assets");
 		final measured = App.getOptionInt("measure", 0) == 1;
-		final count = Std.int(Math.min(App.getOptionInt("monsters", 50), data.monsters.length));
+		most = App.getOptionInt("crowd", 0);
+		final spots = Crowd.places(most);
+		final count = most > 0 ? spots.length : Std.int(Math.min(App.getOptionInt("monsters", 50), data.monsters.length));
 		scripted = measured || App.getOptionInt("script", 0) == 1;
 		if (measured)
 			measurement = new Measurement("M2", App.hasOption("machine") ? App.getOption("machine") : "desk", {monsters: count});
@@ -76,7 +84,7 @@ class Main {
 		sun.setColor(Color.make(255, 244, 228, 255));
 		sun.setIntensity(2.4);
 		sun.lookAt(0.6, -2, -1, 0, 1, 0);
-		sun.setShadowCasting(true);
+		sun.setShadowCasting(!(App.hasOption("shadows") && App.getOption("shadows") == "none"));
 		sun.setShadowDistance(30);
 		sun.setShadowMapSize(2048);
 		sun.setParent(layer);
@@ -84,14 +92,14 @@ class Main {
 
 		room = new Room(layer);
 		final clips = ["female" => file("female", "Animations"), "male" => file("male", "Animations")];
-		final start = data.hero.start, dressed = file(data.hero.outfit.body, data.hero.outfit.name);
+		final start = most > 0 ? Crowd.CENTER : data.hero.start, dressed = file(data.hero.outfit.body, data.hero.outfit.name);
 		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], start[0], start[1], start[2]);
 		hero.unhurt = scripted;
 		final meshes = [for (o in data.outfits) file(o.body, o.name)];
 		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
 		for (i in 0...count) {
-			final one = data.monsters[i], body = data.outfits[one.outfit].body;
-			final monster = new Monster(layer, meshes[one.outfit], clips[body], body, i, one.feet);
+			final one = data.monsters[i % data.monsters.length], body = data.outfits[one.outfit].body;
+			final monster = new Monster(layer, meshes[one.outfit], clips[body], body, i, most > 0 ? spots[i] : one.feet);
 			monster.body.setTint(Data.color(one.tint));
 			if (blob)
 				monster.body.setShadowShape(ShadowShape.BLOB);
@@ -136,6 +144,12 @@ class Main {
 		if (!ready)
 			return;
 		ticks++;
+		if (most > 0) {
+			for (monster in monsters)
+				if (monster.actor.isEnabled())
+					monster.march();
+			return;
+		}
 		final delta = Loop.getTickDeltaTime();
 		final swing = data.hero.swing;
 		control(delta);
@@ -155,6 +169,8 @@ class Main {
 			hero.start();
 			for (monster in monsters)
 				monster.start();
+			if (most > 0)
+				crowd = new Crowd(monsters, App.hasOption("machine") ? App.getOption("machine") : "desk");
 			Probe.setValue("m2.ready", 1);
 		}
 		if (ready) {
@@ -176,7 +192,7 @@ class Main {
 			Draw.rectangle(20, 680, 300 * hero.health / data.hero.health, 20, Color.make(200, 40, 40, 255));
 		}
 		// The timed frames are the fight's: the warm-up starts once everything is loaded.
-		if (ready && measurement != null && measurement.record(++frames))
+		if (ready && measurement != null && measurement.record(++frames) || crowd != null && crowd.record())
 			App.quit();
 	}
 

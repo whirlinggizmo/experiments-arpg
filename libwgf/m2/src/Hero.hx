@@ -104,7 +104,7 @@ class Hero extends Walker {
 			move(swing.moveX / delta, swing.moveZ / delta);
 		if (swing.whole)
 			wanted = swing.heading;
-		else if (moving || swing.swinging)
+		else
 			wanted = aim;
 		facing = turned(wanted, delta);
 	}

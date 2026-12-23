@@ -1,9 +1,9 @@
 // Runs milestones' pages in a browser on another machine, and completes their measurement lines (docs/MEASUREMENTS.md).
 //
-//   node tools/run_remote.cjs DIRECTORY... --machine laptop [--tunnel HOST] [--times 3] [--port 8771] [--query measure=1]
+//   node tools/run_remote.cjs DIRECTORY[?QUERY]... --machine laptop [--tunnel HOST] [--times 3] [--port 8771] [--query measure=1]
 //       [--gpu NAME] [--out results.jsonl] [--timeout 1800]
 //
-// A browser started over ssh has no GPU, so a person on that machine opens the page this prints and presses its button. The page goes full
+// A directory's own QUERY is added to --query's, and its lines are given it as `variant`. A browser started over ssh has no GPU, so a person on that machine opens the page this prints and presses its button. The page goes full
 // screen, runs each DIRECTORY's page --times times in turn, and sends each line back, to which this adds the sizes, as tools/run_web.cjs does.
 // --tunnel HOST opens an ssh tunnel so that the page is http://localhost:PORT/ there: a page is cross-origin isolated, and its timer precise,
 // only on localhost or https. --gpu NAME keeps the button off unless the browser's GPU has NAME in its name, as Windows picks the GPU for each
@@ -13,11 +13,14 @@ const path = require('path'), http = require('http'), fs = require('fs'), {spawn
 const {sizes, TYPES} = require('./run_web.cjs');
 
 const options = {machine: 'laptop', tunnel: null, times: '3', port: '8771', query: 'measure=1', gpu: '', out: null, timeout: '1800'};
-const directories = [];
+const directories = [], own = [];
 for (let i = 2; i < process.argv.length; i++) {
 	const arg = process.argv[i];
 	if (arg.startsWith('--') && arg.slice(2) in options && i + 1 < process.argv.length) options[arg.slice(2)] = process.argv[++i];
-	else if (!arg.startsWith('--') && fs.existsSync(path.join(arg, 'index.html'))) directories.push(path.resolve(arg));
+	else if (!arg.startsWith('--') && fs.existsSync(path.join(arg.split('?')[0], 'index.html'))) {
+		directories.push(path.resolve(arg.split('?')[0]));
+		own.push(arg.split('?')[1] || '');
+	}
 	else throw new Error(`unknown argument, or a directory without index.html: ${arg}`);
 }
 if (!directories.length) throw new Error('a page\'s directory is required: node tools/run_remote.cjs DIRECTORY... --machine laptop');
@@ -25,7 +28,7 @@ if (!directories.length) throw new Error('a page\'s directory is required: node 
 const runs = [];
 for (let time = 0; time < Number(options.times); time++) directories.forEach((_, index) => runs.push(index));
 const sent = new Set();
-let lines = 0, narrow = 0;
+let lines = 0, narrow = 0, now = 0;
 
 // Hands the page's line to the page around it.
 const HOOK = '<script>{const log=console.log;console.log=(...a)=>{log(...a);if(typeof a[0]==="string"&&a[0].startsWith(\'{"suite"\'))'
@@ -34,10 +37,10 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>ARPG suite: timed runs
 <style>body{margin:0;background:#0b0d12;color:#dfe4ee;font:18px system-ui;display:grid;place-items:center;height:100vh}
 main{max-width:640px;padding:24px}button{font:inherit;padding:12px 28px;border:0;border-radius:6px;background:#d8a03c;color:#111;cursor:pointer}
 iframe{position:fixed;inset:0;width:100vw;height:100vh;border:0}pre{font-size:15px;white-space:pre-wrap}</style>
-<main><h1>Timed runs</h1><p id="gpu"></p><p>${runs.length} runs, about 15 seconds each, in full screen. Plug the machine in, close what else
+<main><h1>Timed runs</h1><p id="gpu"></p><p>${runs.length} runs, in full screen, about 15 seconds each for a milestone. Plug the machine in, close what else
 is running, then press Start and leave the mouse and keyboard alone.</p><button id="go">Start</button><pre id="log"></pre></main>
 <script>
-const runs = ${JSON.stringify(runs)}, query = ${JSON.stringify(`${options.query}&machine=${encodeURIComponent(options.machine)}`)};
+const runs = ${JSON.stringify(runs)}, own = ${JSON.stringify(own)}, query = ${JSON.stringify(`${options.query}&machine=${encodeURIComponent(options.machine)}`)};
 const g = document.createElement('canvas').getContext('webgl2', {powerPreference: 'high-performance'}), e = g && g.getExtension('WEBGL_debug_renderer_info');
 const gpuName = g ? g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) : 'none', wanted = ${JSON.stringify(options.gpu)};
 gpu.textContent = 'GPU: ' + gpuName + (crossOriginIsolated ? '' : ' (the timer is coarse: not isolated)');
@@ -51,9 +54,9 @@ go.onclick = async () => {
 	try { await document.documentElement.requestFullscreen(); } catch (x) { log.textContent += 'not full screen: ' + x.message + '\\n'; }
 	await new Promise(r => setTimeout(r, 1500));
 	for (let i = 0; i < runs.length; i++) {
-		await fetch('/begin', {method: 'POST'});
+		await fetch('/begin', {method: 'POST', body: String(runs[i])});
 		const frame = document.createElement('iframe');
-		frame.src = '/' + runs[i] + '/index.html?' + query;
+		frame.src = '/' + runs[i] + '/index.html?' + query + (own[runs[i]] ? '&' + own[runs[i]] : '');
 		const line = new Promise((done, fail) => {
 			onmessage = m => done(m.data);
 			setTimeout(() => fail(new Error('no line in 120 seconds')), 120000);
@@ -84,7 +87,7 @@ const server = http.createServer((request, response) => {
 		request.on('data', part => body += part);
 		request.on('end', () => {
 			reply(204, 'text/plain');
-			if (name === '/begin') sent.clear();
+			if (name === '/begin') { sent.clear(); now = Number(body); }
 			else if (name === '/line') take(JSON.parse(body));
 			else if (name === '/end') finish();
 		});
@@ -102,6 +105,7 @@ const server = http.createServer((request, response) => {
 
 function take(line) {
 	Object.assign(line, sizes([...sent].sort()));
+	if (own[now]) line.variant = own[now];
 	const text = JSON.stringify(line);
 	console.log(text);
 	if (options.out) fs.appendFileSync(options.out, text + '\n');

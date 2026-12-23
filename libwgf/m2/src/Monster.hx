@@ -75,6 +75,12 @@ class Monster extends Walker {
 	public inline function isAlive():Bool
 		return doing != DEAD && doing != RISING;
 
+	/** Runs in place, once a tick, as one of a crowd that is only drawn. **/
+	public function march() {
+		move(0, 0);
+		become(CHASING);
+	}
+
 	/** Does a tick's worth: chases, attacks, or waits. **/
 	public function tick(nav:Navmesh, hero:Hero, ticks:Int, delta:Float) {
 		look();

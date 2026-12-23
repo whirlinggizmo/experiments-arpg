@@ -105,6 +105,12 @@ class Measurement {
 			Reflect.setField(line, "counts", counts);
 		if (alive.length > 0)
 			Reflect.setField(line, "alive", round(mean(alive.slice(-TIMED))));
+		print(line);
+		return true;
+	}
+
+	/** Prints a line, with the browser's name, the GPU's, and whether the page is isolated added on the web. **/
+	public static function print(line:Dynamic) {
 		var text = haxe.Json.stringify(line);
 		#if js
 		// The browser's name and whether the page is cross-origin isolated, from the page.
@@ -120,7 +126,6 @@ class Measurement {
 		#else
 		Sys.println(text);
 		#end
-		return true;
 	}
 
 	#if js
@@ -144,7 +149,8 @@ class Measurement {
 	}
 	#end
 
-	static function summary(values:Array<Float>):{mean:Float, p95:Float} {
+	/** Returns the values' mean and 95th percentile. **/
+	public static function summary(values:Array<Float>):{mean:Float, p95:Float} {
 		final sorted = values.copy();
 		sorted.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
 		return {mean: round(mean(values)), p95: round(sorted[Std.int(Math.ceil(sorted.length * 0.95)) - 1])};
@@ -165,6 +171,7 @@ class Measurement {
 		return top;
 	}
 
-	static function round(value:Float):Float
+	/** Returns a value to three places. **/
+	public static function round(value:Float):Float
 		return Math.round(value * 1000) / 1000;
 }
