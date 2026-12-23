@@ -74,24 +74,33 @@ the same way by both engines.
 
 The hero moves through a small room of walls, steps and ramps. The player moves it two ways:
 
-- **Click to move:** the hero walks to the place clicked, around the room's walls.
+- **Click to move:** the hero runs to the place clicked, around the room's walls.
 - **WASD with the cursor aimed:** the keys move the hero relative to the camera, and the hero faces the cursor's place on the ground. It
-  strafes and walks backwards when the cursor is to its side or behind it. Attacks are aimed at the cursor and play on the upper body
-  while the legs keep walking.
+  strafes and runs backwards when the cursor is to its side or behind it. Attacks are aimed at the cursor and play on the upper body
+  while the legs keep running.
 
 The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical so it looks from the +x, +z side along
-the room's diagonal. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, runs in eight directions, attack and hit clips.
+the room's diagonal. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, a run ahead and one behind, attack and hit clips.
 
-An engine needs: collision against a level's mesh with steps and slopes, the cursor's place on the ground, a 2D blend space (the walk
-clips blended by the angle between moving and facing, and by speed), bone masks for the upper body, and animation events (a named time
+An engine needs: collision against a level's mesh with steps and slopes, the cursor's place on the ground, a blend space (the
+clips blended by speed), joints turned over a clip's pose (the orientation warp), bone masks for the upper body, and animation events (a named time
 in a clip: a footstep, the moment an attack hits).
 
-The directional clips are runs, so strafing and walking backwards are at run speed. The blend space is in the hero's own
-directions (x to its right, y ahead). It blends the eight runs by the hero's movement in its own directions: Run_Forward (0, 1),
-Run_ForwardRight, Run_Right (1, 0), Run_BackwardRight, Run_Backward (0, -1), Run_BackwardLeft, Run_Left (-1, 0) and
-Run_ForwardLeft, each diagonal at sqrt(0.5) on each axis. Walk is at (0, 0.32), its own speed (1.36 m/s) against the run's, and Idle
-at (0, 0), so the hero walks as it slows and idles when it stops. Every run moves at 4.2 m/s, the hero's run speed, in a
-0.6 s cycle.
+Strafing and running backwards are at run speed, 4.2 m/s. Two runs play, Run_Forward and Run_Backward, with an orientation warp:
+
+- **The run** is the one nearer the movement's direction, measured from the hero's facing. It switches once the other is nearer by
+  12 degrees, crossfaded over 0.2 s with the stride's phase kept.
+- **The warp** is the angle left between that run's direction and the movement's, held within 105 degrees and eased at 18 per
+  second (1 - exp(-18 dt)) without wrapping. The lowest joint that carries both the legs and the spine (Body) turns by it,
+  about the vertical.
+- **The turn back:** the spine turns back by 0.85 of the warp (Abdomen 0.3 of that, Torso 0.35, Chest 0.35), and the head by the
+  rest (Neck 0.4, Head 0.6). The spine also takes the angle the facing hasn't reached, up to 70 degrees, and turns 90 at
+  most. So the head stays on the aim and the chest within 15 degrees of it, until the spine reaches its limit.
+- **The order:** the joints turn after every layer has posed them, the upper body's attack included.
+
+The hero runs until it is where it is going and stops there, without slowing first. Walking is a mode of its own, at Walk's speed
+(1.36 m/s, 0.32 of the run's), not a step between running and standing. The runs, Walk and Idle blend by speed, eased at 10 per
+second, and the warp is whole at any speed and none standing, eased at 14 per second.
 
 The hero's step height is 0.4, against the scaled stairs' 0.375: the room includes every stair type of the kit, the narrow one
 too, so the bar tests each.

@@ -8,4 +8,5 @@ at 480 expect m1.x > -2.2
 at 480 expect m1.x < -1.8
 at 480 expect m1.z > -7.7
 at 480 expect m1.z < -7.3
+at 480 expect m1.speed < 0.01
 at 481 end

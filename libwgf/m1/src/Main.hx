@@ -90,8 +90,8 @@ class Main {
 	static var facing = 0.0;
 	static var blendX = 0.0;
 	static var blendY = 0.0;
-	// The level's navmesh, and the path to the place clicked, while the hero walks it: its corners, three floats each, and the
-	// corner walked toward.
+	// The level's navmesh, and the path to the place clicked, while the hero runs it: its corners, three floats each, and the
+	// corner run toward.
 	static var nav:Navmesh;
 	static final path:Array<Float> = [for (_ in 0...3 * MOST_CORNERS) 0.0];
 	static var corners = 0;
@@ -342,7 +342,7 @@ class Main {
 		return true;
 	}
 
-	// The moves around the idle, a blend space in the hero's own directions (x to its right, y ahead): Idle, Walk toward a stop,
+	// The moves around the idle, a blend space in the hero's own directions (x to its right, y ahead): Idle, Walk at its own speed,
 	// and the runs eight ways (Run_Forward to Run_ForwardRight: the pack's Run and Run_Back turned toward each, the hips into the
 	// travel and against it on the backward diagonals, the chest half, retimed and leaned).
 	// Warped, the runs are the forward one at (0, 1) and the backward one at (0, -1), and the position is (0, the speed), negative
@@ -372,7 +372,10 @@ class Main {
 		// The warp's turns, on this frame's pose: the spine takes the aim the facing hasn't reached.
 		if (ready && warp != null) {
 			final h = hero.getPosition(at);
+			final started = haxe.Timer.stamp();
 			warp.apply(aimed ? Warp.wrap(Math.atan2(aimX - h.x, aimZ - h.z) - facing) : 0);
+			if (measurement != null)
+				measurement.posed(haxe.Timer.stamp() - started);
 		}
 		layer.draw();
 		frames++;
@@ -433,7 +436,7 @@ class Main {
 			moveZ /= length;
 			hasTarget = false;
 		} else if (hasTarget) {
-			// Toward the path's corner, on to the next once there; slowing over the last metre to the end, toward the walk.
+			// Toward the path's corner, on to the next once there, at run speed until the end.
 			var dx = 0.0, dz = 0.0, distance = 0.0;
 			while (hasTarget) {
 				dx = path[3 * corner] - px;
@@ -446,9 +449,8 @@ class Main {
 					hasTarget = false;
 			}
 			if (hasTarget) {
-				final scale = corner < corners - 1 || distance >= 1 ? 1 : distance;
-				moveX = dx / distance * scale;
-				moveZ = dz / distance * scale;
+				moveX = dx / distance;
+				moveZ = dz / distance;
 			}
 		}
 		final speed = Math.sqrt(moveX * moveX + moveZ * moveZ);
@@ -473,7 +475,7 @@ class Main {
 		final ease = 1 - Math.exp(-BLEND_RATE * delta);
 		if (warp != null) {
 			// The run nearer the travel, its stride carried across a switch; the blend position the speed, eased.
-			if (warp.update(delta, facing, moveX * RUN_SPEED, moveZ * RUN_SPEED, RUN_SPEED)) {
+			if (warp.update(delta, facing, moveX * RUN_SPEED, moveZ * RUN_SPEED)) {
 				final time = body.getAnimationTime();
 				body.playBlendSpace(running, FADE);
 				body.setAnimationTime(time);

@@ -5,6 +5,7 @@ import wgf.*;
 
 	- A frame's time is its cost (Loop.getFrameCost): from its start to its drawing's end.
 	- The parts are libwgf's frame parts (Debug.getFramePartTime): `game` is APP, the tick and frame callbacks.
+	- The warp's turns are made in the frame callback but pose the hero, so their time is moved from `game` to `animation`.
 	- The steps are the frame's ticks (Debug.getFrameTicks).
 
 	The sizes on the web (`code_gzip`, `assets_gzip`) are the runner's to add, as it serves the files. */
@@ -24,6 +25,9 @@ class Measurement {
 	var draws = 0.0;
 	var triangles = 0.0;
 	var last = 0.0;
+	// The seconds the warp's turns ran, this frame and the frame before.
+	var posing = 0.0;
+	var posedBefore = 0.0;
 
 	/** Creates a run.
 
@@ -33,6 +37,10 @@ class Measurement {
 		// The parts are timed from the frame after the first ask.
 		Debug.getFramePartTime(FramePart.APP);
 	}
+
+	/** Notes the seconds this frame's callback spent posing the hero's joints. */
+	public function posed(seconds:Float)
+		posing = seconds;
 
 	/** Records the frame before's figures, and prints the line after the last timed frame.
 
@@ -45,15 +53,16 @@ class Measurement {
 			frame.push(Loop.getFrameCost() * 1000);
 			interval.push((now - last) * 1000);
 			physics.push(Debug.getFramePartTime(FramePart.PHYSICS) * 1000);
-			animation.push(Debug.getFramePartTime(FramePart.ANIMATION) * 1000);
+			animation.push((Debug.getFramePartTime(FramePart.ANIMATION) + posedBefore) * 1000);
 			skinning.push(Debug.getFramePartTime(FramePart.SKINNING) * 1000);
 			draw.push(Debug.getFramePartTime(FramePart.DRAW) * 1000);
-			game.push(Debug.getFramePartTime(FramePart.APP) * 1000);
+			game.push((Debug.getFramePartTime(FramePart.APP) - posedBefore) * 1000);
 			steps.push(Debug.getFrameTicks());
 			draws += Render.getDrawCalls();
 			triangles += Render.getTriangleCount();
 		}
 		last = now;
+		posedBefore = posing;
 		if (frame.length < TIMED)
 			return false;
 		final line = {

@@ -31,7 +31,7 @@ class Warp {
 	final spine:Array<{joint:Actor, share:Float}>;
 	final head:Array<{joint:Actor, share:Float}>;
 
-	// Whether the backward run plays, the warp (radians, toward the hero's left), and how much the hero runs (0 standing, 1 running).
+	// Whether the backward run plays, the warp (radians, toward the hero's left), and how much the hero moves (0 standing, 1 moving, at any speed).
 	public var backward(default, null) = false;
 	public var warp(default, null) = 0.0;
 	var loco = 0.0;
@@ -59,15 +59,15 @@ class Warp {
 
 	/**
 		Chooses the run and eases the warp: `facing` is the hero's heading (radians about y, 0 along +z), `vx` and `vz` its velocity
-		across the floor, and `runSpeed` its full speed. Returns true when the run switches.
+		across the floor. Returns true when the run switches.
 	**/
-	public function update(delta:Float, facing:Float, vx:Float, vz:Float, runSpeed:Float):Bool {
-		final speed = Math.sqrt(vx * vx + vz * vz);
+	public function update(delta:Float, facing:Float, vx:Float, vz:Float):Bool {
+		final moving = vx * vx + vz * vz > 0.05 * 0.05;
 		final aheadX = Math.sin(facing), aheadZ = Math.cos(facing);
 		// The travel from the facing, toward the hero's left (its left is +x when it faces +z).
-		if (speed > 0.05)
+		if (moving)
 			theta = Math.atan2(vx * aheadZ - vz * aheadX, vx * aheadX + vz * aheadZ);
-		loco += (smoothstep(0.1, 0.45, speed / runSpeed) - loco) * (1 - Math.exp(-LOCO_RATE * delta));
+		loco += ((moving ? 1 : 0) - loco) * (1 - Math.exp(-LOCO_RATE * delta));
 		final fromForward = Math.abs(theta), fromBackward = Math.PI - fromForward;
 		final was = backward;
 		if (backward ? fromForward < fromBackward - HYSTERESIS : fromBackward < fromForward - HYSTERESIS)
@@ -115,10 +115,5 @@ class Warp {
 
 	static function clamp(value:Float, most:Float):Float {
 		return value > most ? most : value < -most ? -most : value;
-	}
-
-	static function smoothstep(a:Float, b:Float, x:Float):Float {
-		final t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-		return t * t * (3 - 2 * t);
 	}
 }

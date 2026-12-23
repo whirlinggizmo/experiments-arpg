@@ -71,7 +71,7 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `msaa` | The MSAA samples a pixel the screen was granted: 4 asked for (docs/SPEC.md), 1 without. |
 | `counts` | What the milestone's example contained: the counts its bar names (`monsters`, `lights`, `labels`, `players`). |
 | `frame_ms`, `interval_ms` | The frame's time and the time between frames: their means and 95th percentiles over the timed frames. |
-| `parts_ms` | Each part's mean and 95th percentile: `physics` (the fixed steps' collision and movement), `animation` (clips sampled and blended, bones placed), `skinning` (the skin matrices on the CPU), `draw` (culling, sorting and recording the draws on the CPU), `game` (the example's own code). |
+| `parts_ms` | Each part's mean and 95th percentile: `physics` (the fixed steps' collision and movement), `animation` (clips sampled and blended, bones placed, and the joints an example turns over the pose, as M1's warp, wherever they are turned), `skinning` (the skin matrices on the CPU), `draw` (culling, sorting and recording the draws on the CPU), `game` (the rest of the example's own code). |
 | `workers_ms` | The busiest other thread's time a frame, when `threads` is above 1. |
 | `gpu_ms` | The GPU's time a frame, where the target can measure it. |
 | `steps` | Fixed steps a frame: mean and most. |
