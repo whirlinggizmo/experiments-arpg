@@ -8,7 +8,12 @@ import wgf.*;
 	the hero's place is drawn: the clips, the warp, and a foot kept where it stands move the model, not the hero.
 **/
 class Hero extends Walker {
-	static final SPEED = Data.shared.hero.run_speed;
+	static final data = Data.shared.hero;
+	static final SPEED = data.run_speed;
+	static final TOES = ["ball_l", "ball_r"];
+	// The bones a swing plays from: the whole body's while standing, the upper body's while running or in place.
+	static inline final WHOLE = "pelvis";
+	static inline final UPPER = "spine_01";
 	static inline final BLEND_RATE = 10.0;
 	static inline final FADE = 0.2;
 	// How long the foot a stroke turns on is kept where it stands, and how fast the model is then eased back over the hero.
@@ -19,7 +24,7 @@ class Hero extends Walker {
 	static final toe = new Vec3();
 
 	/** The hero's health; without any left, the hero starts again. **/
-	public var health(default, null) = Data.shared.hero.health;
+	public var health(default, null) = data.health;
 
 	/** Whether hits don't count, as in the timed run. **/
 	public var unhurt = false;
@@ -27,7 +32,6 @@ class Hero extends Walker {
 	/** Whether a stroke hits in this tick. **/
 	public var striking(get, never):Bool;
 
-	final kit:Kit;
 	final swing:Swing;
 	// The tick's: where the hero was and faced at the tick before, the way it turns toward, and the direction it moves in.
 	var wasX = 0.0;
@@ -58,10 +62,9 @@ class Hero extends Walker {
 	var offZ = 0.0;
 	var lift = 0.0;
 
-	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, kit:Kit, x:Float, feet:Float, z:Float) {
+	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, x:Float, feet:Float, z:Float) {
 		super(layer, mesh, clips, x, feet, z);
-		this.kit = kit;
-		swing = new Swing(kit);
+		swing = new Swing(data.swing);
 	}
 
 	inline function get_striking():Bool
@@ -69,11 +72,15 @@ class Hero extends Walker {
 
 	override function start() {
 		super.start();
-		warp = new Warp(body, kit.thigh, kit.spine[0].name, kit.spine, kit.head);
+		warp = new Warp(body, "thigh_l", "spine_01", [
+			{name: "spine_01", share: 0.3},
+			{name: "spine_02", share: 0.35},
+			{name: "spine_03", share: 0.35}
+		], [{name: "neck_01", share: 0.4}, {name: "Head", share: 0.6}]);
 		space = BlendSpace.create();
-		space.add(kit.idle, 0, 0);
-		space.add(kit.forward, 0, 1);
-		space.add(kit.backward, 0, -1);
+		space.add(data.clips.idle, 0, 0);
+		space.add(data.clips.forward, 0, 1);
+		space.add(data.clips.backward, 0, -1);
 		body.setAnimationLoop(true);
 		body.playBlendSpace(space, 0);
 		wasX = x;
@@ -108,8 +115,8 @@ class Hero extends Walker {
 			return;
 		health -= damage;
 		if (health <= 0) {
-			final start = Data.shared.hero.start;
-			health = Data.shared.hero.health;
+			final start = data.start;
+			health = data.health;
 			stand(start[0], start[1], start[2]);
 			wasX = x;
 			wasZ = z;
@@ -128,11 +135,10 @@ class Hero extends Walker {
 		}
 		speed += ((moveX != 0 || moveZ != 0 ? 1 : 0) - speed) * (1 - Math.exp(-BLEND_RATE * delta));
 		body.setBlendPosition(0, warp.backward ? -speed : speed);
-		body.setAnimationTimeScale(SPEED / (warp.backward ? kit.backward_speed : kit.forward_speed));
+		body.setAnimationTimeScale(SPEED / (warp.backward ? data.clips.backward_speed : data.clips.forward_speed));
 		showSwing(part, delta);
 		warp.apply(Warp.wrap(wanted - drawnFacing));
-		if (kit.steps != null)
-			plant(part, delta);
+		plant(part, delta);
 	}
 
 	// Plays the swing's clip at its place in it: the layer's own time is held, so what is drawn is the tick's, between the last two as the
@@ -155,7 +161,7 @@ class Hero extends Walker {
 					pin(swing.foot, part);
 				final last = on, busy = body.getLayerAnimation(last) >= 0;
 				on = busy ? 1 - last : 0;
-				body.playLayerAnimation(on, body.findAnimation(swing.clip), swing.whole ? kit.whole : kit.upper, busy && on == 0 ? 0 : swing.blend,
+				body.playLayerAnimation(on, body.findAnimation(swing.clip), swing.whole ? WHOLE : UPPER, busy && on == 0 ? 0 : swing.blend,
 					false);
 				body.setLayerTimeScale(on, 0);
 				covered = 0;
@@ -181,7 +187,7 @@ class Hero extends Walker {
 
 	// Sets `toe` to where a toe is drawn: its place on the hero, from where the hero is drawn.
 	function find(i:Int, part:Float) {
-		body.findNode(kit.toes[i]).getWorldPosition(toe);
+		body.findNode(TOES[i]).getWorldPosition(toe);
 		look();
 		toe.x += (wasX - x) * (1 - part);
 		toe.z += (wasZ - z) * (1 - part);

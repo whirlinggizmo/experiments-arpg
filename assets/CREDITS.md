@@ -6,6 +6,7 @@ Every file in assets/, with its author, source and licence. A file is added here
 | --- | --- | --- | --- |
 | models/female/ (each outfit's pieces, the weapons, and the clips, as .blend and .glb) | Based on Quaternius's work | Ultimate Modular Women | CC0 1.0, its License.txt kept as models/female/License.txt |
 | models/male/ (each outfit's pieces, the weapons, and the clips, as .blend and .glb) | Based on Quaternius's work | Ultimate Modular Men (February 2022) | CC0 1.0, its License.txt kept as models/male/License.txt |
+| models/universal/ (the outfits with heads, and the clips fitted to each body, as .glb) | Based on Quaternius's work | Modular Character Outfits - Fantasy, Universal Base Characters, Universal Animation Library 1 and 2 (the Source versions); the Ranger's sword from Ultimate Modular Women | CC0 1.0, their licence files kept as models/universal/License_*.txt |
 | dungeon/ (203 pieces as .glb, each embedding dungeon_texture.png, also kept beside them) | Kay Lousberg (www.kaylousberg.com) | KayKit Dungeon Remastered 1.0, github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0, its Assets/gltf | CC0 1.0, its LICENSE.txt kept as dungeon/LICENSE.txt |
 | materials/PavingStones150/ | ambientCG (ambientcg.com) | PavingStones150, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
 | materials/Bricks113A/ | ambientCG (ambientcg.com) | Bricks113A, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |

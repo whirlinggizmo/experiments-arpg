@@ -9,19 +9,17 @@ import wgf.*;
 
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
-	of the file's (all); `hero=ranger` is a trial of a character on the Universal
-	skeleton, whose file is placed by hand in assets/trials/ranger/; `feet=1` logs where the hero's
+	of the file's (all); `feet=1` logs where the hero's
 	toes are each frame; `shadows=blob` casts each monster's shadow as an ellipse.
 
 	Probes: m2.ready, m2.chasing, m2.attacking, m2.alive, m2.attacks, m2.landed, m2.deaths (the attacks
-	begun, the punches that hit, and the deaths so far), m2.slashes (the hero's strokes that reached their hit), m2.close (the pairs of monsters whose capsules overlap), m2.out (the monsters outside the
+	begun, the blows that hit, and the deaths so far), m2.slashes (the hero's strokes that reached their hit), m2.close (the pairs of monsters whose capsules overlap), m2.out (the monsters outside the
 	room's walls or under its floor).
 **/
 class Main {
 	static final UP_X = -Math.sin(Math.PI / 4);
 	static final UP_Z = -Math.cos(Math.PI / 4);
 	static final data = Data.shared;
-	static var clips:Array<Mesh>;
 	// The burst goes every way.
 	static final SPREAD = Math.PI;
 
@@ -85,27 +83,21 @@ class Main {
 		layer.setAmbient(Color.make(128, 144, 176, 255), 0.5);
 
 		room = new Room(layer);
-		final female = Mesh.create("models/female/Animations.glb"), male = Mesh.create("models/male/Animations.glb");
-		final start = data.hero.start;
-if (App.hasOption("hero") && App.getOption("hero") == "ranger") {
-			final ranger = Mesh.create("trials/ranger/ranger.glb");
-			hero = new Hero(layer, ranger, ranger, Kits.ranger, start[0], start[1], start[2]);
-		} else
-			hero = new Hero(layer, outfit("female", "Adventurer", ["Backpack"], ["models/female/Sword.glb"]), female, Kits.adventurer, start[0],
-				start[1], start[2]);
+		final clips = ["female" => file("female", "Animations"), "male" => file("male", "Animations")];
+		final start = data.hero.start, dressed = file(data.hero.outfit.body, data.hero.outfit.name);
+		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], start[0], start[1], start[2]);
 		hero.unhurt = scripted;
-		clips = [female, male];
-		final meshes = [for (o in data.outfits) outfit(o.pack, o.name, [], [])];
+		final meshes = [for (o in data.outfits) file(o.body, o.name)];
 		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
 		for (i in 0...count) {
-			final one = data.monsters[i];
-			final monster = new Monster(layer, meshes[one.outfit], data.outfits[one.outfit].pack == "male" ? male : female, i, one.feet);
+			final one = data.monsters[i], body = data.outfits[one.outfit].body;
+			final monster = new Monster(layer, meshes[one.outfit], clips[body], body, i, one.feet);
 			monster.body.setTint(Data.color(one.tint));
 			if (blob)
 				monster.body.setShadowShape(ShadowShape.BLOB);
 			monsters.push(monster);
 		}
-		for (mesh in meshes)
+		for (mesh in meshes.concat([dressed]))
 			Resource.release(mesh);
 		final look = data.burst;
 		burst = Emitter3d.create();
@@ -127,13 +119,8 @@ if (App.hasOption("hero") && App.getOption("hero") == "ranger") {
 		Probe.setValue("m2.ready", 0);
 	}
 
-	// An outfit's pieces merged on its body's skeleton, one mesh every monster in it shares.
-	static function outfit(pack:String, name:String, more:Array<String>, files:Array<String>):Mesh {
-		final meshes = [for (part in ["Body", "Feet", "Head", "Legs"].concat(more)) Mesh.create('models/$pack/$name/${name}_$part.glb')];
-		for (file in files)
-			meshes.push(Mesh.create(file));
-		return Mesh.createMerged(meshes, meshes[0]);
-	}
+	static function file(body:String, name:String):Mesh
+		return Mesh.create('models/universal/$body/$name.glb');
 
 	static function isLoaded():Bool {
 		if (!room.isReady() || !hero.isLoaded())
@@ -142,17 +129,6 @@ if (App.hasOption("hero") && App.getOption("hero") == "ranger") {
 			if (!monster.isLoaded())
 				return false;
 		return true;
-	}
-
-	// The moments the punches hit, as events of the clips every monster plays.
-	static function setEvents() {
-		for (i in 0...clips.length)
-			for (monster in monsters)
-				if (monster.clips == clips[i]) {
-					for (name in data.monster.attack.clips)
-						clips[i].setAnimationEvent(monster.clip(name), data.monster.attack.hit_seconds, Monster.PUNCH);
-					break;
-				}
 	}
 
 	static function tick() {
@@ -178,7 +154,6 @@ if (App.hasOption("hero") && App.getOption("hero") == "ranger") {
 			hero.start();
 			for (monster in monsters)
 				monster.start();
-			setEvents();
 			Probe.setValue("m2.ready", 1);
 		}
 		if (ready) {

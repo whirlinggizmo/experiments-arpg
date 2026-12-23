@@ -8,29 +8,24 @@ enum abstract Doing(Int) {
 	var RESTING;
 	var HURT;
 	var DEAD;
+	var RISING;
 }
 
 /**
-	A monster: it runs to the hero along a path on the navmesh, attacks within reach with a lunge, and is hurt and dies, once a tick.
-	Its numbers are assets/m2.json's.
+	A monster: it runs to the hero along a path on the navmesh, attacks within reach with a lunge, is hurt and dies, and rises from the
+	ground at its place. Each tick decides all of it from the seconds it has been at it, not from the clip drawn. Its numbers are assets/m2.json's.
 
 	Monsters don't go around one another yet: that is the steering libwgf doesn't have.
 **/
 class Monster extends Walker {
-	/** The punch's event, at the moment it hits. **/
-	public static inline final PUNCH = 1;
-
 	static inline final FADE = 0.2;
-	// Run_Forward's own speed (docs/SPEC.md, M1).
-	static inline final RUN_CLIP_SPEED = 4.29;
 	static inline final MOST_CORNERS = 32;
 	static final data = Data.shared.monster;
 	static final found:Array<Float> = [for (_ in 0...3 * MOST_CORNERS) 0.0];
-	static final events = [0, 0, 0, 0];
 
 	public var doing(default, null) = IDLE;
 
-	/** The attacks begun, the punches that hit, and the deaths, so far. **/
+	/** The attacks begun, the blows that hit, and the deaths, so far. **/
 	public var attacks(default, null) = 0;
 
 	public var landed(default, null) = 0;
@@ -48,38 +43,43 @@ class Monster extends Walker {
 	var attack = -1;
 	var hurt = -1;
 	var death = -1;
+	var rise = -1;
+	final runs:Float;
 	var health = data.health;
 	// The seconds in what it is doing, and the attack's heading.
 	var clock = 0.0;
 	var heading = 0.0;
 
-	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, index:Int, home:Array<Float>) {
+	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, body:String, index:Int, home:Array<Float>) {
 		super(layer, mesh, clips, home[0], home[1], home[2]);
+		runs = data.run_speed / (body == "male" ? data.clips.run_speed.male : data.clips.run_speed.female);
 		this.index = index;
 		this.home = home;
 	}
 
 	override function start() {
 		super.start();
-		idle = clip("Idle");
-		run = clip("Run_Forward");
-		attack = clip(data.attack.clips[index % data.attack.clips.length]);
+		idle = clip(data.clips.idle);
+		run = clip(data.clips.run);
+		attack = clip(data.attack.clip);
 		hurt = clip(data.hit.clip);
-		death = clip(data.death.clip);
+		death = clip(data.death.clips[index % data.death.clips.length]);
+		rise = clip(data.rise.clip);
 		body.setAnimationLoop(true);
 		body.playAnimation(idle, 0);
 		// The pack doesn't breathe in time.
 		body.setAnimationTime(index * 0.37 % body.getAnimationDuration(idle));
 	}
 
+	/** Returns whether it can be hurt: neither dead nor still rising. **/
 	public inline function isAlive():Bool
-		return doing != DEAD;
+		return doing != DEAD && doing != RISING;
 
 	/** Does a tick's worth: chases, attacks, or waits. **/
 	public function tick(nav:Navmesh, hero:Hero, ticks:Int, delta:Float) {
 		look();
+		final before = clock;
 		clock += delta;
-		final hits = popHits();
 		switch doing {
 			case DEAD:
 				move(0, 0);
@@ -88,19 +88,24 @@ class Monster extends Walker {
 					stand(home[0], home[1], home[2]);
 					corners = 0;
 					fresh = true;
-					become(IDLE);
+					become(RISING);
 				}
+			case RISING:
+				move(0, 0);
+				if (clock >= data.rise.seconds)
+					become(CHASING);
 			case HURT:
 				move(0, 0);
-				if (body.getAnimationState() == PlayState.COMPLETE)
+				if (clock >= data.hit.seconds)
 					become(CHASING);
 			case ATTACKING:
 				lunge(hero, delta);
-				if (hits && reaches(hero, heading, data.attack.reach, data.attack.arc_degrees)) {
+				if (before < data.attack.hit_seconds && clock >= data.attack.hit_seconds
+					&& reaches(hero, heading, data.attack.reach, data.attack.arc_degrees)) {
 					landed++;
 					hero.harm(data.attack.damage);
 				}
-				if (body.getAnimationState() == PlayState.COMPLETE)
+				if (clock >= data.attack.end_seconds)
 					become(RESTING);
 			case RESTING:
 				move(0, 0);
@@ -180,14 +185,6 @@ class Monster extends Walker {
 		return pairs[pairs.length - 1][1];
 	}
 
-	// Takes the clips' events, and returns whether the punch hits now.
-	function popHits():Bool {
-		var hits = false;
-		for (i in 0...body.popAnimationEvents(events))
-			hits = hits || events[i] == PUNCH;
-		return hits;
-	}
-
 	// The states' table: each one's clip, its speed, and whether it loops.
 	function become(next:Doing) {
 		if (next == doing && next != HURT)
@@ -204,9 +201,10 @@ class Monster extends Walker {
 			case ATTACKING: attack;
 			case HURT: hurt;
 			case DEAD: death;
+			case RISING: rise;
 		}, fade);
 		body.setAnimationLoop(loops);
-		body.setAnimationTimeScale(next == CHASING ? data.run_speed / RUN_CLIP_SPEED : 1);
+		body.setAnimationTimeScale(next == CHASING ? runs : next == RISING ? data.rise.time_scale : 1);
 		if (!loops)
 			body.setAnimationTime(0);
 	}

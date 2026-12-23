@@ -1,5 +1,5 @@
 {
-	"note": "M2's shared data (docs/SPEC.md). Meters, seconds and radians unless a name says otherwise. room.pieces are in the kit's units, under room.scale.",
+	"note": "M2's shared data; docs/SPEC.md says how it is read. Meters, seconds and radians unless a name says otherwise. room.pieces are in the kit's units, under room.scale. A place (ahead, left) is from the hero's center, along its heading.",
 	"room": {
 		"scale": 0.75,
 		"base": "M1's floors, outer walls, raised floor's block and near wall",
@@ -20,7 +20,67 @@
 		"start": [0, 0, -0.3],
 		"run_speed": 4.2,
 		"health": 100,
-		"swing": {"clip": "Sword_Slash", "time_scale": 1.0, "strokes": [{"hit_seconds": 0.133, "end_seconds": 0.233}, {"hit_seconds": 0.367, "end_seconds": 0.5}], "reach": 2.0, "arc_degrees": 120, "damage": 15}
+		"outfit": {"body": "female", "name": "Ranger"},
+		"clips": {"idle": "Sword_Idle", "forward": "Jog_F", "forward_speed": 5.07, "backward": "Jog_B", "backward_speed": 4.1},
+		"swing": {
+			"time_scale": 1.2,
+			"reach": 2.0,
+			"arc_degrees": 120,
+			"damage": 15,
+			"stance": [[0.18, 0.22], [-0.28, -0.19]],
+			"strokes": [
+				{
+					"clip": "Sword_A",
+					"hit_seconds": 0.24,
+					"end_seconds": 0.4,
+					"back": "Sword_A_Rec",
+					"turns_on": "left",
+					"at": [0.27, 0.24],
+					"ends": [[-0.63, 0.26], [0.23, -0.28]]
+				},
+				{
+					"clip": "Sword_B",
+					"hit_seconds": 0.25,
+					"end_seconds": 0.5,
+					"back": "Sword_B_Rec",
+					"turns_on": "left",
+					"at": [-0.63, 0.26],
+					"ends": [[-0.75, 0.22], [0.27, -0.2]]
+				},
+				{
+					"clip": "Sword_C",
+					"hit_seconds": 0.66,
+					"end_seconds": 1.0,
+					"back": "Sword_C",
+					"turns_on": "right",
+					"at": [0.27, -0.2],
+					"ends": [[0.45, -0.14], [-0.89, -0.33]]
+				}
+			],
+			"step_rate": 30,
+			"steps": {
+				"Sword_A": [0.0, 0.0, 0.128, 0.268, 0.412, 0.553, 0.681, 0.77, 0.844, 0.902, 0.942, 0.961, 0.953, 0.946],
+				"Sword_A_Rec": [
+					0.0, 0.008, 0.016, 0.024, 0.033, 0.037, 0.045, 0.057, 0.072, 0.09, 0.11, 0.131, 0.154, 0.178, 0.201, 0.224, 0.247,
+					0.268, 0.288, 0.305, 0.32, 0.331, 0.339, 0.344, 0.348, 0.351, 0.353, 0.354, 0.354, 0.354
+				],
+				"Sword_B": [
+					0.0, -0.017, -0.04, -0.064, -0.082, -0.088, -0.082, -0.066, -0.045, -0.031, -0.025, -0.026, -0.031, -0.037,
+					-0.044, -0.052, -0.06
+				],
+				"Sword_B_Rec": [
+					0.0, 0.003, 0.006, 0.009, -0.0, -0.009, -0.017, -0.025, -0.03, -0.034, -0.036, -0.032, -0.021, -0.004, 0.018,
+					0.044, 0.074, 0.107, 0.141, 0.176, 0.211, 0.246, 0.279, 0.309, 0.337, 0.362, 0.383, 0.401, 0.414, 0.422, 0.424,
+					0.424
+				],
+				"Sword_C": [
+					0.0, 0.0, 0.015, 0.059, 0.132, 0.233, 0.363, 0.517, 0.675, 0.811, 0.907, 0.967, 1.004, 1.028, 1.049, 1.079, 1.129,
+					1.206, 1.301, 1.402, 1.496, 1.57, 1.62, 1.65, 1.665, 1.671, 1.672, 1.67, 1.665, 1.659, 1.651, 1.645, 1.64, 1.638,
+					1.64, 1.643, 1.649, 1.656, 1.664, 1.672, 1.681, 1.688, 1.695, 1.701, 1.704, 1.706, 1.708, 1.708, 1.709, 1.711,
+					1.713, 1.718, 1.724, 1.732, 1.74, 1.75, 1.759, 1.768, 1.776, 1.782, 1.786
+				]
+			}
+		}
 	},
 	"monster": {
 		"run_speed": 3.0,
@@ -28,17 +88,20 @@
 		"health": 30,
 		"path_ticks": 30,
 		"attack": {
-			"clips": ["Punch_Right", "Punch_Left"],
+			"clip": "Zombie_Scratch",
 			"start_distance": 1.8,
-			"hit_seconds": 0.57,
+			"hit_seconds": 0.6,
+			"end_seconds": 1.1,
 			"reach": 1.5,
 			"arc_degrees": 90,
 			"damage": 5,
 			"rest_seconds": 0.4,
-			"lunge": [[0, 0], [0.3, 0], [0.57, 0.6], [0.87, 0.6]]
+			"lunge": [[0, 0], [0.3, 0], [0.6, 0.6]]
 		},
-		"hit": {"clip": "HitRecieve"},
-		"death": {"clip": "Death", "respawn_seconds": 4}
+		"hit": {"clip": "Hit_Chest", "seconds": 0.4},
+		"death": {"clips": ["Death01", "Death02"], "respawn_seconds": 4},
+		"clips": {"idle": "Zombie_Idle", "run": "Zombie_Run", "run_speed": {"female": 4.69, "male": 4.48}},
+		"rise": {"clip": "Zombie_Spawn", "time_scale": 1.5, "seconds": 1.8}
 	},
 	"burst": {
 		"seed": 1,
@@ -54,63 +117,61 @@
 	},
 	"script": {"run_seconds": 2, "stand_seconds": 2, "turn_rate": 0.9, "slash_every_seconds": 1.2},
 	"outfits": [
-		{"pack": "female", "name": "Medieval"},
-		{"pack": "male", "name": "Farmer"},
-		{"pack": "female", "name": "Punk"},
-		{"pack": "male", "name": "King"},
-		{"pack": "female", "name": "Witch"},
-		{"pack": "male", "name": "Swat"}
+		{"body": "female", "name": "Peasant"},
+		{"body": "male", "name": "Peasant"},
+		{"body": "female", "name": "Wizard"},
+		{"body": "male", "name": "Wizard"}
 	],
 	"monsters": [
 		{"feet": [-12.1, 3, -9.3], "outfit": 0, "tint": "#ffffff"},
 		{"feet": [-9.9, 3, -9.3], "outfit": 1, "tint": "#ffffff"},
 		{"feet": [-7.7, 3, -9.3], "outfit": 2, "tint": "#ffffff"},
 		{"feet": [-5.5, 3, -9.3], "outfit": 3, "tint": "#ffffff"},
-		{"feet": [-3.3, 3, -9.3], "outfit": 4, "tint": "#ffffff"},
-		{"feet": [-1.1, 3, -9.3], "outfit": 5, "tint": "#ffffff"},
-		{"feet": [1.1, 3, -9.3], "outfit": 0, "tint": "#c8d8ff"},
-		{"feet": [3.3, 3, -9.3], "outfit": 1, "tint": "#c8d8ff"},
-		{"feet": [5.5, 3, -9.3], "outfit": 2, "tint": "#c8d8ff"},
-		{"feet": [7.7, 3, -9.3], "outfit": 3, "tint": "#c8d8ff"},
-		{"feet": [9.9, 3, -9.3], "outfit": 4, "tint": "#c8d8ff"},
-		{"feet": [12.1, 3, -9.3], "outfit": 5, "tint": "#c8d8ff"},
-		{"feet": [-11.0, 3, -7.9], "outfit": 0, "tint": "#ffd0c0"},
-		{"feet": [-8.8, 3, -7.9], "outfit": 1, "tint": "#ffd0c0"},
-		{"feet": [-6.6, 3, -7.9], "outfit": 2, "tint": "#ffd0c0"},
-		{"feet": [-4.4, 3, -7.9], "outfit": 3, "tint": "#ffd0c0"},
-		{"feet": [-2.2, 3, -7.9], "outfit": 4, "tint": "#ffd0c0"},
-		{"feet": [0.0, 3, -7.9], "outfit": 5, "tint": "#ffd0c0"},
-		{"feet": [2.2, 3, -7.9], "outfit": 0, "tint": "#ffffff"},
-		{"feet": [4.4, 3, -7.9], "outfit": 1, "tint": "#ffffff"},
-		{"feet": [6.6, 3, -7.9], "outfit": 2, "tint": "#ffffff"},
-		{"feet": [8.8, 3, -7.9], "outfit": 3, "tint": "#ffffff"},
-		{"feet": [11.0, 3, -7.9], "outfit": 4, "tint": "#ffffff"},
-		{"feet": [-11.0, 3, -6.5], "outfit": 5, "tint": "#ffffff"},
-		{"feet": [-8.8, 3, -6.5], "outfit": 0, "tint": "#c8d8ff"},
-		{"feet": [-6.6, 3, -6.5], "outfit": 1, "tint": "#c8d8ff"},
-		{"feet": [-4.4, 3, -6.5], "outfit": 2, "tint": "#c8d8ff"},
-		{"feet": [-2.2, 3, -6.5], "outfit": 3, "tint": "#c8d8ff"},
-		{"feet": [0.0, 3, -6.5], "outfit": 4, "tint": "#c8d8ff"},
-		{"feet": [2.2, 3, -6.5], "outfit": 5, "tint": "#c8d8ff"},
-		{"feet": [4.4, 3, -6.5], "outfit": 0, "tint": "#ffd0c0"},
-		{"feet": [6.6, 3, -6.5], "outfit": 1, "tint": "#ffd0c0"},
-		{"feet": [8.8, 3, -6.5], "outfit": 2, "tint": "#ffd0c0"},
-		{"feet": [11.0, 3, -6.5], "outfit": 3, "tint": "#ffd0c0"},
-		{"feet": [-9.5, 0, 3.5], "outfit": 4, "tint": "#ffd0c0"},
-		{"feet": [-11.5, 0, 3.5], "outfit": 5, "tint": "#ffd0c0"},
+		{"feet": [-3.3, 3, -9.3], "outfit": 0, "tint": "#d8dccc"},
+		{"feet": [-1.1, 3, -9.3], "outfit": 1, "tint": "#d8dccc"},
+		{"feet": [1.1, 3, -9.3], "outfit": 2, "tint": "#d8dccc"},
+		{"feet": [3.3, 3, -9.3], "outfit": 3, "tint": "#d8dccc"},
+		{"feet": [5.5, 3, -9.3], "outfit": 0, "tint": "#c4ccd8"},
+		{"feet": [7.7, 3, -9.3], "outfit": 1, "tint": "#c4ccd8"},
+		{"feet": [9.9, 3, -9.3], "outfit": 2, "tint": "#c4ccd8"},
+		{"feet": [12.1, 3, -9.3], "outfit": 3, "tint": "#c4ccd8"},
+		{"feet": [-11.0, 3, -7.9], "outfit": 0, "tint": "#ffffff"},
+		{"feet": [-8.8, 3, -7.9], "outfit": 1, "tint": "#ffffff"},
+		{"feet": [-6.6, 3, -7.9], "outfit": 2, "tint": "#ffffff"},
+		{"feet": [-4.4, 3, -7.9], "outfit": 3, "tint": "#ffffff"},
+		{"feet": [-2.2, 3, -7.9], "outfit": 0, "tint": "#d8dccc"},
+		{"feet": [0.0, 3, -7.9], "outfit": 1, "tint": "#d8dccc"},
+		{"feet": [2.2, 3, -7.9], "outfit": 2, "tint": "#d8dccc"},
+		{"feet": [4.4, 3, -7.9], "outfit": 3, "tint": "#d8dccc"},
+		{"feet": [6.6, 3, -7.9], "outfit": 0, "tint": "#c4ccd8"},
+		{"feet": [8.8, 3, -7.9], "outfit": 1, "tint": "#c4ccd8"},
+		{"feet": [11.0, 3, -7.9], "outfit": 2, "tint": "#c4ccd8"},
+		{"feet": [-11.0, 3, -6.5], "outfit": 3, "tint": "#c4ccd8"},
+		{"feet": [-8.8, 3, -6.5], "outfit": 0, "tint": "#ffffff"},
+		{"feet": [-6.6, 3, -6.5], "outfit": 1, "tint": "#ffffff"},
+		{"feet": [-4.4, 3, -6.5], "outfit": 2, "tint": "#ffffff"},
+		{"feet": [-2.2, 3, -6.5], "outfit": 3, "tint": "#ffffff"},
+		{"feet": [0.0, 3, -6.5], "outfit": 0, "tint": "#d8dccc"},
+		{"feet": [2.2, 3, -6.5], "outfit": 1, "tint": "#d8dccc"},
+		{"feet": [4.4, 3, -6.5], "outfit": 2, "tint": "#d8dccc"},
+		{"feet": [6.6, 3, -6.5], "outfit": 3, "tint": "#d8dccc"},
+		{"feet": [8.8, 3, -6.5], "outfit": 0, "tint": "#c4ccd8"},
+		{"feet": [11.0, 3, -6.5], "outfit": 1, "tint": "#c4ccd8"},
+		{"feet": [-9.5, 0, 3.5], "outfit": 2, "tint": "#c4ccd8"},
+		{"feet": [-11.5, 0, 3.5], "outfit": 3, "tint": "#c4ccd8"},
 		{"feet": [-13.5, 0, 3.5], "outfit": 0, "tint": "#ffffff"},
 		{"feet": [-9.5, 0, 5.5], "outfit": 1, "tint": "#ffffff"},
 		{"feet": [-11.5, 0, 5.5], "outfit": 2, "tint": "#ffffff"},
 		{"feet": [-13.5, 0, 5.5], "outfit": 3, "tint": "#ffffff"},
-		{"feet": [-9.5, 0, 7.5], "outfit": 4, "tint": "#ffffff"},
-		{"feet": [-11.5, 0, 7.5], "outfit": 5, "tint": "#ffffff"},
-		{"feet": [9.5, 0, 3.5], "outfit": 0, "tint": "#c8d8ff"},
-		{"feet": [11.5, 0, 3.5], "outfit": 1, "tint": "#c8d8ff"},
-		{"feet": [13.5, 0, 3.5], "outfit": 2, "tint": "#c8d8ff"},
-		{"feet": [9.5, 0, 5.5], "outfit": 3, "tint": "#c8d8ff"},
-		{"feet": [11.5, 0, 5.5], "outfit": 4, "tint": "#c8d8ff"},
-		{"feet": [13.5, 0, 5.5], "outfit": 5, "tint": "#c8d8ff"},
-		{"feet": [9.5, 0, 7.5], "outfit": 0, "tint": "#ffd0c0"},
-		{"feet": [11.5, 0, 7.5], "outfit": 1, "tint": "#ffd0c0"}
+		{"feet": [-9.5, 0, 7.5], "outfit": 0, "tint": "#d8dccc"},
+		{"feet": [-11.5, 0, 7.5], "outfit": 1, "tint": "#d8dccc"},
+		{"feet": [9.5, 0, 3.5], "outfit": 2, "tint": "#d8dccc"},
+		{"feet": [11.5, 0, 3.5], "outfit": 3, "tint": "#d8dccc"},
+		{"feet": [13.5, 0, 3.5], "outfit": 0, "tint": "#c4ccd8"},
+		{"feet": [9.5, 0, 5.5], "outfit": 1, "tint": "#c4ccd8"},
+		{"feet": [11.5, 0, 5.5], "outfit": 2, "tint": "#c4ccd8"},
+		{"feet": [13.5, 0, 5.5], "outfit": 3, "tint": "#c4ccd8"},
+		{"feet": [9.5, 0, 7.5], "outfit": 0, "tint": "#ffffff"},
+		{"feet": [11.5, 0, 7.5], "outfit": 1, "tint": "#ffffff"}
 	]
 }

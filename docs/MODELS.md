@@ -93,3 +93,15 @@ as it comes (or as converted, for the men) and `<folder>` its folder in assets/m
 - tools/loop_clips.py, tools/reparent_feet.py and tools/align_clips.py, each with `--check`, pass on the new Animations.glb (the
   runs' names in place of the pack's).
 - M1 runs with each pack (`pack=male` for the men), and its autopilots pass.
+
+## The Universal characters
+
+assets/models/universal/ holds the characters on Quaternius's Universal skeleton, a folder for each body (female, male): each outfit's
+.glb, one mesh with a base character's head, and `Animations.glb`, the clips fitted to that body, without a mesh. One tool builds all of it
+from his source packs and 360run's reworked runs, and its header says how:
+
+    blender -b --factory-startup --python tools/build_universal.py -- <packs folder> <360run's hero.glb> assets/models/universal
+
+The two bodies have the same 65 bones by name in different proportions, so a body's clips are for its own outfits. The monsters' outfits are
+reduced to about 6,000 triangles, their textures to 512 pixels, and their skin is made gray and green. The hero's keeps its own triangles, its
+textures at 1024. The tool also writes `steps.json`, how far each swing steps, whose figures are in assets/m2.json.

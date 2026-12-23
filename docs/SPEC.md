@@ -143,27 +143,44 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
   pieces is at least 1.5 m or too narrow for the agent, so a path is open in both engines or in neither.
 - **The lighting, the shadows and the camera** are M1's, and every monster casts a shadow of its own shape. Colors in the file are
   sRGB: a tint is decoded and multiplied with the outfit's color in linear light.
-- **The pack** is 50 monsters, each with its place, outfit and tint. A monster runs to the hero along a path it finds again every 30
-  ticks, on the ticks where the tick's number plus its own (its place in the file, from 0) is a multiple of 30, so the searches are
-  spread. It also finds one on the tick it first runs, or runs again after it comes back. How it goes around the
-  others is each engine's own.
-- **Distances** (`start_distance`, `reach`) are between centers, across the ground, and count only while the two stand within 0.9 m
-  of each other in height, half the agent's, so nothing hits up through the raised floor's edge.
-- **Its attack** starts within `start_distance` of the hero, and hits at `hit_seconds` if the hero is within `reach` and the arc
-  ahead. A rest follows. The hero isn't slowed or thrown by a hit.
-- **The lunge** is (time, distance) pairs over the attack's clip. The distance is the total so far, linear between the pairs, along
-  the monster's facing as the attack began. A wall stops it, and so does the hero, two radii away.
-- **The hero's swing** plays `time_scale` times faster than its clip, and `hit_seconds` is the clip's own time (0.427 s at 1.5 is
-  0.285 s after it starts). It hits every living monster within its reach and arc then, and swings again while its button is held.
-  One hit plays the hit clip, which stops what the monster was doing; a monster without health plays the death clip once, bursts,
-  and doesn't hit or stand in the way. It is back at its place `respawn_seconds` after its death, with its health whole, even
-  where another stands, and the two move apart as steering has them.
-- **The burst** is from `height` above the feet, its particles thrown every way, opaque squares that face the camera, unlit. The seed is
-  for one engine's runs to repeat: the engines' generators differ.
+- **The characters** are on Quaternius's Universal skeleton (docs/MODELS.md): the hero the fantasy Ranger, 28,110 triangles, and
+  the pack zombies in four outfits, each just under 6,000. Each outfit is one file on its body's skeleton, and each body has its
+  own clips. The clips are in place: none moves its root.
+- **The tick** is 60 a second, and it decides everything: where each body is, what it is doing, and what hits. A time in the file
+  has come on the first tick at or after it. What is drawn follows, so a machine that doesn't draw works out the same.
+- **The pack** is 50 monsters, each with its place, outfit and tint. A monster runs to the hero along a path it finds again every
+  30 ticks, on the ticks where the tick's number plus its own (its place in the file, from 0) is a multiple of 30, so the searches
+  are spread. It also finds one on the tick it first runs, or runs again after it comes back. How it goes around the others is
+  each engine's own.
+- **Distances** (`start_distance`, `reach`) are between centers, across the ground, and count only while the two stand within 0.9
+  m of each other in height, half the agent's, so nothing hits up through the raised floor's edge.
+- **A monster's attack** starts within `start_distance` of the hero, hits at `hit_seconds` if the hero is within `reach` and the
+  arc ahead, and ends at `end_seconds`. A rest follows. The hero isn't slowed or thrown by a hit.
+- **The lunge** is (time, distance) pairs over the attack's clip. The distance is the total so far, linear between the pairs,
+  along the monster's facing as the attack began. A wall stops it, and so does the hero, two radii away.
+- **The hero's swing** is three strokes. Its times are its clips' own, and the clips play `time_scale` times faster: a hit at 0.24
+  s, at 1.2, comes 0.2 s after the stroke starts. A press plays the first stroke. At a stroke's `end_seconds` the next one starts,
+  the first again after the last, if the button is held or was pressed since the stroke started. If not, the stroke's `back` plays
+  until the hero moves or swings, and a press then starts the first stroke: the chain isn't kept. A stroke hits every living
+  monster within `reach` and the arc ahead.
+- **A stroke steps ahead** while the hero stands: `steps` is how far its clip has gone by then, in meters, `step_rate` times a
+  second of the clip, linear between, along the heading toward the cursor as the stroke began, which the hero keeps until the next
+  stroke. It is a move as any other: a wall stops it.
+- **A stroke turns on a foot.** `turns_on` stays where the stroke before left it (`ends`, left then right; `stance` before the
+  first). So over the stroke's first 0.15 s the hero also moves by the difference between that foot's place at the end of the last
+  heading and its place `at` the start of the new one.
+- **Moving, or Shift held,** a stroke plays on the upper body, from spine_01, and doesn't step. A movement key pressed during a
+  stroke that steps ends the step, and the stroke goes on over the run. Shift counts as a stroke starts. With Shift held a click
+  attacks too.
+- **A hit** plays the hit clip and stops what the monster was doing for its `seconds`. A monster without health plays a death clip
+  once, bursts, and doesn't hit or stand in the way. `respawn_seconds` after its death it rises from the ground at its place, with
+  its health whole, even where another stands. It can't be hurt until it is up, and the two move apart as steering has them.
+- **The burst** is from `height` above the feet, its particles thrown every way, opaque squares that face the camera, unlit. The
+  seed is for one engine's runs to repeat: the engines' generators differ.
 - **The hero** without health is back at its start with its health whole.
-- **The timed run's hero** runs M1's circle for 2 s, stands for 2 s, and so on, the circle's turn waiting while it stands. It faces the
-  nearest living monster, slashes every 1.2 s, and doesn't lose health. Which monster is nearest differs between the engines, as
-  their steering does, so their frames aren't the same.
+- **The timed run's hero** runs M1's circle for 2 s, stands for 2 s, and so on, the circle's turn waiting while it stands. It
+  faces the nearest living monster, presses its attack every 1.2 s, and doesn't lose health. Which monster is nearest differs
+  between the engines, as their steering does, so their frames aren't the same.
 
 Passes when: 50 monsters hold the budget on the desk machine's page and the laptop's, none walks through a wall, and paths go around other
 monsters rather than into them.

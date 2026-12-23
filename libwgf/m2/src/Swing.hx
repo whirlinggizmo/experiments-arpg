@@ -1,11 +1,11 @@
-import Kit.Stroke;
+import Data.SwingData;
 
 /**
 	The hero's swings, worked out from ticks alone: which clip plays and how far into it, when a stroke hits, and how far it steps ahead.
 	It doesn't call the engine, so a server without any graphics works out the same from the same input. What is drawn follows it (Hero.show).
 
 	A press plays a stroke. The next follows for a press during it, or while the button is held, the first again after the last. When none
-	follows, the stroke's return to rest plays, if it has one, until the hero moves or swings.
+	follows, the stroke's return to rest plays until the hero moves or swings.
 **/
 class Swing {
 	/** The clip that plays, "" for none, the seconds into it at the tick before and now, and whether it is on the whole body. **/
@@ -40,7 +40,7 @@ class Swing {
 	// How long the hero is moved about the foot it turns on.
 	static inline final TURN = 0.15;
 
-	final kit:Kit;
+	final data:SwingData;
 	var stroke = -1;
 	var asked = false;
 	// The move left that brings the hero to where the foot it turns on asks, and its seconds.
@@ -50,8 +50,8 @@ class Swing {
 	// The heading of the clip that stepped in this tick.
 	var stepping = 0.0;
 
-	public function new(kit:Kit) {
-		this.kit = kit;
+	public function new(data:SwingData) {
+		this.data = data;
 	}
 
 	inline function get_swinging():Bool
@@ -86,7 +86,7 @@ class Swing {
 			return 0;
 		}
 		before = clock;
-		clock += delta * kit.time_scale;
+		clock += delta * data.time_scale;
 		final step = whole && !moving ? travelled(clock) - travelled(before) : 0.0;
 		if (stroke < 0) {
 			if (pressed || held)
@@ -96,24 +96,19 @@ class Swing {
 			return step;
 		}
 		asked = asked || pressed;
-		final now = kit.strokes[stroke];
-		striking = before < now.hit && clock >= now.hit;
-		if (clock < now.end) {
+		final now = data.strokes[stroke];
+		striking = before < now.hit_seconds && clock >= now.hit_seconds;
+		if (clock < now.end_seconds) {
 			// A swing begun standing leaves the legs to the run once the hero moves.
 			if (whole && moving) {
 				whole = false;
 				change(0.12);
 			}
 		} else if (asked || held) {
-			final next = (stroke + 1) % kit.strokes.length;
-			if (next > 0 && kit.strokes[next].clip == now.clip) {
-				stroke = next; // the same clip runs on into it
-				asked = false;
-			} else {
-				// Each stroke may turn; the last one's follow-through is eased back to the first's stance.
-				begin(next, next == 0 ? 0.2 : 0.08, moving, holding, aim);
-			}
-		} else if (now.back != null && whole) {
+			// Each stroke may turn; the last one's follow-through is eased back to the first's stance.
+			final next = (stroke + 1) % data.strokes.length;
+			begin(next, next == 0 ? 0.2 : 0.08, moving, holding, aim);
+		} else if (whole) {
 			stroke = -1;
 			if (now.back != now.clip)
 				play(now.back, 0.08); // a clip that holds its own return runs on
@@ -123,19 +118,19 @@ class Swing {
 	}
 
 	function begin(next:Int, fade:Float, moving:Bool, holding:Bool, aim:Float) {
-		final feet = stroke >= 0 ? kit.strokes[stroke].ends : kit.stance, was = heading;
-		final from = whole || clip == "", now = kit.strokes[next];
+		final feet = stroke >= 0 ? data.strokes[stroke].ends : data.stance, was = heading;
+		final from = whole || clip == "", now = data.strokes[next];
 		stroke = next;
 		asked = false;
 		heading = aim;
-		whole = kit.whole != null && !moving && !holding;
+		whole = !moving && !holding;
 		play(now.clip, fade);
 		turning = 0;
-		if (!whole || !from || feet == null || now.turns == null)
+		if (!whole || !from)
 			return;
 		// The foot stays where the last stroke left it, so the hero moves to where that foot is this stroke's.
-		foot = now.turns.foot;
-		final left = feet[foot], right = now.turns.at;
+		foot = now.turns_on == "left" ? 0 : 1;
+		final left = feet[foot], right = now.at;
 		turnX = across(left, was) - across(right, heading);
 		turnZ = along(left, was) - along(right, heading);
 		turning = TURN;
@@ -167,18 +162,15 @@ class Swing {
 		foot = -1;
 	}
 
-	// The clip's length: a return's, from its steps.
+	// The clip's length, from its steps.
 	function lasts():Float {
-		final along = kit.steps == null ? null : kit.steps[clip];
-		return along == null ? 0 : (along.length - 1) / 30;
+		return (data.steps[clip].length - 1) / data.step_rate;
 	}
 
 	// How far the clip has stepped ahead by a time in it.
 	function travelled(time:Float):Float {
-		final along = kit.steps == null ? null : kit.steps[clip];
-		if (along == null)
-			return 0;
-		final f = time * 30, i = Std.int(f);
+		final along = data.steps[clip];
+		final f = time * data.step_rate, i = Std.int(f);
 		return i >= along.length - 1 ? along[along.length - 1] : along[i] + (along[i + 1] - along[i]) * (f - i);
 	}
 }

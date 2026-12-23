@@ -2,8 +2,6 @@ import wgf.*;
 
 /** What the hero and a monster share: an upright capsule on the level, with a character under it that turns toward a heading. **/
 class Walker {
-	static final PREFIX = "CharacterArmature|";
-
 	/** The capsule, which is the navmesh's agent too. **/
 	public static final RADIUS = Data.shared.agent.radius;
 
@@ -56,7 +54,7 @@ class Walker {
 
 	/** Finds a clip by its name in the packs. **/
 	public function clip(name:String):Int
-		return body.findAnimation(PREFIX + name);
+		return body.findAnimation(name);
 
 	/** Returns whether the character is loaded, its clips included. **/
 	public function isLoaded():Bool
