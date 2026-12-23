@@ -1,7 +1,11 @@
 wgf-autopilot 1
-# Shift stands and backslash walks: with Shift held neither the keys nor a click moves the hero, though a click turns it to the cursor and
+# The controls: WASD, facing the cursor, then clicks (F2), facing the way it runs. Shift stands and backslash walks: with Shift held neither the keys nor a click moves the hero, though a click turns it to the cursor and
 # ends a click-run; backslash switches the keys from running to walking and back.
 at 0 wait m1.ready == 1
+# Standing, it faces the cursor from the start: toward the screen's right, then its left.
+at 1 mouse move 1100 360
+at 9 expect m1.facing > 90
+at 9 expect m1.speed < 0.01
 at 10 key down w
 at 40 expect m1.speed > 4
 at 50 key down left_shift
@@ -20,8 +24,15 @@ at 130 key down s
 at 150 expect m1.speed > 4
 at 160 key up s
 at 180 expect m1.speed < 0.01
+# After the keys it still does, and a click doesn't move it.
+at 181 mouse move 180 360
+at 183 mouse click left
+at 189 expect m1.facing < 0
+at 189 expect m1.speed < 0.01
+at 189 key down f2
+at 190 key up f2
 # A click-run, ended by Shift.
-at 190 mouse move 640 200
+at 191 mouse move 640 200
 at 192 mouse click left
 at 215 expect m1.speed > 4
 at 220 key down left_shift
@@ -33,5 +44,12 @@ at 270 expect m1.facing > 90
 at 270 expect m1.facing < 180
 at 270 expect m1.speed < 0.01
 at 272 key up left_shift
+# After a click the cursor alone doesn't turn it.
+at 274 mouse move 180 360
+at 289 expect m1.facing > 90
 at 290 expect m1.speed < 0.01
-at 290 end
+# Nor do the keys move it.
+at 291 key down w
+at 310 expect m1.speed < 0.01
+at 310 key up w
+at 310 end

@@ -4,8 +4,8 @@ import wgf.*;
 	The ARPG suite's M2 on libwgf, a pack fight (docs/SPEC.md): 50 monsters find the hero through the room, fight and die, and come back.
 	What both engines share is assets/m2.json. In progress: the monsters don't go around one another yet.
 
-	WASD moves the hero relative to the camera, facing the cursor; the right button or Space attacks, again and again while held. Shift held,
-	the hero stands where it is, and a click attacks too, in place. The bar is the hero's health.
+	WASD moves the hero relative to the camera, facing the cursor; a mouse button or Space attacks, again and again while held. Shift held,
+	the hero stands where it is, and attacks in place. The bar is the hero's health.
 
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
@@ -234,8 +234,8 @@ class Main {
 		camera.screenToDirection(mouse.x, mouse.y, along);
 		final aimed = (layer : Collider).castRay(from.x, from.y, from.z, along.x, along.y, along.z, 200, Room.SOLID, rayActors, rayHits) > 0;
 		hero.tick(mx, mz, aimed ? rayHits[0] : hero.x + mx, aimed ? rayHits[2] : hero.z + mz,
-			Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE) || (holding && Mouse.isPressed(MouseButton.LEFT)),
-			Mouse.isDown(MouseButton.RIGHT) || Keyboard.isDown(KeyboardKey.SPACE) || (holding && Mouse.isDown(MouseButton.LEFT)), holding, delta);
+			Mouse.isPressed(MouseButton.LEFT) || Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE),
+			Mouse.isDown(MouseButton.LEFT) || Mouse.isDown(MouseButton.RIGHT) || Keyboard.isDown(KeyboardKey.SPACE), holding, delta);
 	}
 
 	static function report() {

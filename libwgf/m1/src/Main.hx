@@ -8,14 +8,19 @@ import wgf.*;
 	collision is one mesh collider of the models under that actor. libwgf's arcade bodies move the hero, without Jolt. The hero is the suite's character (Ultimate Modular
 	Women), five files and a sword merged on one skeleton into one model, on an arcade capsule of step height 0.4.
 
-	- The left button moves the hero to the place clicked, held to keep following the cursor. The way there is a path on a navmesh of
+	The player moves the hero in one of two modes; F2 switches, and `controls=click` starts with clicks in place of WASD:
+
+	- Clicks: the left button moves the hero to the place clicked, held to keep following the cursor. The way there is a path on a navmesh of
 	  the level, around its walls and up its stairs and ramp to the raised floor.
-	- W, A, S and D move it relative to the camera while it faces the cursor's place on the ground: it strafes and runs backwards,
+	- WASD: W, A, S and D move it relative to the camera, and it faces the cursor's place on the ground, standing or moving: it strafes and runs backwards,
 	  on a forward and a backward run with an orientation warp (Warp: the legs turned toward the travel, the spine and head back to
 	  the aim), through a blend space of Idle, Walk, and the two runs. `locomotion=blend8` blends the runs in eight directions
 	  instead, without the warp. The camera looks from 45 degrees round (CAMERA_YAW), so W runs up the screen along the room's
 	  diagonal.
-	- Shift held keeps the hero standing where it is: the keys and clicks don't move it, and a click turns it to face the cursor.
+
+	In both:
+
+	- Shift held keeps the hero standing where it is. With clicks, a click turns it to face the cursor.
 	- Backslash switches between running and walking, either way, at 1.36 m/s in place of the run's 4.2. Backward, Walk plays in
 	  reverse.
 	- The right button or Space attacks toward the cursor, on the upper body from Abdomen while the legs keep running. The slash's
@@ -94,6 +99,8 @@ class Main {
 	static var facing = 0.0;
 	// The way the facing turns toward: the cursor while the hero aims, else its travel.
 	static var wanted = 0.0;
+	// Whether clicks move the hero and it faces the way it runs, in place of the keys moving it and it facing the cursor. F2 switches.
+	static var clicks = false;
 	// Whether a click with Shift held is still turning the hero, and toward what.
 	static var facingClick = false;
 	static var clicked = 0.0;
@@ -173,6 +180,7 @@ class Main {
 		gait = App.getOptionInt("script", 0) == 2;
 		zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
 		walks = App.getOptionInt("walk", 0) == 1;
+		clicks = App.hasOption("controls") && App.getOption("controls") == "click";
 		scripted = gait || App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
 		if (App.getOptionInt("measure", 0) == 1)
 			measurement = new Measurement("M1", App.hasOption("machine") ? App.getOption("machine") : "desk");
@@ -435,22 +443,27 @@ class Main {
 			final standing = Keyboard.isDown(KeyboardKey.LEFT_SHIFT) || Keyboard.isDown(KeyboardKey.RIGHT_SHIFT);
 			if (Keyboard.isPressed(KeyboardKey.BACKSLASH))
 				walks = !walks;
+			if (Keyboard.isPressed(KeyboardKey.F2)) {
+				clicks = !clicks;
+				hasTarget = facingClick = false;
+			}
 			final right = (Keyboard.isDown(KeyboardKey.D) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.A) ? 1 : 0);
 			final up = (Keyboard.isDown(KeyboardKey.W) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.S) ? 1 : 0);
 			moveX = right * RIGHT_X + up * UP_X;
 			moveZ = right * RIGHT_Z + up * UP_Z;
 			findAim();
+			if (standing || clicks)
+				moveX = moveZ = 0;
 			if (standing) {
 				// Where it is, a click-run's path dropped; a click turns it.
-				moveX = moveZ = 0;
 				hasTarget = false;
-				if (Mouse.isDown(MouseButton.LEFT) && aimed) {
+				if (clicks && Mouse.isDown(MouseButton.LEFT) && aimed) {
 					facingClick = true;
 					clicked = Math.atan2(aimX - px, aimZ - pz);
 				}
 			}
 			// Held, the path is found again once the cursor's place moves on.
-			if (!standing && Mouse.isDown(MouseButton.LEFT) && aimed
+			if (clicks && !standing && Mouse.isDown(MouseButton.LEFT) && aimed
 				&& (Mouse.isPressed(MouseButton.LEFT) || !hasTarget || Math.abs(aimX - targetX) + Math.abs(aimZ - targetZ) > 0.25))
 				route(px, py, pz, aimX, aimY, aimZ);
 			attack = Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE);
@@ -492,7 +505,7 @@ class Main {
 
 		// Facing: the cursor while the keys move or an attack plays, else the way the hero moves.
 		wanted = facing;
-		if ((keyed || attacking || attack) && aimed && (aimX - px) * (aimX - px) + (aimZ - pz) * (aimZ - pz) > 0.01)
+		if ((keyed || (!clicks && !hasTarget) || attacking || attack) && aimed && (aimX - px) * (aimX - px) + (aimZ - pz) * (aimZ - pz) > 0.01)
 			wanted = Math.atan2(aimX - px, aimZ - pz);
 		else if (speed > 0.05)
 			wanted = Math.atan2(moveX, moveZ);
