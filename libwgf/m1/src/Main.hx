@@ -168,7 +168,7 @@ class Main {
 		zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
 		scripted = gait || App.getOptionInt("script", 0) == 1 || App.getOptionInt("measure", 0) == 1;
 		if (App.getOptionInt("measure", 0) == 1)
-			measurement = new Measurement(App.hasOption("machine") ? App.getOption("machine") : "desk");
+			measurement = new Measurement("M1", App.hasOption("machine") ? App.getOption("machine") : "desk");
 		// The frame rate, at the top left; not in a timed run, whose times it would add to.
 		Debug.setFpsVisible(measurement == null);
 		lastFrame = App.getOptionInt("quit_after_frame", -1);

@@ -1,7 +1,7 @@
 import wgf.*;
 
 /**
-	M1's locomotion: a forward and a backward run, and an orientation warp, as the 360run testbed plays them.
+	The hero's locomotion: a forward and a backward run, and an orientation warp, as the 360run testbed plays them.
 
 	The run nearer the travel, measured from the hero's facing, plays (switched with HYSTERESIS). The rest of the angle is the warp:
 	the lowest joint that carries both the legs and the spine (the pivot) turns about the world's up toward the travel, and the

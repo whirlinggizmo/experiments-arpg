@@ -2,5 +2,5 @@
 # loads are copied into bin/native/assets/ from the suite's assets/ (SuiteAssets).
 common.hxml
 -D HXCPP_M64
---macro SuiteAssets.copy("bin/native")
+--macro SuiteAssets.copy("bin/native", "assets.txt")
 --cpp bin/native

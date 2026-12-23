@@ -13,7 +13,9 @@ class Measurement {
 	static inline final WARM_UP = 120;
 	static inline final TIMED = 600;
 
+	final milestone:String;
 	final machine:String;
+	final counts:Null<Dynamic>;
 	final frame:Array<Float> = [];
 	final interval:Array<Float> = [];
 	final physics:Array<Float> = [];
@@ -31,9 +33,13 @@ class Measurement {
 
 	/** Creates a run.
 
-		@param machine  The machine's name in the line: `desk` or `laptop`. */
-	public function new(machine:String) {
+		@param milestone  The milestone's name in the line: `M1`.
+		@param machine  The machine's name in the line: `desk` or `laptop`.
+		@param counts  What the milestone's bar counts (`{monsters: 50}`), or null, which is left out. */
+	public function new(milestone:String, machine:String, ?counts:Dynamic) {
+		this.milestone = milestone;
 		this.machine = machine;
+		this.counts = counts;
 		// The parts are timed from the frame after the first ask.
 		Debug.getFramePartTime(FramePart.APP);
 	}
@@ -65,11 +71,11 @@ class Measurement {
 		posedBefore = posing;
 		if (frame.length < TIMED)
 			return false;
-		final line = {
+		final line:Dynamic = {
 			suite: 1,
 			engine: "libwgf",
 			engine_version: Commit.get(),
-			milestone: "M1",
+			milestone: milestone,
 			target: #if js "web" #else "native" #end,
 			machine: machine,
 			threads: 1,
@@ -90,6 +96,8 @@ class Measurement {
 			draws: Math.round(draws / TIMED),
 			triangles: Math.round(triangles / TIMED)
 		};
+		if (counts != null)
+			Reflect.setField(line, "counts", counts);
 		var text = haxe.Json.stringify(line);
 		#if js
 		// The browser's name and whether the page is cross-origin isolated, from the page.

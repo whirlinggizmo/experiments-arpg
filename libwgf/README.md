@@ -14,7 +14,7 @@ haxe build.web.hxml       # bin/web/, served by any static server
 haxe build.native.hxml    # bin/native/Main (Main-debug with -debug)
 ```
 
-Each build copies the suite's assets it loads into its bin/ folder (`SuiteAssets`). `--script=1` natively, or `?script=1` in a
+Each build copies the suite's assets its assets.txt lists into its bin/ folder (`SuiteAssets`). `--script=1` natively, or `?script=1` in a
 page, replaces the input with the suite's scripted run.
 
 A milestone is checked headless by its autopilot, its probes expected on:
@@ -44,3 +44,5 @@ node tools/run_web.cjs libwgf/m1/bin/web --machine desk --out libwgf/results.jso
 `haxelib run libwgf watch --base autopilot/smoke.autopilot hero transform.position.y -- --script=1`.
 
 - [m1](m1/): one room, one hero.
+- [m2](m2/): a pack fight, in progress: the pack chases and attacks. `--script=1` runs it, and `--monsters` is how many.
+- [shared](shared/): what the milestones share: the measurement line, the assets' copier, the orientation warp.

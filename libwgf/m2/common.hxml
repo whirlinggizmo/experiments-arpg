@@ -1,0 +1,6 @@
+# The ARPG suite's M2 on libwgf, through its Haxe binding: what every build of it shares.
+-lib libwgf
+-cp ../shared
+-cp src
+--main Main
+--macro wgf.macro.Build.assemble()
