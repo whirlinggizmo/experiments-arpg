@@ -230,14 +230,14 @@ class Main {
 			}
 		}
 		// The raised floor's block, under its tiles.
-		block(40, 4, 8, 0x3a3d45, 0, 2, -10, 0);
+		block(40, 4, 8, 0x83868e, 0, 2, -10, 0);
 		// Every stair type, each top at the raised floor's edge (z -6).
 		for (stair in STAIRS)
 			piece(stair.name, stair.x, 0, -6, 0);
 		// A ramp of 25 degrees, 4 wide, from the lower floor up to the raised floor's edge at x 17.
 		final angle = 25 * Math.PI / 180, thickness = 0.4;
 		final length = 4 / Math.sin(angle), run = 4 / Math.tan(angle);
-		block(4, thickness, length, 0x4a4f5a, 17, 2 - thickness / 2 * Math.cos(angle),
+		block(4, thickness, length, 0x9397a0, 17, 2 - thickness / 2 * Math.cos(angle),
 			-6 + run / 2 - thickness / 2 * Math.sin(angle), angle);
 
 		// The level's collision: a mesh collider of the triangles of every model under it, as they are drawn, scale included, made
@@ -271,13 +271,13 @@ class Main {
 		pieces.push(mesh);
 	}
 
-	// A solid box of the level drawn in a color (0xRRGGBB), tilted about x.
+	// A solid box of the level drawn in a color (0xRRGGBB, sRGB), tilted about x.
 	static function block(width:Float, height:Float, depth:Float, color:Int, x:Float, y:Float, z:Float, tilt:Float) {
 		final mesh = Mesh.createCube(width, height, depth);
 		final model = Model.create(mesh);
 		Resource.release(mesh);
 		final material = Material.create(MaterialShading.PBR);
-		material.setVec4("base_color", (color >> 16 & 255) / 255, (color >> 8 & 255) / 255, (color & 255) / 255, 1);
+		material.setColor("base_color", Color.make(color >> 16 & 255, color >> 8 & 255, color & 255, 255));
 		material.setFloat("metallic", 0);
 		material.setFloat("roughness", 0.9);
 		model.setMaterial(-1, material);

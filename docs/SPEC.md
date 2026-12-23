@@ -92,6 +92,7 @@ The room's lighting is the same in both engines. Colors are sRGB, lit in linear 
 - **The sun's shadows** come from one 2048 map with a reach of 30 m. How the map is fitted and its edges filtered is each engine's
   own: libwgf fits it to the first 30 m of the camera's view and takes 4 samples in a 2 by 2 grid, Gyre covers a square 30 m wide
   around the hero and takes 9 in a 3 by 3 grid.
+- **The plain blocks**, which don't have a texture, are 131 134 142 (the wall) and 147 151 160 (the ramp).
 - **The tone mapping** is Khronos PBR Neutral at an exposure of 0, and the background is 11 13 18.
 
 An engine needs: collision against a level's mesh with steps and slopes, the cursor's place on the ground, a blend space (the
