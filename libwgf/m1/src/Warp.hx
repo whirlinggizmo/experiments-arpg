@@ -22,6 +22,11 @@ class Warp {
 	static inline final WARP_RATE = 18.0;
 	static inline final LOCO_RATE = 14.0;
 
+	// Filled by each turn, so a frame doesn't make any.
+	static final vector = new Vec3();
+	static final turned = new Quat();
+	static final pose = new Quat();
+
 	final pivot:Actor;
 	final spine:Array<{joint:Actor, share:Float}>;
 	final head:Array<{joint:Actor, share:Float}>;
@@ -91,9 +96,12 @@ class Warp {
 		if (Math.abs(radians) < 1e-5)
 			return;
 		final parent = joint.getParent();
-		final ex = parent.getWorldDirection(1, 0, 0).y, ey = parent.getWorldDirection(0, 1, 0).y, ez = parent.getWorldDirection(0, 0, 1).y;
-		final e = Quat.mul(Quat.fromAxisAngle(ex, ey, ez, radians), Quat.fromEuler(joint.getRotation())).toEuler();
-		joint.setRotation(e[0], e[1], e[2]);
+		final ex = parent.getWorldDirection(1, 0, 0, vector).y, ey = parent.getWorldDirection(0, 1, 0, vector).y;
+		final ez = parent.getWorldDirection(0, 0, 1, vector).y;
+		Quat.fromAxisAngle(vector.set(ex, ey, ez), radians, turned);
+		Quat.fromEuler(joint.getRotation(vector), pose);
+		turned.mul(pose, pose).toEuler(vector);
+		joint.setRotation(vector.x, vector.y, vector.z);
 	}
 
 	public static function wrap(radians:Float):Float {
