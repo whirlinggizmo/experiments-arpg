@@ -113,4 +113,6 @@ async function main() {
 	return 0;
 }
 
-main().then(code => process.exit(code)).catch(e => { console.error(e.stack || String(e)); process.exit(1); });
+module.exports = {sizes, TYPES};
+if (require.main === module)
+	main().then(code => process.exit(code)).catch(e => { console.error(e.stack || String(e)); process.exit(1); });

@@ -3,6 +3,9 @@
 Every timed run of a milestone prints one line of JSON, the last line its program writes, which a runner appends to a `.jsonl` file
 of results. On the web, [tools/run_web.cjs](../tools/run_web.cjs) is that runner: it serves a milestone's built page cross-origin
 isolated, so the page's timer is precise to microseconds, opens it in Chromium, adds the page's sizes to the line and appends it.
+On another machine, such as the laptop,
+[tools/run_remote.cjs](../tools/run_remote.cjs) serves the pages through an ssh tunnel to a browser a person opens there, runs them in full screen, and
+completes the lines the same way.
 Both engines print the same fields, so one tool compares them, and that tool decides from docs/SPEC.md's bars whether each run
 passed.
 
