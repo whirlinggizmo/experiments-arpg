@@ -1,12 +1,13 @@
 # The ARPG suite's M1 in a page: haxe build-web.hxml -> web/app.js, beside web/index.html; serve web/ and open it. The suite's assets
-# are copied into web/assets/ from the suite's assets/ as it builds (SuiteAssets), and helix-recast's module beside the page. ?measure=1 prints the suite's measurement line.
+# are copied into web/assets/ from the suite's assets/ as it builds (Assets), and helix-recast's module beside the page. ?measure=1 prints the suite's measurement line.
 -lib helix-gyre
 -D helix-company=helix
 -D helix-product=gyre-arpg-m1
 -cp .
+-cp ../shared
 -main Main
 -dce full
 -D analyzer-optimize
---macro SuiteAssets.copy("web")
+--macro Assets.copy("web")
 --macro helix.recast.Recast.copyWasm("web")
 -js web/app.js

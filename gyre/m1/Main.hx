@@ -160,7 +160,7 @@ class RoomScene extends Scene {
 		scripted = config.getInt("script", 0) == 1 || config.getInt("measure", 0) == 1;
 		clicking = !scripted && config.getString("controls", "keys") == "click";
 		if (config.getInt("measure", 0) == 1)
-			measurement = new Measurement(application, config.getString("machine", "desk"));
+			measurement = new Measurement(application, "M1", config.getString("machine", "desk"));
 
 		addSceneLayer(world);
 		buildRoom();
@@ -292,7 +292,7 @@ class RoomScene extends Scene {
 		running.add("Run_Forward", 0, 1);
 		running.add("Run_Backward", 0, -1);
 		body.animator.base.playBlendSpace(running);
-		warp = new Warp(body.animator);
+		warp = new Warp(body.animator, "Body", ["Abdomen", "Torso", "Chest"], "Neck", "Head");
 
 		// The slash's moment of striking, once, on the data every model shares.
 		var data = resources.loadAnimationData("assets/models/female/Animations.glb").resource;

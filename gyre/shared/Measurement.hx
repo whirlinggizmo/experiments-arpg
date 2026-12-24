@@ -10,6 +10,8 @@ class Measurement {
 
 	final application:Application;
 	final machine:String;
+	final milestone:String;
+	final monsterCount:Int;
 	final frame:Array<Float> = [];
 	final interval:Array<Float> = [];
 	final physics:Array<Float> = [];
@@ -18,6 +20,7 @@ class Measurement {
 	final draw:Array<Float> = [];
 	final game:Array<Float> = [];
 	final steps:Array<Float> = [];
+	final alive:Array<Float> = [];
 	var draws = 0.;
 	var triangles = 0.;
 	var last = 0.;
@@ -25,10 +28,14 @@ class Measurement {
 	/** Creates a run.
 
 		@param application  The application measured.
-		@param machine  The machine's name in the line: `desk` or `laptop`. */
-	public function new(application:Application, machine:String) {
+		@param milestone  The milestone's name in the line: `M1`.
+		@param machine  The machine's name in the line: `desk` or `laptop`.
+		@param monsterCount  Optional. How many monsters it places, 0 for a milestone without any. */
+	public function new(application:Application, milestone:String, machine:String, monsterCount:Int = 0) {
 		this.application = application;
 		this.machine = machine;
+		this.milestone = milestone;
+		this.monsterCount = monsterCount;
 		#if js
 		// A page's runner waits for the line here.
 		js.Syntax.code("globalThis.helixResult = null");
@@ -38,8 +45,9 @@ class Measurement {
 	/** Records a frame's figures, which are the frame before's, and prints the line after the last timed frame.
 
 		@param count  The frames updated so far, this one included.
+		@param aliveCount  Optional. The monsters alive now.
 		@return  True once the line is printed. */
-	public function record(count:Int):Bool {
+	public function record(count:Int, aliveCount:Int = 0):Bool {
 		var now = haxe.Timer.stamp();
 		// The figures read in a frame's update are the frame before's, so the timed frames are those before WARM_UP + TIMED + 1.
 		if (count > WARM_UP + 1) {
@@ -52,17 +60,18 @@ class Measurement {
 			draw.push(figures.drawTime);
 			game.push(figures.updateTime);
 			steps.push(figures.physicsStepCount);
+			alive.push(aliveCount);
 			draws += figures.drawCount;
 			triangles += figures.triangleCount;
 		}
 		last = now;
 		if (frame.length < TIMED)
 			return false;
-		var line = {
+		var line:Dynamic = {
 			suite: 1,
 			engine: "gyre",
 			engine_version: Commit.get(),
-			milestone: "M1",
+			milestone: milestone,
 			target: #if js "web" #else "native" #end,
 			machine: machine,
 			threads: 1,
@@ -83,6 +92,10 @@ class Measurement {
 			draws: Math.round(draws / TIMED),
 			triangles: Math.round(triangles / TIMED)
 		};
+		if (monsterCount > 0) {
+			line.counts = {monsters: monsterCount};
+			line.alive = round(mean(alive));
+		}
 		var text = haxe.Json.stringify(line);
 		#if js
 		// The browser's name and whether the page is cross-origin isolated, from the page.

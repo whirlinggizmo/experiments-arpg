@@ -30,3 +30,5 @@ node tools/run_web.cjs gyre/m1/web --out results.jsonl   # from the repository's
 ```
 
 - [m1](m1/): one room, one hero.
+- [m2](m2/): a pack fight, 50 monsters around the hero.
+- [shared](shared/): what the milestones share: the measurement, the assets copied, the warped turn.

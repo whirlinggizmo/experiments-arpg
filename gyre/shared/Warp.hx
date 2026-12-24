@@ -3,7 +3,7 @@ import helix.math.Quaternion;
 
 /** The hero's run toward any direction with two runs, one ahead and one behind, and an orientation warp (docs/SPEC.md, M1).
 
-	The run nearer the travel plays. The angle left between its direction and the travel's is the warp: Body, the lowest bone that
+	The run nearer the travel plays. The angle left between its direction and the travel's is the warp: the pivot, the lowest bone that
 	carries both the legs and the spine, turns by it, and the spine, the neck and the head turn back, so the head stays on the aim. */
 class Warp {
 	static final DEGREE = Math.PI / 180;
@@ -28,13 +28,26 @@ class Warp {
 	var moving = 0.;
 
 	final animator:Animator3d;
+	final pivot:String;
+	final spine:Array<String>;
+	final neck:String;
+	final head:String;
 	final turn = new Quaternion();
 
 	/** Creates the warp of a character's bones.
 
-		@param animator  The character's animator. */
-	public function new(animator:Animator3d)
+		@param animator  The character's animator.
+		@param pivot  The lowest bone that carries both the legs and the spine.
+		@param spine  The spine's three bones, from the lowest.
+		@param neck  The neck's bone.
+		@param head  The head's bone. */
+	public function new(animator:Animator3d, pivot:String, spine:Array<String>, neck:String, head:String) {
 		this.animator = animator;
+		this.pivot = pivot;
+		this.spine = spine;
+		this.neck = neck;
+		this.head = head;
+	}
 
 	/** Chooses the run and turns the bones for a frame.
 
@@ -58,14 +71,14 @@ class Warp {
 		warp += (target - warp) * (1 - Math.exp(-WARP_RATE * delta));
 
 		var applied = warp * moving;
-		var spine = clamp(clamp(unreached, MOST_AIM) - applied * SPINE, MOST_SPINE);
-		var head = -applied * (1 - SPINE);
-		turnBone("Body", applied);
-		turnBone("Abdomen", spine * .3);
-		turnBone("Torso", spine * .35);
-		turnBone("Chest", spine * .35);
-		turnBone("Neck", head * .4);
-		turnBone("Head", head * .6);
+		var bend = clamp(clamp(unreached, MOST_AIM) - applied * SPINE, MOST_SPINE);
+		var nod = -applied * (1 - SPINE);
+		turnBone(pivot, applied);
+		turnBone(spine[0], bend * .3);
+		turnBone(spine[1], bend * .35);
+		turnBone(spine[2], bend * .35);
+		turnBone(neck, nod * .4);
+		turnBone(head, nod * .6);
 		return changes;
 	}
 
