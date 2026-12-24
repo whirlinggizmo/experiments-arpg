@@ -96,6 +96,9 @@ class Monster extends Walker {
 	var around = 0.0;
 	// Whether its way around was cut short, and it is to be sent after the hero again.
 	var astray = false;
+	// The far end of the stair it goes to, while on its way to the near one; and whether it is on its way to the far one.
+	var end:Null<Array<Float>> = null;
+	var crossing = false;
 	var asideX = 0.0;
 	var asideY = 0.0;
 	var asideZ = 0.0;
@@ -224,7 +227,8 @@ class Monster extends Walker {
 	// Goes after the hero.
 	function aim(hero:Hero) {
 		around = waited = 0;
-		astray = false;
+		astray = crossing = false;
+		end = null;
 		agent.setSpeed(data.run_speed);
 		// The crowd's places around the hero are at the reach: just inside where an attack starts.
 		agent.setReach(data.attack.start_distance - 0.1);
@@ -237,7 +241,18 @@ class Monster extends Walker {
 			aim(hero);
 		if (around > 0) {
 			around -= delta;
-			if (around <= 0 || far(x, z, asideX, asideZ) < THERE || far(hero.x, hero.z, heroX, heroZ) > LEFT)
+			final there = far(x, z, asideX, asideZ) < THERE;
+			if (there && end != null) {
+				// From the stair's near end, the shortest way may be back to the one it left: it takes this one to its far end.
+				asideX = end[0];
+				asideY = end[1];
+				asideZ = end[2];
+				end = null;
+				crossing = true;
+				around = STAIR_SECONDS;
+				agent.setTarget(asideX, asideY, asideZ);
+			} else if (around <= 0 || there || (end != null ? Math.abs(hero.y - y) < Walker.HEIGHT / 2 : !crossing
+				&& far(hero.x, hero.z, heroX, heroZ) > LEFT))
 				aim(hero);
 		}
 		become(CHASING);
@@ -276,16 +291,20 @@ class Monster extends Walker {
 				consider(room, hero, x + dx * distance, y, z + dz * distance, ASIDE_COST, SHUFFLES);
 		}
 		var seconds = AROUND_SECONDS;
+		end = null;
+		crossing = false;
 		if (Math.abs(hero.y - y) > Walker.HEIGHT / 2) {
 			// The shortest way is by the stair they all take: another one's near end is a place to go by.
 			final up = y > hero.y;
 			for (stair in room.stairs) {
-				final near = up ? stair.top : stair.foot, end = up ? stair.foot : stair.top;
+				final near = up ? stair.top : stair.foot, beyond = up ? stair.foot : stair.top;
 				final before = least;
 				consider(room, hero, near[0], near[1] + Walker.HEIGHT / 2, near[2],
-					STAIR_COST + 0.3 * far(end[0], end[2], hero.x, hero.z) + crowding(end[0], end[2]), data.run_speed, true);
-				if (least < before)
+					STAIR_COST + 0.3 * far(beyond[0], beyond[2], hero.x, hero.z) + crowding(beyond[0], beyond[2]), data.run_speed, true);
+				if (least < before) {
 					seconds = STAIR_SECONDS;
+					end = beyond;
+				}
 			}
 		}
 		if (least == Math.POSITIVE_INFINITY) {
@@ -405,6 +424,8 @@ class Monster extends Walker {
 		if (next != CHASING && around > 0) {
 			around = 0;
 			astray = true;
+			end = null;
+			crossing = false;
 		}
 		waited = 0;
 		final fade = doing == DEAD ? 0 : FADE; // back at its place, it stands at once
