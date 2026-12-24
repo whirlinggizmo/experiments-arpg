@@ -37,9 +37,9 @@ typedef Shared = {
 	},
 	monster:{
 		run_speed:Float, turn_rate:Float, health:Float, path_ticks:Int,
-		clips:{idle:String, run:String, run_speed:{female:Float, male:Float}},
+		clips:{idle:String, walk:String, walk_speed:Float, run:String, run_speed:{female:Float, male:Float}},
 		attack:{clip:String, start_distance:Float, hit_seconds:Float, end_seconds:Float, reach:Float, arc_degrees:Float, damage:Float,
-			rest_seconds:Float, lunge:Array<Array<Float>>},
+			rest_seconds:Float, lunge:Array<Array<Float>>, lunge_stops:Float},
 		hit:{clip:String, seconds:Float},
 		death:{clips:Array<String>, respawn_seconds:Float},
 		rise:{clip:String, time_scale:Float, seconds:Float}

@@ -161,13 +161,16 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
   engine's own. A game that finds the paths itself does so every `path_ticks`, on the ticks where the tick's number plus the
   monster's own (its place in the file, from 0) is a multiple of it, so the searches are spread. libwgf's agents find theirs again
   once the hero has moved a quarter of the way that is left, the searches sharing a limit a tick, and don't read `path_ticks`.
+- **A monster's legs** follow how fast it really goes: it stands, walks or runs, its clip played at its speed over the clip's own
+  (`walk_speed`, `run_speed`). Where one gait gives way to another is each engine's own.
 - **Distances** (`start_distance`, `reach`) are between centers, across the ground, and count only while the two stand within 0.9
   m of each other in height, half the agent's, so nothing hits up through the raised floor's edge.
 - **A monster's attack** starts within `start_distance` of the hero, hits at `hit_seconds` if the hero is within `reach` and the
   arc ahead, and ends at `end_seconds`, its clip left there. It rests for `rest_seconds` in its idle. The hero isn't slowed or
   thrown by a hit. An arc is the whole of it: 120 degrees is 60 to each side.
 - **The lunge** is (time, distance) pairs over the attack's clip. The distance is the total so far, linear between the pairs,
-  along the monster's facing as the attack began. A wall stops it, and so does the hero, two radii away.
+  along the monster's facing as the attack began. A wall stops it, and it stops
+  `lunge_stops` from the hero's center, so attackers stand around the hero and don't pack in on it.
 - **The hero's swing** is three strokes. The clips play `time_scale` times faster than their own times: a hit at 0.24 s, at 1.2,
   comes 0.2 s after the stroke starts. A press plays the first stroke. At a stroke's `end_seconds` the next one starts, the first
   again after the last, if the button is held or was pressed since the stroke started. If not, the stroke's `back` plays, from its

@@ -97,11 +97,12 @@
 			"arc_degrees": 90,
 			"damage": 5,
 			"rest_seconds": 0.4,
-			"lunge": [[0, 0], [0.3, 0], [0.6, 0.6]]
+			"lunge": [[0, 0], [0.3, 0], [0.6, 0.6]],
+			"lunge_stops": 1.2
 		},
 		"hit": {"clip": "Hit_Chest", "seconds": 0.4},
 		"death": {"clips": ["Death01", "Death02"], "respawn_seconds": 4},
-		"clips": {"idle": "Zombie_Idle", "run": "Zombie_Run", "run_speed": {"female": 4.69, "male": 4.48}},
+		"clips": {"idle": "Zombie_Idle", "walk": "Zombie_Walk", "walk_speed": 1.05, "run": "Zombie_Run", "run_speed": {"female": 4.69, "male": 4.48}},
 		"rise": {"clip": "Zombie_Spawn", "time_scale": 1.5, "seconds": 1.9}
 	},
 	"burst": {

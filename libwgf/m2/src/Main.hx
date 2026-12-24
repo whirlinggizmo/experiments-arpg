@@ -99,7 +99,7 @@ class Main {
 		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
 		for (i in 0...count) {
 			final one = data.monsters[i % data.monsters.length], body = data.outfits[one.outfit].body;
-			final monster = new Monster(layer, meshes[one.outfit], clips[body], body, i, most > 0 ? spots[i] : one.feet);
+			final monster = new Monster(layer, meshes[one.outfit], clips[body], body, monsters, i, most > 0 ? spots[i] : one.feet);
 			monster.body.setMaskTint(Data.color(one.tint));
 			if (blob)
 				monster.body.setShadowShape(ShadowShape.BLOB);
@@ -167,7 +167,7 @@ class Main {
 					burst.burstAt(data.burst.count, monster.x, monster.y - Walker.HEIGHT / 2 + data.burst.height, monster.z);
 		}
 		for (monster in monsters)
-			monster.tick(room.nav, hero, delta);
+			monster.tick(room, hero, delta);
 	}
 
 	static function frame() {

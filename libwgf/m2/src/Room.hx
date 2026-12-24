@@ -10,6 +10,9 @@ class Room {
 
 	public final nav:Navmesh;
 
+	/** The ways between the floors, each its top's place and its foot's. **/
+	public final stairs:Array<{top:Array<Float>, foot:Array<Float>}> = [];
+
 	final level:Actor;
 	final pieces:Array<Mesh> = [];
 
@@ -37,7 +40,11 @@ class Room {
 			}
 		}
 		for (p in data.pieces)
+{
 			piece(p.piece, p.at[0], p.at[1], p.at[2], p.yaw_degrees * Math.PI / 180);
+			if (StringTools.startsWith(p.piece, "stairs"))
+				stairs.push({top: [p.at[0] * scale, 4 * scale, (p.at[2] - 1) * scale], foot: [p.at[0] * scale, 0, (p.at[2] + 5) * scale]});
+		}
 		// The raised floor's block, under its tiles.
 		block(40, 4, 8, 0x83868e, 0, 2, -10, 0);
 		// A ramp of 25 degrees, 4 wide, up to the raised floor's edge.
@@ -45,6 +52,8 @@ class Room {
 		final length = 4 / Math.sin(angle), run = 4 / Math.tan(angle);
 		block(4, thickness, length, 0x9397a0, data.ramp_x, 2 - thickness / 2 * Math.cos(angle),
 			-6 + run / 2 - thickness / 2 * Math.sin(angle), angle);
+
+		stairs.push({top: [data.ramp_x * scale, 4 * scale, -7 * scale], foot: [data.ramp_x * scale, 0, (-5 + run) * scale]});
 
 		final solid:Collider = level;
 		level.addComponent(Component.COLLIDER);
