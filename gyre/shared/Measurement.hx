@@ -64,7 +64,8 @@ class Measurement {
 		// The figures read in a frame's update are the frame before's, so the timed frames are those before WARM_UP + TIMED + 1.
 		if (count > WARM_UP + 1) {
 			var figures = application.performance;
-			frame.push(figures.frameTime);
+			// Presenting contains the wait for the display natively, which isn't the main thread's work.
+			frame.push(figures.frameTime - figures.presentTime);
 			interval.push((now - last) * 1000);
 			physics.push(figures.physicsTime);
 			animation.push(figures.animationTime);
