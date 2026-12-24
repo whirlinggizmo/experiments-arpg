@@ -45,6 +45,12 @@ class Monster extends Fighter {
 	static inline final MOST_AWAY = 12.;
 	// The speed it goes at to a place around itself.
 	static inline final SHUFFLES = 1.1;
+	// With the hero on another floor, further up or down than FLOOR, it goes by another stair rather than to a place, unless the way there is longer by so much, for so
+	// many seconds at most, and turns to the hero again once the hero moves so far.
+	static inline final FLOOR = 1.5;
+	static inline final STAIR_COST = -6.;
+	static inline final STAIR_SECONDS = 8.;
+	static inline final STAIR_LEFT = 6.;
 	// How far ahead the way there is to be clear, and how near two of the pack are crowded.
 	static inline final AHEAD = 1.;
 	static inline final CROWDED = .9;
@@ -69,6 +75,7 @@ class Monster extends Fighter {
 
 	final index:Int;
 	final navigation:NavigationMesh3d;
+	final room:Room;
 	final pack:Array<Monster>;
 	final home:Array<Float>;
 	final runPace:Float;
@@ -92,20 +99,22 @@ class Monster extends Fighter {
 	final aside = new Vector3();
 	var least = 0.;
 	var asideSpeed = 0.;
+	var byStair = false;
 	final heroWas = new Vector3();
 
 	/** Creates a monster at its place.
 
 		@param model  Its character.
 		@param clips  Its body's clips.
-		@param navigation  The level's navigation mesh.
+		@param level  The room, with its navigation mesh.
 		@param pack  Every monster, this one included once it is added.
 		@param index  Its place in the file, from 0.
 		@param home  Its place's feet, x, y and z.
 		@param body  Its body's name, for the pace of its run. */
-	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, navigation:NavigationMesh3d, pack:Array<Monster>, index:Int, home:Array<Float>, body:String) {
-		super(model, navigation, data.turn_rate);
-		this.navigation = navigation;
+	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, level:Room, pack:Array<Monster>, index:Int, home:Array<Float>, body:String) {
+		super(model, level.navigation, data.turn_rate);
+		room = level;
+		navigation = level.navigation;
 		this.pack = pack;
 		this.index = index;
 		this.home = home;
@@ -216,7 +225,7 @@ class Monster extends Fighter {
 	function chase(hero:Hero, ticks:Int, step:Float):Void {
 		if (around > 0) {
 			around -= step;
-			if (!agent.moving || transform.position.distance(aside) < THERE || hero.transform.position.distance(heroWas) > LEFT)
+			if (!agent.moving || transform.position.distance(aside) < THERE || hero.transform.position.distance(heroWas) > (byStair ? STAIR_LEFT : LEFT))
 				around = 0;
 			fresh = around <= 0;
 			if (fresh)
@@ -264,19 +273,28 @@ class Monster extends Fighter {
 			for (distance in ASIDE)
 				consider(h, transform.position.x + x * distance, transform.position.z + z * distance, ASIDE_COST, SHUFFLES);
 		}
+		// The others take the shortest way: from another stair's near end, the shortest is that stair.
+		var up = transform.position.y - h.y;
+		if (Math.abs(up) > FLOOR)
+			for (stair in room.stairs) {
+				var near = up > 0 ? stair.top : stair.foot, far = up > 0 ? stair.foot : stair.top;
+				var x = far.x - h.x, z = far.z - h.z;
+				consider(h, near.x, near.z, STAIR_COST + .3 * Math.sqrt(x * x + z * z) + crowding(far.x, far.z), data.run_speed, true);
+			}
 		if (least == Math.POSITIVE_INFINITY || !agent.goTo(aside))
 			return;
 		heroWas.copyFrom(h);
-		around = AROUND_SECONDS;
+		around = byStair ? STAIR_SECONDS : AROUND_SECONDS;
 		agent.speed = asideSpeed;
 	}
 
 	// Takes a place as the one to go around to when it is open, the way there is clear and it costs the least so far.
-	function consider(h:Vector3, x:Float, z:Float, cost:Float, speed:Float):Void {
-		place.set(x, h.y, z);
+	function consider(h:Vector3, x:Float, z:Float, cost:Float, speed:Float, stair = false):Void {
+		// A stair's near end is on this one's floor, a place around the hero on the hero's.
+		place.set(x, stair ? transform.position.y : h.y, z);
 		var p = transform.position;
 		// Into the others it would be held up again.
-		if (cost >= least || (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < 4 * THERE * THERE || crowding(x, z) > 0)
+		if (cost >= least || (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < 4 * THERE * THERE || !stair && crowding(x, z) > 0)
 			return;
 		var there = walked(p, place);
 		if (there == Math.POSITIVE_INFINITY)
@@ -292,11 +310,12 @@ class Monster extends Fighter {
 			cost += crowding(corner.x, corner.z);
 		}
 		// A place in a wall, or behind one from the hero, isn't near the hero.
-		if (cost >= least || walked(h, place) > MOST_AWAY)
+		if (cost >= least || !stair && walked(h, place) > MOST_AWAY)
 			return;
 		least = cost;
 		aside.copyFrom(place);
 		asideSpeed = speed;
+		byStair = stair;
 	}
 
 	// The length of the way between two places, infinite when it doesn't lead there.

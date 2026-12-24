@@ -116,7 +116,7 @@ class FightScene extends Scene {
 			for (mesh in model.meshes)
 				mesh.materialHandle = skins[one.outfit];
 			model.setShaderColor("skin", Data.color(one.tint));
-			var monster = world.root.add(new Monster(model, resources.loadAnimationData(character(outfit.body, "Animations")), room.navigation, monsters, i,
+			var monster = world.root.add(new Monster(model, resources.loadAnimationData(character(outfit.body, "Animations")), room, monsters, i,
 				one.feet, outfit.body));
 			monster.group = FIGHTER_GROUP;
 			monsters.push(monster);
