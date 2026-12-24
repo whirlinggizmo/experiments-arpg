@@ -12,7 +12,7 @@ import wgf.*;
 	of the file's (all); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `crowd=600` times a
 	growing crowd of zombies in place of the fight (Crowd.hx); `msaa=0` draws without smoothed edges;
-	`sided=1` draws the characters' front faces alone; `shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse.
+	`sided=2` draws the back faces of every character; `shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse.
 
 	Probes: m2.ready, m2.chasing, m2.attacking, m2.alive, m2.attacks, m2.landed, m2.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m2.slashes (the hero's strokes that reached their hit), m2.close (the pairs of monsters whose capsules overlap), m2.out (the monsters outside the
@@ -24,6 +24,8 @@ class Main {
 	static final data = Data.shared;
 	// The burst goes every way.
 	static final SPREAD = Math.PI;
+	// The outfit whose insides show, at the collar and the sleeves; the others' don't, so their back faces aren't drawn.
+	static final OPEN:Data.Outfit = {body: "male", name: "Peasant"};
 
 	static var outfits:Array<Mesh>;
 	static var heroes:Mesh;
@@ -137,6 +139,11 @@ class Main {
 		Resource.release(mesh);
 	}
 
+	// Draws a character's front faces alone; the files' materials are double-sided.
+	static function oneSided(mesh:Mesh)
+		for (i in 0...mesh.getMaterialCount())
+			mesh.getMaterial(i).setDoubleSided(false);
+
 	static function file(body:String, name:String):Mesh
 		return Mesh.create('models/universal/$body/$name.glb');
 
@@ -181,10 +188,12 @@ class Main {
 				agent.add(room.nav);
 				agent.setSteered(false);
 			}
-			if (App.getOptionInt("sided", 2) == 1)
-				for (mesh in outfits.concat([heroes]))
-					for (i in 0...mesh.getMaterialCount())
-						mesh.getMaterial(i).setDoubleSided(false);
+			if (App.getOptionInt("sided", 1) == 1) {
+				oneSided(heroes);
+				for (i in 0...outfits.length)
+					if (data.outfits[i].body != OPEN.body || data.outfits[i].name != OPEN.name)
+						oneSided(outfits[i]);
+			}
 			for (mesh in outfits)
 				maskSkin(mesh);
 			Resource.release(heroes);

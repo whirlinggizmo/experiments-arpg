@@ -13,7 +13,7 @@ class Walker {
 	static final velocity = new Vec3();
 
 	public final actor:Arcade3d;
-	public final body:Model;
+	public var body(default, null):Model;
 	public final clips:Mesh;
 
 	/** The capsule's centre, as read by `look`. **/
@@ -83,6 +83,17 @@ class Walker {
 	public function move(vx:Float, vz:Float) {
 		actor.getVelocity(velocity);
 		actor.setVelocity(vx, velocity.y, vz);
+	}
+
+	/** Puts another model in the character's place, going on in its clip, and destroys the one before. **/
+	function replace(model:Model) {
+		model.syncAnimation(body);
+		model.setPosition(0, -HEIGHT / 2, 0);
+		model.setRotation(0, facing, 0);
+		model.setParent(actor);
+		model.snap();
+		body.destroy(ActorDestroy.DESTROY_CHILDREN);
+		body = model;
 	}
 
 	/** Turns the character toward a heading, at its turn rate. **/
