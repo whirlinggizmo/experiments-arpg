@@ -21,6 +21,8 @@ class Measurement {
 	final game:Array<Float> = [];
 	final steps:Array<Float> = [];
 	final alive:Array<Float> = [];
+	// Each figure `count` was called with, by its name.
+	final counted = new Map<String, Array<Float>>();
 	var draws = 0.;
 	var triangles = 0.;
 	var last = 0.;
@@ -40,6 +42,16 @@ class Measurement {
 		// A page's runner waits for the line here.
 		js.Syntax.code("globalThis.helixResult = null");
 		#end
+	}
+
+	/** Notes a count of this frame's, whose mean over the timed frames is in the line under its name.
+
+		@param name  The name in the line: `in_view`.
+		@param value  The count. */
+	public function count(name:String, value:Int):Void {
+		if (!counted.exists(name))
+			counted.set(name, []);
+		counted.get(name).push(value);
 	}
 
 	/** Records a frame's figures, which are the frame before's, and prints the line after the last timed frame.
@@ -96,6 +108,8 @@ class Measurement {
 			line.counts = {monsters: monsterCount};
 			line.alive = round(mean(alive));
 		}
+		for (name => values in counted)
+			Reflect.setField(line, name, round(mean(values.slice(-TIMED))));
 		var text = haxe.Json.stringify(line);
 		#if js
 		// The browser's name and whether the page is cross-origin isolated, from the page.

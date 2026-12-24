@@ -31,4 +31,6 @@ node tools/run_web.cjs gyre/m1/web --out results.jsonl   # from the repository's
 
 - [m1](m1/): one room, one hero.
 - [m2](m2/): a pack fight, 50 monsters around the hero.
-- [shared](shared/): what the milestones share: the measurement, the assets copied, the warped turn.
+- [m3](m3/): the horde, 300 to 600 zombies dressed in parts that change as they fight.
+- [shared](shared/): what the milestones share: the fight of M2 and M3 with its hero, monsters and room, the measurement, the assets
+  copied, the warped turn.

@@ -30,6 +30,7 @@ class Hero extends Fighter {
 	final warp:Warp;
 	final running = new BlendSpace();
 	final arms:AnimationLayer3d;
+	final start:Array<Float>;
 	var changesDrawn = 0;
 	var clipsDrawn = 0;
 	var blended = 0.;
@@ -43,9 +44,11 @@ class Hero extends Fighter {
 		@param model  Its character.
 		@param clips  Its clips.
 		@param navigation  The level's navigation mesh.
+		@param start  Its start's feet, x, y and z.
 		@param trailed  Whether its blade leaves a trail. */
-	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, navigation:NavigationMesh3d, trailed:Bool) {
+	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, navigation:NavigationMesh3d, start:Array<Float>, trailed:Bool) {
 		super(model, navigation, data.turn_rate);
+		this.start = start;
 		model.animations.addAnimations(clips);
 		running.add(data.clips.idle, 0, 0);
 		running.add(data.clips.forward, 0, 1);
@@ -61,7 +64,7 @@ class Hero extends Fighter {
 			trail.color = 0x7090c0ff;
 			trail.endColor = 0x004070ff;
 		}
-		stand(data.start);
+		stand(start);
 	}
 
 	/** Moves, turns and swings for a tick.
@@ -97,7 +100,7 @@ class Hero extends Fighter {
 		health -= damage;
 		if (health <= 0) {
 			health = data.health;
-			stand(data.start);
+			stand(start);
 		}
 	}
 

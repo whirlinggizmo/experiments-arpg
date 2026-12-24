@@ -16,7 +16,7 @@ enum abstract Doing(Int) {
 	var Rising;
 }
 
-/** A monster (docs/SPEC.md, M2): it chases the hero around the walls and the others, attacks within reach with a lunge, is hurt and dies,
+/** A monster (docs/SPEC.md, M2 and M3): it chases the hero around the walls and the others, attacks within reach with a lunge, is hurt and dies,
 	and rises again at its place. Each tick decides it from the seconds it has been at what it does, not from the clip drawn. */
 class Monster extends Fighter {
 	static final data = Data.shared.monster;
@@ -72,7 +72,7 @@ class Monster extends Fighter {
 
 	final index:Int;
 	final navigation:NavigationMesh3d;
-	final room:Room;
+	final room:Level;
 	final pack:Array<Monster>;
 	final home:Array<Float>;
 	final runPace:Float;
@@ -111,7 +111,7 @@ class Monster extends Fighter {
 		@param index  Its place in the file, from 0.
 		@param home  Its place's feet, x, y and z.
 		@param body  Its body's name, for the pace of its run. */
-	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, level:Room, pack:Array<Monster>, index:Int, home:Array<Float>, body:String) {
+	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, level:Level, pack:Array<Monster>, index:Int, home:Array<Float>, body:String) {
 		super(model, level.navigation, data.turn_rate);
 		room = level;
 		navigation = level.navigation;
@@ -130,6 +130,12 @@ class Monster extends Fighter {
 		lastX = home[0];
 		lastZ = home[2];
 	}
+
+	/** Gets how fast it really goes, evened out over some ticks, in meters a second. */
+	public var pace(get, never):Float;
+
+	inline function get_pace():Float
+		return Math.sqrt(wayX * wayX + wayZ * wayZ);
 
 	/** Gets whether it can be hurt: neither dead nor rising. */
 	public var isAlive(get, never):Bool;
@@ -245,7 +251,7 @@ class Monster extends Fighter {
 			return;
 		}
 		become(Chasing);
-		var pace = Math.sqrt(wayX * wayX + wayZ * wayZ);
+		var pace = this.pace;
 		var next = pace > RUNS * (gait == 2 ? SLOWER : 1) ? 2 : pace > WALKS * (gait >= 1 ? SLOWER : 1) ? 1 : 0;
 		var animator = model.animator;
 		if (next != gait) {
@@ -284,7 +290,7 @@ class Monster extends Fighter {
 		// The others take the shortest way: from another stair's near end, the shortest is that stair.
 		var up = transform.position.y - h.y;
 		if (Math.abs(up) > FLOOR)
-			for (stair in room.stairs) {
+			for (stair in room.ways) {
 				var near = up > 0 ? stair.top : stair.foot, far = up > 0 ? stair.foot : stair.top;
 				var x = far.x - h.x, z = far.z - h.z;
 				if (consider(h, near.x, near.z, STAIR_COST + .3 * Math.sqrt(x * x + z * z) + crowding(far.x, far.z), data.run_speed, true))
