@@ -3,6 +3,7 @@ import helix.gyre.Application;
 import helix.gyre.ColliderHit3d;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
+import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.ParticleEmitter3d;
 import helix.gyre.Resources;
@@ -98,11 +99,23 @@ class FightScene extends Scene {
 		ranger.dispose();
 		hero.group = FIGHTER_GROUP;
 		hero.isUnhurt = scripted;
+		// Each outfit's material with its skin in each monster's own color.
+		var skin = resources.createShader(Material3d.compileSurface("skin.glsl"));
+		var skins = [
+			for (outfit in data.outfits) {
+				var worn = new Model3d(resources.loadModelData(character(outfit.body, outfit.name)));
+				var clone = resources.cloneMaterial3d(worn.meshes[0].materialHandle, skin);
+				worn.dispose();
+				clone;
+			}
+		];
 		for (i in 0...count) {
 			var one = data.monsters[i];
 			var outfit = data.outfits[one.outfit];
 			var model = new Model3d(resources.loadModelData(character(outfit.body, outfit.name)));
-			model.tint = Data.color(one.tint);
+			for (mesh in model.meshes)
+				mesh.materialHandle = skins[one.outfit];
+			model.setShaderColor("skin", Data.color(one.tint));
 			var monster = world.root.add(new Monster(model, resources.loadAnimationData(character(outfit.body, "Animations")), room.navigation, monsters, i,
 				one.feet, outfit.body));
 			monster.group = FIGHTER_GROUP;
