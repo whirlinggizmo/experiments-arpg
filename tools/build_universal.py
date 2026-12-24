@@ -407,45 +407,46 @@ def rested(own):
     bpy.context.view_layer.update()
 
 
-for body, parts in BODIES.items():
-    grip = None
-    for index, (outfit, hero) in enumerate(parts["outfits"]):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.context.scene.render.fps = FPS
-        own, meshes = dress(body, outfit, parts["head"])
-        rested(own)
-        if index == 0:
-            grips = fit_all(own, CLIPS[body] + ZOMBIE)
-            grip = grips.get("Sword_A")
-            travel = steps(own)
-            source, objects, actions = load(UAL2)
-            print("LEGS", body, round(leg(own) / leg(source), 4), "of the library's")
-            drop(objects, actions)
-            for a in bpy.data.actions:
-                a.name = a.name.replace("fitted ", "")
-            write(os.path.join(OUT, body, "Animations.glb"), [own], export_animations=True, export_animation_mode="ACTIONS",
-                  export_force_sampling=True, export_optimize_animation_size=True)
-            if CLIPS[body]:
-                print("STEPS", json.dumps(travel))
+if __name__ == "__main__":  # tools/build_horde.py uses the functions above
+    for body, parts in BODIES.items():
+        grip = None
+        for index, (outfit, hero) in enumerate(parts["outfits"]):
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.context.scene.render.fps = FPS
+            own, meshes = dress(body, outfit, parts["head"])
             rested(own)
-            for a in list(bpy.data.actions):
-                bpy.data.actions.remove(a)
-        if hero:
-            trim(own, meshes)
-            meshes.append(arm_with_sword(own, grip))
-        else:
-            kept = [o for o in meshes if not o.name.startswith("Eyebrows")]
-            drop([o for o in meshes if o not in kept])
-            meshes = kept
-            reduce(meshes, MONSTER)
-            pale(meshes)
-        size = 1024 if hero else 512
-        for image in bpy.data.images:
-            if max(image.size) > size:
-                image.scale(size, size)
-        count = triangles(meshes)
-        mesh = join(meshes, f"{body.capitalize()}_{outfit}")
-        if not hero:
-            unite(mesh.data, f"M_{body.capitalize()}_{outfit}", 512)
-        print("OUTFIT", body, outfit, count, "triangles,", [m.name for m in mesh.data.materials])
-        write(os.path.join(OUT, body, outfit + ".glb"), [own, mesh], export_animations=False, export_image_format="JPEG" if hero else "AUTO", export_jpeg_quality=90)
+            if index == 0:
+                grips = fit_all(own, CLIPS[body] + ZOMBIE)
+                grip = grips.get("Sword_A")
+                travel = steps(own)
+                source, objects, actions = load(UAL2)
+                print("LEGS", body, round(leg(own) / leg(source), 4), "of the library's")
+                drop(objects, actions)
+                for a in bpy.data.actions:
+                    a.name = a.name.replace("fitted ", "")
+                write(os.path.join(OUT, body, "Animations.glb"), [own], export_animations=True, export_animation_mode="ACTIONS",
+                      export_force_sampling=True, export_optimize_animation_size=True)
+                if CLIPS[body]:
+                    print("STEPS", json.dumps(travel))
+                rested(own)
+                for a in list(bpy.data.actions):
+                    bpy.data.actions.remove(a)
+            if hero:
+                trim(own, meshes)
+                meshes.append(arm_with_sword(own, grip))
+            else:
+                kept = [o for o in meshes if not o.name.startswith("Eyebrows")]
+                drop([o for o in meshes if o not in kept])
+                meshes = kept
+                reduce(meshes, MONSTER)
+                pale(meshes)
+            size = 1024 if hero else 512
+            for image in bpy.data.images:
+                if max(image.size) > size:
+                    image.scale(size, size)
+            count = triangles(meshes)
+            mesh = join(meshes, f"{body.capitalize()}_{outfit}")
+            if not hero:
+                unite(mesh.data, f"M_{body.capitalize()}_{outfit}", 512)
+            print("OUTFIT", body, outfit, count, "triangles,", [m.name for m in mesh.data.materials])
+            write(os.path.join(OUT, body, outfit + ".glb"), [own, mesh], export_animations=False, export_image_format="JPEG" if hero else "AUTO", export_jpeg_quality=90)

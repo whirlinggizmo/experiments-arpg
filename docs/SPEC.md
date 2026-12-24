@@ -208,8 +208,33 @@ ARPG's are.
 An engine needs: several skinned parts driven by one skeleton and one animation state, parts and wearables swapped at runtime, and
 the physics, the animation and the skins fast enough for the count, on several cores where the target allows.
 
+What both engines share will be in assets/m3.json, and the zombies' parts in assets/models/horde/:
+
+- **The fight** is M2's, its rules and numbers unchanged but for what this section says. The room is larger, of the same kit at the same
+  scale, with places for 600 on both its floors, all around the hero. A run with fewer monsters has the first of them, the nearest.
+- **The room** is whole in the file, in the kit's units under `scale`; `hero_start` and each monster's `feet` are in meters. `floors` are a tile
+  over a grid, both ends included. `blocks` are solid boxes. A ramp's `top` is the middle of its top edge, on the surface walked on: it
+  descends along +z, its `thickness` below that surface. `unseen` are boxes that collide and aren't drawn. `ways` are the stairs and
+  the ramps, each a place on the floor above its top and one on the floor past its foot.
+- **A zombie** is a head, and one each of arms, body, legs and feet, with accessories or none, on its body's skeleton, playing M2's clips
+  for that body. The file gives each one its body, parts, skin's tint and place. Most wear cloth, and one in six some armor. Every part of both bodies has its textures in one atlas.
+- **Its material** is the atlas's three textures at their own values: base color white, metallic 1, roughness 1, a normal scale of 1. The
+  ORM's red is occlusion, green roughness and blue metallic. Front faces alone are drawn.
+- **The detail** is low, about 2,000 triangles for a dressed zombie, at the camera's usual distance, which every timed run uses. High,
+  about 6,000, is for a camera brought closer.
+- **Parts change** while the fight goes on, in timed runs too. Every `swap_every_seconds` the next monster, in the file's order and
+  the first again after the last, changes its part of its `swap`'s kind (Arms, Legs or Feet) for that one, and the next time back.
+  The first change is on the first tick at or after `swap_every_seconds`, counted in ticks from the fight's first, so a run's changes
+  come at the same ticks in both engines. Every file a run's monsters use, their swaps' too, is loaded before the fight starts.
+  One that is dead changes too. An engine may merge a zombie's parts into one mesh, and what the merging costs then counts.
+- **The measurement** also has the mean number of monsters attacking, moving, standing and in view over the timed frames. One attacking is
+  in the attack's clip, not resting after it. One moving isn't attacking, and really goes faster than 0.4 m/s. One standing is any other
+  that is alive. One in view is alive, with its middle, half its height up, inside the camera's view. One out of view is still simulated.
+  M3's times are compared only with M3's, beside these counts: its pack starts mostly on the hero's floor, M2's all above it.
+
 Passes when: 300 monsters keep physics, animation and skins within their budgets on the desk machine's page, and 600 hold the budget
-on the desk machine natively. The page's figure at 600 and the laptop's at 300 are recorded, and the laptop's is given a bar.
+on the desk machine natively. The page's figure at 600 and the laptop's at 300 are recorded. The laptop's page holds at least 30
+frames a second at 300.
 
 ### M4. It looks like a dungeon
 
@@ -270,6 +295,6 @@ Both engines load the same files from assets/, glTF for models and levels, each 
 
 ## 5. Questions
 
-1. The laptop's budgets for M3 and M4.
+1. The laptop's budget for M4.
 2. M7's latency, correction rate and bandwidth figures.
 3. The measurement format's fields (docs/MEASUREMENTS.md), until both engines print it.

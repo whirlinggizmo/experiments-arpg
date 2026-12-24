@@ -112,3 +112,12 @@ textures at 1024. The tool also prints how far each swing steps, whose figures a
 
 assets/dungeon/ is KayKit's, but for one figure: tools/matte_dungeon.py sets each piece's roughness to 0.9, from 0.45, so that the stone doesn't
 shine under the sun. `--check` confirms it. The plain blocks the engines draw have the same roughness.
+
+## The horde's parts
+
+assets/models/horde/ holds M3's zombies in parts, for each detail (low, high) and body (female, male), each on its body's whole skeleton, and
+one atlas for them all. They are built from the same packs, in Blender:
+
+    blender -b --factory-startup --python tools/build_horde.py -- <packs folder> <360run's hero.glb> assets/models/horde
+
+Which parts each zombie wears, and M3's room, are in assets/m3.json, written by `python3 tools/make_horde_data.py`.
