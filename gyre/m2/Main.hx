@@ -95,7 +95,7 @@ class FightScene extends Scene {
 		// Its plain metals and leathers are one draw merged.
 		var ranger = new Model3d(resources.loadModelData(character(worn.body, worn.name)));
 		hero = world.root.add(new Hero(Model3d.fromModels([ranger], ranger), resources.loadAnimationData(character(worn.body, "Animations")),
-			room.navigation));
+			room.navigation, !measures));
 		ranger.dispose();
 		hero.group = FIGHTER_GROUP;
 		hero.isUnhurt = scripted;

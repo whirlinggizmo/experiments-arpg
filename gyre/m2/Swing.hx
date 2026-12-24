@@ -6,6 +6,8 @@ import Data.SwingData;
 class Swing {
 	// The seconds over which the hero is moved about the foot a stroke turns on.
 	static inline final TURN_SECONDS = .15;
+	// How long before and after its hit a stroke cuts, in its clip's seconds.
+	static inline final CUT_SECONDS = .1;
 	// The blends' seconds: into a stroke, from the last stroke to the first, off the legs as the hero moves, and out of the swing.
 	static inline final STROKE_BLEND = .08;
 	static inline final AGAIN_BLEND = .2;
@@ -41,6 +43,12 @@ class Swing {
 
 	/** Gets the last change's blend, in seconds. */
 	public var blend(default, null) = 0.;
+
+	/** Gets whether a stroke's blade is on its way through, around the time it hits. */
+	public var cuts(get, never):Bool;
+
+	function get_cuts():Bool
+		return stroke >= 0 && Math.abs(time - data.strokes[stroke].hit_seconds) <= CUT_SECONDS;
 
 	final data:SwingData;
 	// The stroke that is on, or -1 during its way back, or without a swing.

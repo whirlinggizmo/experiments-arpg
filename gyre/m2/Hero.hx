@@ -4,6 +4,8 @@ import helix.gyre.BlendSpace;
 import helix.gyre.Model3d;
 import helix.gyre.NavigationMesh3d;
 import helix.gyre.ResourceHandle;
+import helix.gyre.Trail3d;
+import helix.math.Vector3;
 
 /** The hero: moved by the keys with M1's two runs and their warp, facing the cursor, and swinging (`Swing`), with its whole body while it
 	stands and its upper body while it runs. */
@@ -18,6 +20,9 @@ class Hero extends Fighter {
 
 	/** Gets or sets whether hits don't count, as in the timed run. */
 	public var isUnhurt = false;
+
+	/** Gets the trail its blade leaves as it cuts, or null without one. */
+	public final trail:Null<Trail3d> = null;
 
 	/** Gets the swing. */
 	public final swing = new Swing(data.swing);
@@ -37,8 +42,9 @@ class Hero extends Fighter {
 
 		@param model  Its character.
 		@param clips  Its clips.
-		@param navigation  The level's navigation mesh. */
-	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, navigation:NavigationMesh3d) {
+		@param navigation  The level's navigation mesh.
+		@param trailed  Whether its blade leaves a trail. */
+	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, navigation:NavigationMesh3d, trailed:Bool) {
 		super(model, navigation, data.turn_rate);
 		model.animations.addAnimations(clips);
 		running.add(data.clips.idle, 0, 0);
@@ -47,6 +53,14 @@ class Hero extends Fighter {
 		model.animator.base.playBlendSpace(running, 0);
 		arms = model.animator.createAnimationLayer(UPPER);
 		warp = new Warp(model.animator, WHOLE, [UPPER, "spine_02", "spine_03"], "neck_01", "Head");
+		if (trailed) {
+			// From the blade's end at the hand, along it and .7 m past its point: about as far as a stroke hits.
+			trail = model.createBoneNode("hand_r").add(new Trail3d(new Vector3(-.03, .1, .11), new Vector3(.122, .403, 1.393)));
+			trail.emitting = false;
+			trail.lifetime = .2;
+			trail.color = 0x7090c0ff;
+			trail.endColor = 0x004070ff;
+		}
 		stand(data.start);
 	}
 
@@ -64,6 +78,8 @@ class Hero extends Fighter {
 		directionZ = z;
 		var moving = x != 0 || z != 0;
 		swing.tick(pressed, held, moving, standing, aim, facing, step);
+		if (trail != null)
+			trail.emitting = swing.cuts;
 		if (moving)
 			walk(x * data.run_speed, z * data.run_speed);
 		else

@@ -87,7 +87,13 @@ typedef MonsterData = {
 	turn_rate:Float,
 	health:Float,
 	path_ticks:Int,
-	clips:{idle:String, run:String, run_speed:haxe.DynamicAccess<Float>},
+	clips:{
+		idle:String,
+		walk:String,
+		walk_speed:Float,
+		run:String,
+		run_speed:haxe.DynamicAccess<Float>
+	},
 	attack:{
 		clip:String,
 		start_distance:Float,
@@ -97,7 +103,8 @@ typedef MonsterData = {
 		arc_degrees:Float,
 		damage:Float,
 		rest_seconds:Float,
-		lunge:Array<Array<Float>>
+		lunge:Array<Array<Float>>,
+		lunge_stops:Float
 	},
 	hit:{clip:String, seconds:Float},
 	death:{clips:Array<String>, respawn_seconds:Float},
