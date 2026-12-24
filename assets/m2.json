@@ -90,15 +90,15 @@
 		"path_ticks": 30,
 		"attack": {
 			"clip": "Zombie_Scratch",
-			"start_distance": 1.8,
+			"start_distance": 1.5,
 			"hit_seconds": 0.6,
 			"end_seconds": 1.1,
-			"reach": 1.5,
+			"reach": 1.2,
 			"arc_degrees": 90,
 			"damage": 5,
 			"rest_seconds": 0.4,
 			"lunge": [[0, 0], [0.3, 0], [0.6, 0.6]],
-			"lunge_stops": 1.2
+			"lunge_stops": 0.9
 		},
 		"hit": {"clip": "Hit_Chest", "seconds": 0.4},
 		"death": {"clips": ["Death01", "Death02"], "respawn_seconds": 4},
