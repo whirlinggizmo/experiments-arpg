@@ -46,12 +46,8 @@ class Hero extends Walker {
 	var space:BlendSpace;
 	var speed = 0.0;
 	var drawnFacing = 0.0;
-	// The swing's change that is drawn, whether it was on the whole body, the layer it plays on, and the seconds until it covers the clip
-	// before it, on the other.
+	// The swing's change that is drawn.
 	var drawn = 0;
-	var wasWhole = false;
-	var on = 0;
-	var covered = 0.0;
 	// The seconds a foot is still kept in its place, which foot, that place, and how far the model is off the hero for it; and how far the
 	// model is lifted, so that a blend of two stances stays on the floor.
 	var pinned = 0.0;
@@ -83,6 +79,7 @@ class Hero extends Walker {
 		space.add(data.clips.backward, 0, -1);
 		body.setAnimationLoop(true);
 		body.playBlendSpace(space, 0);
+		body.setLayerTimeScale(0, 0);
 		wasX = x;
 		wasZ = z;
 	}
@@ -136,44 +133,26 @@ class Hero extends Walker {
 		speed += ((moveX != 0 || moveZ != 0 ? 1 : 0) - speed) * (1 - Math.exp(-BLEND_RATE * delta));
 		body.setBlendPosition(0, warp.backward ? -speed : speed);
 		body.setAnimationTimeScale(SPEED / (warp.backward ? data.clips.backward_speed : data.clips.forward_speed));
-		showSwing(part, delta);
+		showSwing(part);
 		warp.apply(Warp.wrap(wanted - drawnFacing));
 		plant(part, delta);
 	}
 
 	// Plays the swing's clip at its place in it: the layer's own time is held, so what is drawn is the tick's, between the last two as the
-	// hero is. A clip played on a busy layer cuts to it, so two layers take turns: the clip before is held as it was, and the upper of the
-	// two fades, in over it or away from the new one.
-	function showSwing(part:Float, delta:Float) {
-		if (covered > 0) {
-			covered -= delta;
-			if (covered <= 0)
-				body.stopLayerAnimation(1 - on, 0);
-		}
+	// hero is. A clip fades in over the one before it, which holds still.
+	function showSwing(part:Float) {
 		if (drawn != swing.changes) {
 			drawn = swing.changes;
-			if (swing.clip == "") {
-				body.stopLayerAnimation(on, swing.blend);
-				body.stopLayerAnimation(1 - on, swing.blend);
-				covered = 0;
-			} else {
+			if (swing.clip == "")
+				body.stopLayerAnimation(0, swing.blend);
+			else {
 				if (swing.foot >= 0)
 					pin(swing.foot, part);
-				final last = on, busy = body.getLayerAnimation(last) >= 0;
-				on = busy ? 1 - last : 0;
-				body.playLayerAnimation(on, body.findAnimation(swing.clip), swing.whole ? WHOLE : UPPER, busy && on == 0 ? 0 : swing.blend,
-					false);
-				body.setLayerTimeScale(on, 0);
-				covered = 0;
-				if (busy && (on == 0 || (wasWhole && !swing.whole)))
-					body.stopLayerAnimation(last, swing.blend);
-				else if (busy)
-					covered = swing.blend;
+				body.playLayerAnimation(0, body.findAnimation(swing.clip), swing.whole ? WHOLE : UPPER, swing.blend, false);
 			}
-			wasWhole = swing.whole;
 		}
 		if (swing.clip != "")
-			body.setLayerTime(on, swing.before + (swing.clock - swing.before) * part);
+			body.setLayerTime(0, swing.before + (swing.clock - swing.before) * part);
 	}
 
 	// Notes where the foot a stroke turns on is drawn, to be kept there.

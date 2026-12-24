@@ -25,6 +25,7 @@ class Main {
 	// The burst goes every way.
 	static final SPREAD = Math.PI;
 
+	static var outfits:Array<Mesh>;
 	static var layer:Layer3d;
 	static var camera:Camera3d;
 	static var room:Room;
@@ -100,13 +101,13 @@ class Main {
 		for (i in 0...count) {
 			final one = data.monsters[i % data.monsters.length], body = data.outfits[one.outfit].body;
 			final monster = new Monster(layer, meshes[one.outfit], clips[body], body, i, most > 0 ? spots[i] : one.feet);
-			monster.body.setTint(Data.color(one.tint));
+			monster.body.setMaskTint(Data.color(one.tint));
 			if (blob)
 				monster.body.setShadowShape(ShadowShape.BLOB);
 			monsters.push(monster);
 		}
-		for (mesh in meshes.concat([dressed]))
-			Resource.release(mesh);
+		Resource.release(dressed);
+		outfits = meshes;
 		final look = data.burst;
 		burst = Emitter3d.create();
 		burst.setParent(layer);
@@ -126,6 +127,14 @@ class Main {
 		follow.setOffset(-UP_X * 7 / zoom, 10 / zoom, -UP_Z * 7 / zoom);
 		follow.setSmoothing(0);
 		Probe.setValue("m2.ready", 0);
+	}
+
+	// An outfit's skin is where its base color's alpha is 1: the part each monster's own tint colors.
+	static function maskSkin(mesh:Mesh) {
+		final material = mesh.getMaterial(0);
+		material.setTexture("tint_mask_texture", material.getTexture("base_color_texture"));
+		material.setInt("tint_mask_channel", 3);
+		Resource.release(mesh);
 	}
 
 	static function file(body:String, name:String):Mesh
@@ -167,6 +176,8 @@ class Main {
 		if (!ready && isLoaded()) {
 			ready = true;
 			hero.start();
+			for (mesh in outfits)
+				maskSkin(mesh);
 			for (monster in monsters)
 				monster.start();
 			if (most > 0)

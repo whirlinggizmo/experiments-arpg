@@ -147,7 +147,8 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
 - **The room** is M1's floors and outer walls, three of its stairs, the ramp, and walls inside on the lower floor. Every gap between
   pieces is at least 1.5 m or too narrow for the agent, so a path is open in both engines or in neither.
 - **The lighting, the shadows and the camera** are M1's, and every monster casts a shadow of its own shape. Colors in the file are
-  sRGB: a tint is decoded and multiplied with the outfit's color in linear light.
+  sRGB. A monster's tint is its skin's color: it is decoded, and multiplied in linear light with the outfit's base color where
+  that texture's alpha is 1, not at all where it is 0, and in part between.
 - **The characters** are on Quaternius's Universal skeleton (docs/MODELS.md): the hero the fantasy Ranger, 28,110 triangles, and
   the pack zombies in four outfits, each just under 6,000 in one material. Each outfit is one file on its body's skeleton, and
   each body has its own clips. The hero runs and doesn't walk in M2.

@@ -6,7 +6,8 @@
 modular-character-outfits-fantasy-source, and universal-base-characters-source, as they come. It writes, for each body (female, male):
 
 <body>/<Outfit>.glb    an outfit with a base character's head, one mesh on the body's skeleton, its textures made smaller. A monster's
-                       is reduced to about MONSTER triangles, and has one material, its textures side by side in one
+                       is reduced to about MONSTER triangles, and has one material, its textures side by side in one.
+                       Its skin is light gray, and the base color's alpha is 1 on it and 0 elsewhere, so that a tint may color it alone
 <body>/Animations.glb  the clips, fitted to the body, on its skeleton, without a mesh
 
 It prints how far each swing's root steps ahead, meters so far at 30 frames a second, at the body's legs' scale, for assets/m2.json.
@@ -35,9 +36,6 @@ FPS, MONSTER = 30, 6000
 # Each body's outfits: the file, and whether it is the hero's (its head trimmed under the hood, a sword in its hand) or a monster's.
 # BARE outfits leave the forearms and hands to the base character.
 BARE = {("male", "Peasant")}
-# What each monster's skin is multiplied by, the dead's: green, yellow, gray, and olive.
-SKINS = {("female", "Peasant"): (.56, .76, .50), ("male", "Peasant"): (.84, .78, .42), ("female", "Wizard"): (.66, .68, .70),
-         ("male", "Wizard"): (.56, .60, .36)}
 BODIES = {
     "female": {"head": "Regular_Female_OnlyHead", "outfits": [("Ranger", True), ("Peasant", False), ("Wizard", False)]},
     "male": {"head": "Regular_Male_OnlyHead", "outfits": [("Peasant", False), ("Wizard", False)]},
@@ -220,8 +218,8 @@ def uncover(skin):
     bm.free()
 
 
-def deaden(meshes, skin):
-    """Pales the skin, and multiplies its color by `skin`."""
+def pale(meshes):
+    """Makes the skin a light gray, its shading kept, for a tint to color."""
     for material in {slot.material for o in meshes for slot in o.material_slots if "Regular" in slot.material.name}:
         for node in material.node_tree.nodes:
             if node.type == "TEX_IMAGE" and node.image and "BaseColor" in node.image.name:
@@ -229,7 +227,7 @@ def deaden(meshes, skin):
                 node.image.pixels.foreach_get(pixels)
                 pixels = pixels.reshape(-1, node.image.channels)
                 gray = pixels[:, :3].mean(1, keepdims=True)
-                pixels[:, :3] = (pixels[:, :3] * .4 + gray * .6) * 1.6 * np.array(skin, dtype=np.float32)
+                pixels[:, :3] = (pixels[:, :3] * .15 + gray * .85) * (.72 / np.median(gray))
                 node.image.pixels.foreach_set(np.clip(pixels, 0, 1).ravel())
                 node.image.update()
 
@@ -254,6 +252,7 @@ def unite(mesh, name, cell):
     size = 2 * cell
     color = np.zeros((size, size, 3), dtype=np.float32)
     normal = np.full((size, size, 3), (.5, .5, 1), dtype=np.float32)
+    mask = np.zeros((size, size), dtype=np.float32)
     surface = np.full((size, size, 3), (1, .6, 0), dtype=np.float32)
     layer, at_index = mesh.uv_layers[0].data, {}
     for index, material in enumerate(mesh.materials):
@@ -263,6 +262,8 @@ def unite(mesh, name, cell):
         part = (slice(y * cell, (y + 1) * cell), slice(x * cell, (x + 1) * cell))
         found = pixels_of(material, "BaseColor", cell, wide)
         color[part] = found if found is not None else pixels_of(material, "T_Eye_Brown", cell, wide)
+        if material.name.startswith("MI_Regular"):
+            mask[part] = 1
         found = pixels_of(material, "Normal", cell, wide)
         if found is not None:
             normal[part] = found
@@ -284,15 +285,26 @@ def unite(mesh, name, cell):
     nodes, links = one.node_tree.nodes, one.node_tree.links
     shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
 
-    def texture(kind, pixels):
-        image = bpy.data.images.new(f"{name}_{kind}", size, size)
+    def texture(kind, pixels, alpha=None):
+        image = bpy.data.images.new(f"{name}_{kind}", size, size, alpha=alpha is not None)
+        image.alpha_mode = "CHANNEL_PACKED"  # the color under a 0 is kept
         image.colorspace_settings.name = "sRGB" if kind == "BaseColor" else "Non-Color"
-        image.pixels.foreach_set(np.dstack([pixels, np.ones((size, size), dtype=np.float32)]).ravel())
-        image.pack()
+        image.pixels.foreach_set(np.dstack([pixels, np.ones((size, size), dtype=np.float32) if alpha is None else alpha]).ravel())
+        if alpha is None:  # a JPEG, as the file keeps an image's own format
+            path = os.path.join(bpy.app.tempdir, f"{name}_{kind}.jpg")
+            image.file_format = "JPEG"
+            image.save(filepath=path, quality=90)
+            space = image.colorspace_settings.name
+            bpy.data.images.remove(image)
+            image = bpy.data.images.load(path)
+            image.name = f"{name}_{kind}"
+            image.colorspace_settings.name = space
+        else:
+            image.pack()
         node = nodes.new("ShaderNodeTexImage")
         node.image = image
         return node
-    links.new(texture("BaseColor", color).outputs["Color"], shader.inputs["Base Color"])
+    links.new(texture("BaseColor", color, mask).outputs["Color"], shader.inputs["Base Color"])
     bump = nodes.new("ShaderNodeNormalMap")
     links.new(texture("Normal", normal).outputs["Color"], bump.inputs["Color"])
     links.new(bump.outputs["Normal"], shader.inputs["Normal"])
@@ -426,7 +438,7 @@ for body, parts in BODIES.items():
             drop([o for o in meshes if o not in kept])
             meshes = kept
             reduce(meshes, MONSTER)
-            deaden(meshes, SKINS[body, outfit])
+            pale(meshes)
         size = 1024 if hero else 512
         for image in bpy.data.images:
             if max(image.size) > size:
@@ -436,4 +448,4 @@ for body, parts in BODIES.items():
         if not hero:
             unite(mesh.data, f"M_{body.capitalize()}_{outfit}", 512)
         print("OUTFIT", body, outfit, count, "triangles,", [m.name for m in mesh.data.materials])
-        write(os.path.join(OUT, body, outfit + ".glb"), [own, mesh], export_animations=False, export_image_format="JPEG", export_jpeg_quality=90)
+        write(os.path.join(OUT, body, outfit + ".glb"), [own, mesh], export_animations=False, export_image_format="JPEG" if hero else "AUTO", export_jpeg_quality=90)
