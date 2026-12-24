@@ -1,0 +1,7 @@
+# M3 for the web: `haxe build.web.hxml` writes bin/web/, a folder any static server serves. The suite's assets it
+# loads are copied into bin/web/assets/ from the suite's assets/ (SuiteAssets).
+common.hxml
+-D js-es=6
+-dce full
+--macro SuiteAssets.copy("bin/web", "assets.txt")
+--js bin/web/m3.js

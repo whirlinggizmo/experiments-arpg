@@ -1,0 +1,74 @@
+import wgf.*;
+
+/** M2's monster in the parts assets/m3.json gives it, one of which it changes for its swap and back. **/
+class Zombie extends Monster {
+	static inline final MOVES = 0.4;
+
+	/** How many times it has changed a part. **/
+	public var swaps(default, null) = 0;
+
+	final wardrobe:Wardrobe;
+	final wears:String;
+	final skin:Int;
+	final blob:Bool;
+	final names:Array<String>;
+	// The part's place among its parts, and the one it changes for next.
+	final slot:Int;
+	var other:String;
+	// The next look, until its mesh is merged.
+	var next:Null<Model> = null;
+
+	public function new(layer:Layer3d, wardrobe:Wardrobe, clips:Mesh, pack:Array<Monster>, index:Int, blob:Bool) {
+		final one = Horde.shared.monsters[index], mesh = wardrobe.merge(one.body, one.parts);
+		super(layer, mesh, clips, one.body, pack, index, one.feet);
+		Resource.release(mesh);
+		this.wardrobe = wardrobe;
+		this.blob = blob;
+		wears = one.body;
+		skin = Data.color(one.tint);
+		names = one.parts.copy();
+		other = one.swap;
+		final kind = other.split("_")[1];
+		slot = Lambda.findIndex(names, name -> name.split("_")[1] == kind);
+		dress(body);
+	}
+
+	override function start() {
+		wardrobe.paint(body.getMesh());
+		super.start();
+	}
+
+	/** Returns whether it lives and isn't attacking, and really goes faster than 0.4 m/s. **/
+	public function isMoving():Bool
+		return isAlive() && doing != ATTACKING && goesX * goesX + goesZ * goesZ > MOVES * MOVES;
+
+	/** Begins to change its part for its swap, or back; `redress` ends it. **/
+	public function swap() {
+		if (next != null)
+			return;
+		final off = names[slot];
+		names[slot] = other;
+		other = off;
+		final mesh = wardrobe.merge(wears, names);
+		next = Model.create(mesh);
+		Resource.release(mesh);
+		next.setAnimations(clips);
+		swaps++;
+	}
+
+	/** Shows the new look once it is merged, going on in the clip as the old one was. **/
+	public function redress() {
+		if (next == null || Resource.getStatus(next.getMesh()) != ResourceStatus.READY)
+			return;
+		wardrobe.paint(next.getMesh());
+		dress(next);
+		replace(next);
+		next = null;
+	}
+
+	function dress(model:Model) {
+		model.setMaskTint(skin);
+		if (blob)
+			model.setShadowShape(ShadowShape.BLOB);
+	}
+}

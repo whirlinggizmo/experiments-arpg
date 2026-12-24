@@ -1,0 +1,12 @@
+wgf-autopilot 1
+# The scripted fight with the horde: 300 find the hero, attack, die and change parts on the tick, and none leaves the room.
+at 0 wait m3.ready == 1
+at 60 expect m3.chasing > 200
+at 300 expect m3.out == 0
+at 600 expect m3.swaps == 40
+at 900 expect m3.out == 0
+at 900 expect m3.attacks > 10
+at 900 expect m3.landed > 0
+at 900 expect m3.deaths > 0
+at 900 expect m3.alive > 250
+at 900 end

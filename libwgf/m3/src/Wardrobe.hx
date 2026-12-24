@@ -1,0 +1,57 @@
+import wgf.*;
+
+/**
+	The zombies' parts, assets/models/horde/: files on each body's whole skeleton, whose textures are in one atlas. A zombie wears its parts
+	merged into one mesh, so it is one draw. Every part the run may use, the swaps' too, is loaded before the fight.
+**/
+class Wardrobe {
+	final detail:String;
+	final parts:Map<String, Mesh> = [];
+	final color = Texture.create("models/horde/BaseColor.png");
+	final normal = Texture.create("models/horde/Normal.jpg");
+	final surface = Texture.create("models/horde/ORM.jpg");
+
+	/** Loads what the first `count` monsters of the file wear, at a detail: low or high. **/
+	public function new(count:Int, detail:String) {
+		this.detail = detail;
+		for (i in 0...count) {
+			final one = Horde.shared.monsters[i];
+			for (name in one.parts)
+				part(one.body, name);
+			part(one.body, one.swap);
+		}
+	}
+
+	/** Returns whether every part and the atlas are loaded. **/
+	public function isReady():Bool {
+		for (mesh in parts)
+			if (Resource.getStatus(mesh) == ResourceStatus.PENDING)
+				return false;
+		return Resource.getStatus(color) != ResourceStatus.PENDING && Resource.getStatus(normal) != ResourceStatus.PENDING
+			&& Resource.getStatus(surface) != ResourceStatus.PENDING;
+	}
+
+	/** Merges parts into a mesh, which is the caller's to release. **/
+	public function merge(body:String, names:Array<String>):Mesh
+		return Mesh.createMerged([for (name in names) part(body, name)], part(body, "Head"));
+
+	/** Draws a merged mesh, once it is READY, with the atlas; its base color's alpha is where the skin's tint goes. **/
+	public function paint(mesh:Mesh) {
+		for (slot in 0...mesh.getMaterialCount()) {
+			final material = mesh.getMaterial(slot);
+			material.setTexture("base_color_texture", color);
+			material.setTexture("normal_texture", normal);
+			material.setTexture("metallic_roughness_texture", surface);
+			material.setTexture("occlusion_texture", surface);
+			material.setTexture("tint_mask_texture", color);
+			material.setInt("tint_mask_channel", 3);
+		}
+	}
+
+	function part(body:String, name:String):Mesh {
+		final path = 'models/horde/$detail/$body/$name.glb';
+		if (!parts.exists(path))
+			parts[path] = Mesh.create(path);
+		return parts[path];
+	}
+}

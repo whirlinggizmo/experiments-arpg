@@ -25,6 +25,7 @@ class Measurement {
 	final game:Array<Float> = [];
 	final steps:Array<Float> = [];
 	final alive:Array<Float> = [];
+	final means:Map<String, Array<Float>> = [];
 	var draws = 0.0;
 	var triangles = 0.0;
 	var last = 0.0;
@@ -52,6 +53,13 @@ class Measurement {
 	/** Notes how many monsters are alive in this frame. **/
 	public function living(count:Int)
 		alive.push(count);
+
+	/** Notes a count of this frame's, whose mean over the timed frames is in the line under its name. **/
+	public function counted(name:String, count:Int) {
+		if (!means.exists(name))
+			means[name] = [];
+		means[name].push(count);
+	}
 
 	/** Records the frame before's figures, and prints the line after the last timed frame.
 
@@ -105,6 +113,8 @@ class Measurement {
 			Reflect.setField(line, "counts", counts);
 		if (alive.length > 0)
 			Reflect.setField(line, "alive", round(mean(alive.slice(-TIMED))));
+		for (name => values in means)
+			Reflect.setField(line, name, round(mean(values.slice(-TIMED))));
 		print(line);
 		return true;
 	}
