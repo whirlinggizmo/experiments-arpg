@@ -11,7 +11,8 @@ import wgf.*;
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
 	of the file's places are filled (300); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `msaa=0` draws without smoothed edges;
-	`sided=2` draws the hero's back faces too; `detail=high` dresses them in the parts for a close camera; `shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse.
+	`sided=2` draws the hero's back faces too; `detail=high` dresses them in the parts for a close camera; `shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse;
+	`filter` is how the shadows' edges are filtered, `hard`, `soft` (the default) or `softer`; `map` is the shadow map's size (2048).
 
 	Probes: m3.ready, m3.chasing, m3.attacking, m3.alive, m3.attacks, m3.landed, m3.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m3.slashes (the hero's strokes that reached their hit), m3.close (the pairs of monsters whose capsules overlap), m3.out (the monsters outside the
@@ -87,7 +88,12 @@ class Main {
 		sun.lookAt(0.6, -2, -1, 0, 1, 0);
 		sun.setShadowCasting(!(App.hasOption("shadows") && App.getOption("shadows") == "none"));
 		sun.setShadowDistance(30);
-		sun.setShadowMapSize(2048);
+		sun.setShadowMapSize(App.getOptionInt("map", 2048));
+		sun.setShadowFilter(switch App.hasOption("filter") ? App.getOption("filter") : "soft" {
+			case "hard": LightShadowFilter.HARD;
+			case "softer": LightShadowFilter.SOFTER;
+			default: LightShadowFilter.SOFT;
+		});
 		sun.setParent(layer);
 		layer.setAmbient(Color.make(128, 144, 176, 255), 0.5);
 
