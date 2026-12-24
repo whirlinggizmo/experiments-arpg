@@ -1,12 +1,17 @@
 wgf-autopilot 1
-# The scripted fight: the pack finds the hero, attacks land, monsters die, a stroke hits every 1.2 seconds, and none leaves the room. How
-# many are alive isn't checked until steering keeps them apart: stacked on one spot, one stroke kills dozens.
+# The scripted fight: the pack finds the hero, attacks land, monsters die, a stroke hits every 1.2 seconds, and none leaves the room. The
+# pack keeps apart: no two overlap on the way, few do in the fight, where lunges and the hero's running mix them, and no stroke kills
+# dozens stacked on one spot.
 at 0 wait m2.ready == 1
 at 60 expect m2.chasing > 40
+at 120 expect m2.close == 0
 at 300 expect m2.out == 0
+at 600 expect m2.close < 40
 at 900 expect m2.out == 0
 at 900 expect m2.attacks > 10
 at 900 expect m2.landed > 0
 at 900 expect m2.deaths > 0
+at 900 expect m2.close < 40
+at 900 expect m2.alive > 35
 at 900 expect m2.slashes == 12
 at 900 end

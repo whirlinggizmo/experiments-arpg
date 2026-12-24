@@ -12,16 +12,18 @@ enum abstract Doing(Int) {
 }
 
 /**
-	A monster: it runs to the hero along a path on the navmesh, attacks within reach with a lunge, is hurt and dies, and rises from the
-	ground at its place. Each tick decides all of it from the seconds it has been at it, not from the clip drawn. Its numbers are assets/m2.json's.
+	A monster: it runs to the hero as one of the navmesh's crowd, going around the others, attacks within reach with a lunge, is hurt
+	and dies, and rises from the ground at its place. Each tick decides all of it from the seconds it has been at it, not from the clip drawn. Its numbers are assets/m2.json's.
 
-	Monsters don't go around one another yet: that is the steering libwgf doesn't have.
+	The crowd steers it only while it chases. Otherwise its velocity is its own, and the others still go around it; the dead aren't in it.
 **/
 class Monster extends Walker {
 	static inline final FADE = 0.2;
-	static inline final MOST_CORNERS = 32;
+	// It runs from the first speed up, and stands from the second down (m/s): held up by the others, it doesn't run in place.
+	static inline final RUNS_FROM = 0.6;
+	static inline final STANDS_FROM = 0.3;
 	static final data = Data.shared.monster;
-	static final found:Array<Float> = [for (_ in 0...3 * MOST_CORNERS) 0.0];
+	static final velocity = new Vec3();
 
 	public var doing(default, null) = IDLE;
 
@@ -33,11 +35,8 @@ class Monster extends Walker {
 
 	final index:Int;
 	final home:Array<Float>;
-	final path:Array<Float> = [for (_ in 0...3 * MOST_CORNERS) 0.0];
-	var corners = 0;
-	var corner = 0;
-	// Whether it has just appeared: its first path is found at once, the next ones on its own ticks.
-	var fresh = true;
+	final agent:NavAgent;
+	var joined = false;
 	var idle = -1;
 	var run = -1;
 	var attack = -1;
@@ -53,6 +52,7 @@ class Monster extends Walker {
 	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, body:String, index:Int, home:Array<Float>) {
 		super(layer, mesh, clips, data.turn_rate, home[0], home[1], home[2]);
 		runs = data.run_speed / (body == "male" ? data.clips.run_speed.male : data.clips.run_speed.female);
+		agent = actor;
 		this.index = index;
 		this.home = home;
 	}
@@ -82,8 +82,10 @@ class Monster extends Walker {
 	}
 
 	/** Does a tick's worth: chases, attacks, or waits. **/
-	public function tick(nav:Navmesh, hero:Hero, ticks:Int, delta:Float) {
+	public function tick(nav:Navmesh, hero:Hero, delta:Float) {
 		look();
+		if (!joined && doing != DEAD)
+			join(nav, hero);
 		final before = clock;
 		clock += delta;
 		switch doing {
@@ -92,8 +94,6 @@ class Monster extends Walker {
 				if (clock >= data.death.respawn_seconds) {
 					health = data.health;
 					stand(home[0], home[1], home[2]);
-					corners = 0;
-					fresh = true;
 					become(RISING);
 				}
 			case RISING:
@@ -127,7 +127,7 @@ class Monster extends Walker {
 					if (Math.abs(Warp.wrap(heading - facing)) < 0.1)
 						become(ATTACKING);
 				} else
-					chase(nav, hero, ticks, delta);
+					chase(delta);
 		}
 	}
 
@@ -139,35 +139,40 @@ class Monster extends Walker {
 			return false;
 		}
 		deaths++;
+		agent.remove();
+		joined = false;
 		become(DEAD);
 		return true;
 	}
 
-	function chase(nav:Navmesh, hero:Hero, ticks:Int, delta:Float) {
-		if (fresh || (ticks + index) % data.path_ticks == 0) {
-			fresh = false;
-			corners = nav.findPath(x, y - Walker.HEIGHT / 2, z, hero.x, hero.y - Walker.HEIGHT / 2, hero.z, found);
-			for (i in 0...3 * corners)
-				path[i] = found[i];
-			corner = 1;
-		}
-		var dx = 0.0, dz = 0.0, distance = 0.0;
-		while (corner < corners) {
-			dx = path[3 * corner] - x;
-			dz = path[3 * corner + 2] - z;
-			distance = Math.sqrt(dx * dx + dz * dz);
-			if (distance >= 0.15)
-				break;
-			corner++;
-		}
-		if (corner >= corners) {
-			move(0, 0);
+	function join(nav:Navmesh, hero:Hero) {
+		joined = true;
+		agent.add(nav);
+		agent.setSpeed(data.run_speed);
+		// The crowd's places around the hero are at the reach: just inside where an attack starts.
+		agent.setReach(data.attack.start_distance - 0.1);
+		agent.setTargetActor(hero.actor);
+		agent.setSteered(false);
+	}
+
+	// The crowd sets its velocity, and it turns to where that goes.
+	function chase(delta:Float) {
+		agent.setSteered(true);
+		agent.getVelocity(velocity);
+		final speed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+		if (speed > RUNS_FROM)
+			become(CHASING);
+		else if (speed < STANDS_FROM)
 			become(IDLE);
-			return;
-		}
-		become(CHASING);
-		move(dx / distance * data.run_speed, dz / distance * data.run_speed);
-		turn(Math.atan2(dx, dz), delta);
+		if (doing == CHASING)
+			turn(Math.atan2(velocity.x, velocity.z), delta);
+	}
+
+	// Moves by itself: the crowd leaves its velocity alone.
+	override function move(vx:Float, vz:Float) {
+		if (joined)
+			agent.setSteered(false);
+		super.move(vx, vz);
 	}
 
 	// Moves by the lunge's distance over this tick, along the attack's heading; the arcade body stops it at a wall, and the hero stops

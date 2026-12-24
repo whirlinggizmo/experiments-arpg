@@ -156,10 +156,11 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
   has come on the first tick at or after it. What is drawn follows, so a machine that doesn't draw works out the same. Seconds are
   real ones, but for the hero's strokes, whose times are their clips' own. A clip that ends before its time is up holds its last
   frame, and one that doesn't is left.
-- **The pack** is 50 monsters, each with its place, outfit and tint. A monster runs to the hero along a path it finds again every
-  30 ticks, on the ticks where the tick's number plus its own (its place in the file, from 0) is a multiple of 30, so the searches
-  are spread. It also finds one on the tick it first runs, or runs again after it comes back. How it goes around the others is
-  each engine's own.
+- **The pack** is 50 monsters, each with its place, outfit and tint. A monster runs to the hero along a path found in
+  the tick it first runs, or runs again after it comes back. When it is found again, and how it goes around the others, is each
+  engine's own. A game that finds the paths itself does so every `path_ticks`, on the ticks where the tick's number plus the
+  monster's own (its place in the file, from 0) is a multiple of it, so the searches are spread. libwgf's agents find theirs again
+  once the hero has moved a quarter of the way that is left, the searches sharing a limit a tick, and don't read `path_ticks`.
 - **Distances** (`start_distance`, `reach`) are between centers, across the ground, and count only while the two stand within 0.9
   m of each other in height, half the agent's, so nothing hits up through the raised floor's edge.
 - **A monster's attack** starts within `start_distance` of the hero, hits at `hit_seconds` if the hero is within `reach` and the

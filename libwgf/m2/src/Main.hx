@@ -2,7 +2,7 @@ import wgf.*;
 
 /**
 	The ARPG suite's M2 on libwgf, a pack fight (docs/SPEC.md): 50 monsters find the hero through the room, fight and die, and come back.
-	What both engines share is assets/m2.json. In progress: the monsters don't go around one another yet.
+	What both engines share is assets/m2.json.
 
 	WASD moves the hero relative to the camera, facing the cursor; a mouse button or Space attacks, again and again while held. Shift held,
 	the hero stands where it is, and attacks in place. The bar is the hero's health.
@@ -35,7 +35,6 @@ class Main {
 	static var scripted = false;
 	static var seconds = 0.0;
 	static var heading = 0.0;
-	static var ticks = 0;
 	static var slashes = 0;
 	static var frames = 0;
 	static var burst:Emitter3d;
@@ -152,7 +151,6 @@ class Main {
 	static function tick() {
 		if (!ready)
 			return;
-		ticks++;
 		if (most > 0) {
 			for (monster in monsters)
 				if (monster.actor.isEnabled())
@@ -169,13 +167,19 @@ class Main {
 					burst.burstAt(data.burst.count, monster.x, monster.y - Walker.HEIGHT / 2 + data.burst.height, monster.z);
 		}
 		for (monster in monsters)
-			monster.tick(room.nav, hero, ticks, delta);
+			monster.tick(room.nav, hero, delta);
 	}
 
 	static function frame() {
 		if (!ready && isLoaded()) {
 			ready = true;
 			hero.start();
+			if (most == 0) {
+				// The pack goes around the hero, which the keys move, not the crowd.
+				final agent:NavAgent = hero.actor;
+				agent.add(room.nav);
+				agent.setSteered(false);
+			}
 			for (mesh in outfits)
 				maskSkin(mesh);
 			for (monster in monsters)
