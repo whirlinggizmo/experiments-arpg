@@ -12,7 +12,7 @@ import wgf.*;
 	of the file's (all); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `crowd=600` times a
 	growing crowd of zombies in place of the fight (Crowd.hx); `msaa=0` draws without smoothed edges;
-	`shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse.
+	`sided=1` draws the characters' front faces alone; `shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse.
 
 	Probes: m2.ready, m2.chasing, m2.attacking, m2.alive, m2.attacks, m2.landed, m2.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m2.slashes (the hero's strokes that reached their hit), m2.close (the pairs of monsters whose capsules overlap), m2.out (the monsters outside the
@@ -26,6 +26,7 @@ class Main {
 	static final SPREAD = Math.PI;
 
 	static var outfits:Array<Mesh>;
+	static var heroes:Mesh;
 	static var layer:Layer3d;
 	static var camera:Camera3d;
 	static var room:Room;
@@ -105,8 +106,8 @@ class Main {
 				monster.body.setShadowShape(ShadowShape.BLOB);
 			monsters.push(monster);
 		}
-		Resource.release(dressed);
 		outfits = meshes;
+		heroes = dressed;
 		final look = data.burst;
 		burst = Emitter3d.create();
 		burst.setParent(layer);
@@ -180,8 +181,13 @@ class Main {
 				agent.add(room.nav);
 				agent.setSteered(false);
 			}
+			if (App.getOptionInt("sided", 2) == 1)
+				for (mesh in outfits.concat([heroes]))
+					for (i in 0...mesh.getMaterialCount())
+						mesh.getMaterial(i).setDoubleSided(false);
 			for (mesh in outfits)
 				maskSkin(mesh);
+			Resource.release(heroes);
 			for (monster in monsters)
 				monster.start();
 			if (most > 0)
