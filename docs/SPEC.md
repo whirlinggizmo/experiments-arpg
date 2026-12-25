@@ -193,6 +193,7 @@ What both engines share is in [assets/m2.json](../assets/m2.json), its units in 
 - **The burst** is as a monster dies, from `height` above the feet, its particles thrown every way, opaque squares that face the camera, unlit. The
   seed is for one engine's runs to repeat: the engines' generators differ.
 - **The hero** without health is back at its start with its health whole.
+- **What a hit looks like** is each engine's own: a flash of the one struck, and a flinch of the hero that doesn't stop a stroke or change its place.
 - **The timed run's hero** runs M1's circle for 2 s, stands for 2 s, and so on, the circle's turn waiting while it stands. It
   faces the nearest living monster, presses its attack every 1.2 s, and doesn't lose health. Which monster is nearest differs
   between the engines, as their steering does, so their frames aren't the same.

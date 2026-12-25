@@ -8,6 +8,9 @@ class Walker {
 	public static final HEIGHT = Data.shared.agent.height;
 
 	static inline final GRAVITY = 20.0;
+	// A hit's flash: how white it starts, and the seconds it lasts.
+	static inline final FLASH = 0.14;
+	static inline final FLASHES = 0.14;
 
 	static final place = new Vec3();
 	static final velocity = new Vec3();
@@ -26,6 +29,7 @@ class Walker {
 	public var facing(default, null) = 0.0;
 
 	final turnRate:Float;
+	var flash = 0.0;
 
 	/** Creates a walker standing with its feet at a place; it doesn't fall until `start`. **/
 	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, turnRate:Float, x:Float, feet:Float, z:Float) {
@@ -69,6 +73,14 @@ class Walker {
 		actor.setStepHeight(Data.shared.agent.step_height);
 		actor.setGravity(GRAVITY);
 		actor.setSolidMask(Room.SOLID);
+	}
+
+	/** Lets a hit's flash fade. **/
+	function dim(delta:Float) {
+		if (flash <= 0)
+			return;
+		flash = Math.max(0, flash - delta / FLASHES);
+		body.setInstanceValue(flash * FLASH);
 	}
 
 	/** Reads where the walker is. **/

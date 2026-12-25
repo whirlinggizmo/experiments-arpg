@@ -26,6 +26,7 @@ enum abstract Gait(Int) {
 **/
 class Monster extends Walker {
 	static inline final FADE = 0.2;
+	static inline final STRUCK = 0.05;
 	// A gait begins at the first speed and ends at the second (m/s), so one near the edge doesn't flicker; and it is held a while.
 	static inline final WALKS_FROM = 0.2;
 	static inline final STANDS_BELOW = 0.1;
@@ -117,6 +118,7 @@ class Monster extends Walker {
 			join(room, hero);
 		final before = clock;
 		clock += delta;
+		dim(delta);
 		switch doing {
 			case DEAD:
 				move(0, 0);
@@ -164,6 +166,7 @@ class Monster extends Walker {
 	/** Hurts the monster, and returns whether that killed it. **/
 	public function harm(damage:Float):Bool {
 		health -= damage;
+		flash = 1;
 		if (health > 0) {
 			become(HURT);
 			return false;
@@ -255,7 +258,7 @@ class Monster extends Walker {
 	function become(next:Doing) {
 		if (next == doing && next != HURT)
 			return;
-		final fade = doing == DEAD ? 0 : FADE; // back at its place, it stands at once
+		final fade = doing == DEAD ? 0 : next == HURT ? STRUCK : FADE; // struck, it reacts at once; back at its place, it stands at once
 		doing = next;
 		clock = 0;
 		if (next == ATTACKING)

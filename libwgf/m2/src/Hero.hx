@@ -16,6 +16,9 @@ class Hero extends Walker {
 	static inline final UPPER = "spine_01";
 	static inline final BLEND_RATE = 10.0;
 	static inline final FADE = 0.2;
+	// A struck hero flinches for this long, and not again until as long after.
+	static inline final FLINCHES = 0.35;
+	static inline final FLINCH_APART = 0.8;
 	// How long the foot a stroke turns on is kept where it stands, and how fast the model is then eased back over the hero.
 	static inline final PIN = 0.2;
 	static inline final UNPIN_RATE = 3.0;
@@ -58,6 +61,9 @@ class Hero extends Walker {
 
 	// The swing's change that is drawn.
 	var drawn = 0;
+	// The seconds since the flinch that is on began, or since the last one did.
+	var flinch = FLINCH_APART;
+	var struck = false;
 	// The seconds a foot is still kept in its place, which foot, that place, and how far the model is off the hero for it; and how far the
 	// model is lifted, so that a blend of two stances stays on the floor.
 	var pinned = 0.0;
@@ -129,6 +135,8 @@ class Hero extends Walker {
 		if (unhurt)
 			return;
 		health -= damage;
+		flash = 1;
+		struck = true;
 		if (health <= 0) {
 			final start = data.start;
 			health = data.health;
@@ -154,6 +162,8 @@ class Hero extends Walker {
 		body.setBlendPosition(0, warp.backward ? -speed : speed);
 		body.setAnimationTimeScale(SPEED / (warp.backward ? data.clips.backward_speed : data.clips.forward_speed));
 		showSwing(part);
+		showFlinch(delta);
+		dim(delta);
 		warp.apply(Warp.wrap(wanted - drawnFacing));
 		plant(part, delta);
 	}
@@ -176,6 +186,20 @@ class Hero extends Walker {
 			body.setLayerTime(0, time);
 		if (trailed)
 			trail.setEmitting(swing.cuts(time));
+	}
+
+	// Plays the flinch over the upper body, unless a stroke is on, which nothing stops: then a hit only flashes.
+	function showFlinch(delta:Float) {
+		final was = flinch;
+		flinch += delta;
+		if (struck && swing.clip == "" && flinch >= FLINCH_APART) {
+			flinch = 0;
+			body.playLayerAnimation(1, body.findAnimation(Data.shared.monster.hit.clip), UPPER, 0.05, false);
+		} else if (was < FLINCHES && (flinch >= FLINCHES || swing.clip != "")) {
+			flinch = Math.max(flinch, FLINCHES);
+			body.stopLayerAnimation(1, 0.12);
+		}
+		struck = false;
 	}
 
 	// Notes where the foot a stroke turns on is drawn, to be kept there.
