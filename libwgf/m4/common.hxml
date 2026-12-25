@@ -1,0 +1,11 @@
+# The ARPG suite's M4 on libwgf, through its Haxe binding: what every build of it shares.
+-lib libwgf
+-cp ../shared
+# The fight is M2's and the zombies M3's; a class in src/ replaces theirs of the same name. What M3's read of its file, M4's has too.
+-cp ../m2/src
+-cp ../m3/src
+-cp src
+--main Main
+--macro wgf.macro.Build.assemble()
+-resource ../../assets/m2.json@m2
+-resource ../../assets/m4.json@m3

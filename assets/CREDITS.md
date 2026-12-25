@@ -11,6 +11,10 @@ Every file in assets/, with its author, source and licence. A file is added here
 | dungeon/ (203 pieces as .glb, each embedding dungeon_texture.png, also kept beside them, their roughness changed by tools/matte_dungeon.py) | Kay Lousberg (www.kaylousberg.com) | KayKit Dungeon Remastered 1.0, github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0, its Assets/gltf | CC0 1.0, its LICENSE.txt kept as dungeon/LICENSE.txt |
 | materials/PavingStones150/ | ambientCG (ambientcg.com) | PavingStones150, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
 | materials/Bricks113A/ | ambientCG (ambientcg.com) | Bricks113A, 1K JPG: Color, NormalGL, Roughness, AmbientOcclusion | CC0 1.0 |
+| keep/Wall_*, keep/T_UnevenBrick_*, keep/T_WoodTrim_* | Based on Quaternius's work | Medieval Village MegaKit (the Standard version) | CC0 1.0, its licence file kept as keep/License_Village.txt |
+| keep/T_Trim_* and the other pieces, but for the floor, the glow and the marker | Based on Quaternius's work | Fantasy Props MegaKit (the Pro version) | CC0 1.0, its licence file kept as keep/License_Props.txt |
+| keep/Flagstones* | Based on Kenney's work (www.kenney.nl) | Retro Textures Fantasy 1.0, its floor_stone_pattern textures, redrawn by tools/build_keep.py | CC0 1.0, its licence file kept as keep/License_Floor.txt |
+| keep/Glow.png, keep/Marker_*.png | The suite's own | Glow.png by hand, the marker by tools/make_marker.py | CC0 1.0 |
 
 models/female/License.txt is the pack's own, as it came. Its title names the Ultimate Modular Males pack, the file Quaternius ships
 with both packs. Its licence, CC0 1.0, is the same. models/male/License.txt is the men's pack's, as it came.

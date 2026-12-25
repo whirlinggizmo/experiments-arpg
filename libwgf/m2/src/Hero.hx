@@ -41,15 +41,21 @@ class Hero extends Walker {
 	var wasZ = 0.0;
 	var wasFacing = 0.0;
 	var wanted = 0.0;
-	var moveX = 0.0;
-	var moveZ = 0.0;
+
+	/** The way the keys move the hero in this tick, a direction or 0. **/
+	public var moveX(default, null) = 0.0;
+
+	public var moveZ(default, null) = 0.0;
 
 	// The frame's, from here on.
 	var trail:Trail3d = 0;
 	var warp:Warp;
 	var space:BlendSpace;
 	var speed = 0.0;
-	var drawnFacing = 0.0;
+
+	/** The heading the hero is drawn facing, in this frame. **/
+	public var drawnFacing(default, null) = 0.0;
+
 	// The swing's change that is drawn.
 	var drawn = 0;
 	// The seconds a foot is still kept in its place, which foot, that place, and how far the model is off the hero for it; and how far the

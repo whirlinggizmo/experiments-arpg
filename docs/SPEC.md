@@ -243,10 +243,33 @@ Torches along the walls, spell lights that move, blood and scorch marks on the f
 An engine needs: many lights per pixel (clustered forward or another way), point lights that cast shadows, normal maps, decals (a
 texture projected onto the level), bloom and color grading, and particles that are textured, animated and lit, with trails.
 
-The kit's pieces map into its atlas, so a tiling material can't be laid on them. M4's floors and walls are pieces of their own, the
-suite's, whose texture coordinates span the tile, drawn with the ambientCG materials. The kit provides the stairs, trims and props.
+What both engines share is in assets/m4.json, in meters, and assets/keep/, whose pieces are .gltf files with their textures beside them,
+shared by name:
 
-Passes when: 64 lights in view, 4 of them casting shadows, hold the budget on the laptop.
+- **The fight** is M2's, with the first 50 of M3's zombies, their parts and swaps too, in this hall's places.
+- **The hall** is one floor, open to the camera on two sides. `floor` is a tile over a grid, both ends included, its parts 2 m wide. `walls` and
+  `props` are drawn, and `solids` and `unseen` are the boxes that collide and make the navmesh, with a floor under them at 0; what is drawn doesn't
+  collide. Front faces alone are drawn.
+- **A wall fades** while it hides the hero: every piece with the same number in `fades` goes to `fade.alpha` over `fade.seconds`, and back, when a
+  straight line from the camera to the hero meets one of the boxes with that number.
+- **Colors** are sRGB, as "#rrggbb", lit in linear light. `ambient` is even, its color times its `intensity`, as M1's. The tone mapping is
+  M1's, at `exposure`. There isn't a sun.
+- **A light** is a point light at `at`, its `intensity` in candelas, with the falloff and the `range` of glTF's KHR_lights_punctual. A `kind` says what it is
+  from and changes nothing.
+- **A flame's intensity** at `t` seconds is `intensity * (1 - depth / 2 * (1 + sin(2 pi s) * sin(2 pi (1.7 s + phase))))`, where `s = t * rate + phase`.
+- **A spell light** goes around `at` at its height: at `t` it is at `(x + radius * cos a, z + radius * sin a)`, where
+  `a = 2 pi (t / seconds + phase)` of its `path`. A negative `seconds` goes the other way.
+- **The seconds** `t` are the fight's ticks, over 60, from its first, and the part of a tick a frame is drawn at.
+- **The hero's light** is a spot straight down, `offset` from the hero's feet, whose `cone` is its inner and outer angles from its direction, in radians.
+- **Shadows** are cast by the lights whose `casts` is true, the same ones for the whole run, and by the hero's: 4 together. The characters, the props and the walls inside the hall cast; the floor, the outer walls, the torches' holders and the candles don't.
+- **The flames** are drawn where `flames` says each piece burns, in the piece's own space, as each engine likes.
+- **The marker** under the hero is the game's, not the comparison's.
+- **The measurement** also has `lights`, the mean number of lights whose range reaches the camera's view over the timed frames, and the
+  GPU's time for each pass where the target can measure it.
+
+Decals, bloom, grading and lit particles have their numbers added to the file as they are built.
+
+Passes when: 64 lights in view, 4 of them casting shadows, hold 30 frames a second on the laptop's page at 1920x1080, with 50 monsters.
 
 ### M5. Loot and UI
 
@@ -291,10 +314,11 @@ Both engines load the same files from assets/, glTF for models and levels, each 
   m, a wall 3 m high, a stair's step 0.375 and a doorway about 2.06 high against the characters' 1.83. Both engines read the scale from
   the level file, and build collision from the same scaled transforms.
 - **Materials:** ambientCG's PavingStones150 (floors) and Bricks113A (walls), CC0, in assets/materials/, at 1K: color, normal
-  (OpenGL's convention, as glTF's), roughness and ambient occlusion.
+  (OpenGL's convention, as glTF's), roughness and ambient occlusion. No milestone draws them now.
+- **M4's hall:** Quaternius's Medieval Village and Fantasy Props MegaKits (CC0), and a floor laid out as Kenney's Retro Textures Fantasy (CC0), in
+  assets/keep/ (docs/MODELS.md).
 
 ## 5. Questions
 
-1. The laptop's budget for M4.
-2. M7's latency, correction rate and bandwidth figures.
-3. The measurement format's fields (docs/MEASUREMENTS.md), until both engines print it.
+1. M7's latency, correction rate and bandwidth figures.
+2. The measurement format's fields (docs/MEASUREMENTS.md), until both engines print it.

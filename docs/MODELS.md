@@ -113,6 +113,17 @@ textures at 1024. The tool also prints how far each swing steps, whose figures a
 assets/dungeon/ is KayKit's, but for one figure: tools/matte_dungeon.py sets each piece's roughness to 0.9, from 0.45, so that the stone doesn't
 shine under the sun. `--check` confirms it. The plain blocks the engines draw have the same roughness.
 
+## The hall's pieces
+
+assets/keep/ holds M4's walls, props and floor, made from the packs as they are downloaded:
+
+    python3 tools/build_keep.py --village <Medieval Village MegaKit> --props <Fantasy Props MegaKit> --floor <Retro Textures Fantasy>
+
+The kits' textures are made 1024 and shared by name. The walls' plaster side is left out, and their hollow tops, ends and backs are closed with their
+own stone. The floor's slabs are laid out as Kenney's flagstones, and drawn by the tool: their shades, wear, dirt and thin seams, 2048 for 8 m.
+`python3 tools/make_marker.py` draws the marker under the hero. The hall itself, its lights and its monsters' places are in assets/m4.json, written
+by `python3 tools/make_keep_data.py`, whose `--plan` draws it from above.
+
 ## The horde's parts
 
 assets/models/horde/ holds M3's zombies in parts, for each detail (low, high) and body (female, male), each on its body's whole skeleton, and

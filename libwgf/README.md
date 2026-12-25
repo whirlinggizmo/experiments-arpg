@@ -48,6 +48,7 @@ node tools/run_web.cjs libwgf/m1/bin/web --machine desk --out libwgf/results.jso
   the timed run's hero, `--monsters` is how many, and `autopilot/fight.autopilot` checks it.
 - [m3](m3/): the horde, from assets/m3.json, on M2's fight. `--monsters` is how many (300), and `filter` and `map` change the sun's
   shadow.
+- [m4](m4/): the look of a dungeon, from assets/m4.json: M3's zombies in a hall lit by torches, candles and spells.
 - [shared](shared/): what the milestones share: the measurement line, the assets' copier, the orientation warp.
 
 M3 is accepted on the desk machine by its means, not by its 95th percentiles, which docs/SPEC.md also asks for (libwgf 56023fd5; the ranges

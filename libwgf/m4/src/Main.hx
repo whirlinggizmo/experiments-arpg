@@ -1,0 +1,307 @@
+import wgf.*;
+
+/**
+	The ARPG suite's M4 on libwgf, the look of a dungeon (docs/SPEC.md): M2's fight with M3's zombies, in a hall lit by torches, candles and spells.
+	What both engines share is assets/m2.json and assets/m4.json.
+
+	WASD moves the hero relative to the camera, facing the cursor; a mouse button or Space attacks, again and again while held. Shift held,
+	the hero stands where it is, and attacks in place. The bar is the hero's health.
+
+	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
+	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
+	of the file's places are filled (50); `feet=1` logs where the hero's
+	toes are each frame; `zoom` brings the camera closer; `msaa=0` draws without smoothed edges; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
+	`sided=2` draws the hero's back faces too; `detail=high` dresses them in the parts for a close camera; `shadows=blob` casts each monster's as an ellipse;
+	`hero` is the strength of the hero's own light (1); `marker=0` leaves out the marker under the hero.
+
+	Probes: m4.ready, m4.chasing, m4.attacking, m4.alive, m4.attacks, m4.landed, m4.deaths (the attacks
+	begun, the blows that hit, and the deaths so far), m4.slashes (the hero's strokes that reached their hit), m4.close (the pairs of monsters whose capsules overlap), m4.out (the monsters outside the
+	room's walls or under its floor).
+**/
+class Main {
+	static final UP_X = -Math.sin(Math.PI / 4);
+	static final UP_Z = -Math.cos(Math.PI / 4);
+	static final data = Data.shared;
+	// The burst goes every way.
+	static final SPREAD = Math.PI;
+
+	static var wardrobe:Wardrobe;
+	static var heroes:Mesh;
+	static var layer:Layer3d;
+	static var camera:Camera3d;
+	static var room:Room;
+	static var lights:Lights;
+	static var flames:Flames;
+	static var marker:Null<Marker> = null;
+	static var hero:Hero;
+	static final monsters:Array<Monster> = [];
+	// The same ones, as what they wear.
+	static final zombies:Array<Zombie> = [];
+	// The ticks of the fight, and the changes of a part so far.
+	static var ticks = 0;
+	static var swaps = 0;
+	static var ready = false;
+	static var scripted = false;
+	static var seconds = 0.0;
+	static var heading = 0.0;
+	static var slashes = 0;
+	static var frames = 0;
+	static var burst:Emitter3d;
+	static var measurement:Null<Measurement> = null;
+
+	static final mouse = new Vec2();
+	static final from = new Vec3();
+	static final along = new Vec3();
+	static final view = new Vec4();
+	static final rayActors:Array<Actor> = [0];
+	static final rayHits:Array<Float> = [for (_ in 0...7) 0.0];
+
+	static function main() {
+		Window.setTitle("libwgf: ARPG M4");
+		Window.setResizable(true);
+		if (App.getOptionInt("msaa", 4) > 0)
+			Window.setFlags(WindowFlag.MSAA);
+		Presentation.set(PresentationMode.EXPAND, 1280, 720);
+		Runtime.run(init, tick, frame, null);
+	}
+
+	static function init() {
+		App.enableGltf();
+		App.enableShadows();
+		App.enableArcade3d();
+		App.enableEmitters();
+		App.enableTrails();
+		Asset.setHost("assets");
+		final measured = App.getOptionInt("measure", 0) == 1;
+		final horde = Horde.shared.monsters, count = Std.int(Math.min(App.getOptionInt("monsters", 50), horde.length));
+		scripted = measured || App.getOptionInt("script", 0) == 1;
+		if (measured)
+			measurement = new Measurement("M4", App.hasOption("machine") ? App.getOption("machine") : "desk", {monsters: count});
+		Debug.setFpsVisible(!measured);
+		Render.setClearColor(Data.color(Keep.shared.background));
+
+		layer = Layer3d.create();
+		camera = Camera3d.create();
+		camera.setFov(0.87);
+		camera.setClip(0.3, 120);
+		layer.setCamera(camera);
+		layer.setTonemap(Layer3dTonemap.NEUTRAL, Keep.shared.exposure);
+		final ambient = Keep.shared.ambient;
+		layer.setAmbient(Data.color(ambient.color), ambient.intensity * App.getOptionFloat("ambient", 1));
+		lights = new Lights(layer, App.getOptionFloat("hero", 1));
+		flames = new Flames(layer);
+
+		room = new Room(layer);
+		final clips = ["female" => file("female", "Animations"), "male" => file("male", "Animations")];
+		final start = Horde.shared.hero_start, dressed = file(data.hero.outfit.body, data.hero.outfit.name);
+		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], start[0], start[1], start[2]);
+		hero.unhurt = scripted;
+		if (App.getOptionInt("marker", 1) == 1)
+			marker = new Marker(hero);
+		hero.trailed = App.getOptionInt("trail", measured ? 0 : 1) == 1;
+		wardrobe = new Wardrobe(count, App.hasOption("detail") ? App.getOption("detail") : "low");
+		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
+		for (i in 0...count) {
+			final zombie = new Zombie(layer, wardrobe, clips[horde[i].body], monsters, i, blob);
+			monsters.push(zombie);
+			zombies.push(zombie);
+		}
+		heroes = dressed;
+		final look = data.burst;
+		burst = Emitter3d.create();
+		burst.setParent(layer);
+		burst.setSeed(look.seed);
+		burst.setMax(look.count * count);
+		burst.setLife(look.life[0], look.life[1]);
+		burst.setColor(Data.color(look.color_start), Data.color(look.color_end));
+		burst.setSize(look.size_start, look.size_end, 0);
+		burst.setGravity(0, -look.gravity, 0);
+		final speed = (look.speed[0] + look.speed[1]) / 2;
+		burst.setVelocity(0, speed, 0, SPREAD, (look.speed[1] - speed) / speed);
+		burst.setAlphaMode(AlphaMode.OPAQUE, 0.5);
+		final follow:Follow = camera;
+		follow.setTarget(hero.actor);
+		follow.setMode(FollowMode.FIXED);
+		final zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
+		follow.setOffset(-UP_X * 7 / zoom, 10 / zoom, -UP_Z * 7 / zoom);
+		follow.setSmoothing(0);
+		Probe.setValue("m4.ready", 0);
+	}
+
+	static function file(body:String, name:String):Mesh
+		return Mesh.create('models/universal/$body/$name.glb');
+
+	// Whether a zombie's middle is inside the camera's view.
+	static function isSeen(zombie:Zombie):Bool {
+		camera.worldToScreen(zombie.x, zombie.y, zombie.z, from);
+		Presentation.getVisible(view);
+		return from.z >= 0 && from.z <= 1 && from.x >= view.x && from.x <= view.x + view.z && from.y >= view.y && from.y <= view.y + view.w;
+	}
+
+	static function isLoaded():Bool {
+		if (!room.isReady() || !hero.isLoaded() || !wardrobe.isReady())
+			return false;
+		for (monster in monsters)
+			if (!monster.isLoaded())
+				return false;
+		return true;
+	}
+
+	static function tick() {
+		if (!ready)
+			return;
+		final delta = Loop.getTickDeltaTime();
+		final swing = data.hero.swing;
+		control(delta);
+		if (hero.striking) {
+			slashes++;
+			for (monster in monsters)
+				if (monster.isAlive() && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees) && monster.harm(swing.damage))
+					burst.burstAt(data.burst.count, monster.x, monster.y - Walker.HEIGHT / 2 + data.burst.height, monster.z);
+		}
+		for (monster in monsters)
+			monster.tick(room, hero, delta);
+		// The next one changes a part, every so many seconds of ticks.
+		ticks++;
+		while (zombies.length > 0 && ticks * delta >= (swaps + 1) * Horde.shared.swap_every_seconds - 1e-6)
+			zombies[swaps++ % zombies.length].swap();
+		for (zombie in zombies)
+			zombie.redress();
+	}
+
+	static function frame() {
+		if (!ready && isLoaded()) {
+			ready = true;
+			hero.start();
+			// The pack goes around the hero, which the keys move, not the crowd.
+			final agent:NavAgent = hero.actor;
+			agent.add(room.nav);
+			agent.setSteered(false);
+			if (App.getOptionInt("sided", 1) == 1)
+				for (i in 0...heroes.getMaterialCount())
+					heroes.getMaterial(i).setDoubleSided(false);
+			Resource.release(heroes);
+			for (monster in monsters)
+				monster.start();
+			Probe.setValue("m4.ready", 1);
+		}
+		if (ready) {
+			final started = haxe.Timer.stamp();
+			hero.show(Loop.getFrameDeltaTime());
+			lights.show((ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime(), hero.x, hero.z);
+			(camera : Actor).getWorldPosition(from);
+			room.fade(Loop.getFrameDeltaTime(), from, hero.x, hero.y, hero.z);
+			if (marker != null)
+				marker.show(Loop.getFrameDeltaTime());
+			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z);
+			if (measurement != null) {
+				measurement.posed(haxe.Timer.stamp() - started);
+				var alive = 0, attacking = 0, moving = 0, seen = 0;
+				for (zombie in zombies)
+					if (zombie.isAlive()) {
+						alive++;
+						if (zombie.doing == ATTACKING)
+							attacking++;
+						else if (zombie.isMoving())
+							moving++;
+						if (isSeen(zombie))
+							seen++;
+					}
+				measurement.living(alive);
+				measurement.counted("attacking", attacking);
+				measurement.counted("moving", moving);
+				measurement.counted("standing", alive - attacking - moving);
+				measurement.counted("in_view", seen);
+			} else
+				report();
+		}
+		layer.draw();
+		if (ready && measurement == null) {
+			Draw.rectangle(20, 680, 300, 20, Color.make(40, 20, 20, 255));
+			Draw.rectangle(20, 680, 300 * hero.health / data.hero.health, 20, Color.make(200, 40, 40, 255));
+		}
+		// The timed frames are the fight's: the warm-up starts once everything is loaded.
+		if (ready && measurement != null && measurement.record(++frames))
+			App.quit();
+	}
+
+	// Reads the tick's input, or the script's, and moves the hero by it.
+	static function control(delta:Float) {
+		if (scripted) {
+			// M1's circle, run and stood by turns, facing the nearest living monster.
+			final script = data.script, before = seconds;
+			seconds += delta;
+			final runs = seconds % (script.run_seconds + script.stand_seconds) < script.run_seconds;
+			if (runs)
+				heading += script.turn_rate * delta;
+			var near:Null<Monster> = null, best = Math.POSITIVE_INFINITY;
+			for (monster in monsters) {
+				final dx = monster.x - hero.x, dy = monster.y - hero.y, dz = monster.z - hero.z, d = dx * dx + dy * dy + dz * dz;
+				if (monster.isAlive() && d < best) {
+					best = d;
+					near = monster;
+				}
+			}
+			final mx = runs ? Math.cos(heading) : 0, mz = runs ? Math.sin(heading) : 0;
+			hero.tick(mx, mz, near != null ? near.x : hero.x + mx, near != null ? near.z : hero.z + mz,
+				Std.int(seconds / script.slash_every_seconds) != Std.int(before / script.slash_every_seconds), false, false, delta);
+			return;
+		}
+		final right = (Keyboard.isDown(KeyboardKey.D) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.A) ? 1 : 0);
+		final up = (Keyboard.isDown(KeyboardKey.W) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.S) ? 1 : 0);
+		var mx = -right * UP_Z + up * UP_X, mz = right * UP_X + up * UP_Z;
+		final length = Math.sqrt(mx * mx + mz * mz);
+		if (length > 0) {
+			mx /= length;
+			mz /= length;
+		}
+		final holding = Keyboard.isDown(KeyboardKey.LEFT_SHIFT) || Keyboard.isDown(KeyboardKey.RIGHT_SHIFT);
+		if (holding)
+			mx = mz = 0;
+		Mouse.getPosition(mouse);
+		camera.screenToOrigin(mouse.x, mouse.y, from);
+		camera.screenToDirection(mouse.x, mouse.y, along);
+		final aimed = (layer : Collider).castRay(from.x, from.y, from.z, along.x, along.y, along.z, 200, Room.SOLID, rayActors, rayHits) > 0;
+		hero.tick(mx, mz, aimed ? rayHits[0] : hero.x + mx, aimed ? rayHits[2] : hero.z + mz,
+			Mouse.isPressed(MouseButton.LEFT) || Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE),
+			Mouse.isDown(MouseButton.LEFT) || Mouse.isDown(MouseButton.RIGHT) || Keyboard.isDown(KeyboardKey.SPACE), holding, delta);
+	}
+
+	static function report() {
+		var attacks = 0, landed = 0, deaths = 0, alive = 0;
+		for (monster in monsters) {
+			attacks += monster.attacks;
+			landed += monster.landed;
+			deaths += monster.deaths;
+			if (monster.isAlive())
+				alive++;
+		}
+		Probe.setValue("m4.attacks", attacks);
+		Probe.setValue("m4.landed", landed);
+		Probe.setValue("m4.slashes", slashes);
+		if (App.getOptionInt("feet", 0) == 1)
+			hero.log();
+		Probe.setValue("m4.deaths", deaths);
+		Probe.setValue("m4.swaps", swaps);
+		Probe.setValue("m4.alive", alive);
+		var chasing = 0, attacking = 0, close = 0, out = 0;
+		for (i in 0...monsters.length) {
+			final a = monsters[i];
+			if (a.doing == CHASING)
+				chasing++;
+			else if (a.doing == ATTACKING)
+				attacking++;
+			if (Math.abs(a.x) > 20 || Math.abs(a.z) > 16 || a.y < 0.5)
+				out++;
+			for (j in i + 1...monsters.length) {
+				final b = monsters[j], dx = a.x - b.x, dz = a.z - b.z;
+				if (dx * dx + dz * dz < 4 * Walker.RADIUS * Walker.RADIUS && Math.abs(a.y - b.y) < Walker.HEIGHT)
+					close++;
+			}
+		}
+		Probe.setValue("m4.chasing", chasing);
+		Probe.setValue("m4.attacking", attacking);
+		Probe.setValue("m4.close", close);
+		Probe.setValue("m4.out", out);
+	}
+}
