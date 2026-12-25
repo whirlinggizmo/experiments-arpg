@@ -50,7 +50,7 @@ class Monster extends Fighter {
 	static inline final STAIR_LEFT = 6.;
 	// How far ahead the way there is to be clear, and how near two of the pack are crowded.
 	static inline final AHEAD = 1.;
-	static inline final CROWDED = .9;
+	public static inline final CROWDED = .9;
 	// How near that place it turns to the hero again, and how far the hero moves for it to do so at once.
 	static inline final THERE = .6;
 	static inline final LEFT = 2.;
@@ -73,7 +73,7 @@ class Monster extends Fighter {
 	final index:Int;
 	final navigation:NavigationMesh3d;
 	final room:Level;
-	final pack:Array<Monster>;
+	final crowd:Crowd;
 	final home:Array<Float>;
 	final runPace:Float;
 	var health = data.health;
@@ -92,8 +92,12 @@ class Monster extends Fighter {
 	// The seconds it has been held up, how often it has gone around, the seconds left of doing so, where to, and where the hero was.
 	var held = 0.;
 	var turns = 0;
-	var around = 0.;
-	final aside = new Vector3();
+	public var around(default, null) = 0.;
+	public final aside = new Vector3();
+
+	/** The crowd's last count it was in (Crowd). */
+	public var countedAt = 0;
+
 	var least = 0.;
 	var asideSpeed = 0.;
 	// Whether it goes by a stair, the stair's far end, and whether it is on its way there.
@@ -107,15 +111,15 @@ class Monster extends Fighter {
 		@param model  Its character.
 		@param clips  Its body's clips.
 		@param level  The room, with its navigation mesh.
-		@param pack  Every monster, this one included once it is added.
+		@param crowd  The pack's places, this one's included once it is added.
 		@param index  Its place in the file, from 0.
 		@param home  Its place's feet, x, y and z.
 		@param body  Its body's name, for the pace of its run. */
-	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, level:Level, pack:Array<Monster>, index:Int, home:Array<Float>, body:String) {
+	public function new(model:Model3d, clips:ResourceHandle<AnimationData>, level:Level, crowd:Crowd, index:Int, home:Array<Float>, body:String) {
 		super(model, level.navigation, data.turn_rate);
 		room = level;
 		navigation = level.navigation;
-		this.pack = pack;
+		this.crowd = crowd;
 		this.index = index;
 		this.home = home;
 		runPace = data.run_speed / data.clips.run_speed[body];
@@ -193,6 +197,7 @@ class Monster extends Fighter {
 					lastZ = home[2];
 					wayX = wayZ = 0;
 					enabled = true;
+					crowd.changed(this);
 					fresh = true;
 					become(Rising);
 				}
@@ -301,6 +306,7 @@ class Monster extends Fighter {
 		heroWas.copyFrom(h);
 		around = byStair ? STAIR_SECONDS : AROUND_SECONDS;
 		agent.speed = asideSpeed;
+		crowd.changed(this);
 	}
 
 	// Takes a place as the one to go around to when it is open, the way there is clear and it costs the least so far. Returns whether it is.
@@ -353,18 +359,9 @@ class Monster extends Fighter {
 	}
 
 	// How many others stand near a place or are on their way around to it.
-	function crowding(x:Float, z:Float):Int {
-		var count = 0;
-		for (other in pack) {
-			if (other == this || !other.enabled)
-				continue;
-			var p = other.transform.position, to = other.aside;
-			if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < CROWDED * CROWDED
-				|| other.around > 0 && (to.x - x) * (to.x - x) + (to.z - z) * (to.z - z) < CROWDED * CROWDED)
-				count++;
-		}
-		return count;
-	}
+	function crowding(x:Float, z:Float):Int
+		return crowd.count(x, z, this);
+
 
 	// A number from 0 to 1 of its own for each count, the same in every run.
 	function varied(count:Int):Float

@@ -26,6 +26,7 @@ abstract class Fight extends Scene {
 
 	final world = new SceneLayer3d();
 	final monsters:Array<Monster> = [];
+	final crowd:Crowd;
 	var room:Level;
 	var hero:Hero;
 	var burst:ParticleEmitter3d;
@@ -63,6 +64,7 @@ abstract class Fight extends Scene {
 		this.mostMonsters = mostMonsters;
 		monsterCount = Std.int(Math.max(0, Math.min(config.getInt("monsters", usualMonsters), mostMonsters)));
 		background = 0xff0b0d12;
+		crowd = new Crowd(monsters, Monster.CROWDED);
 	}
 
 	static function character(body:String, name:String):String
@@ -89,7 +91,7 @@ abstract class Fight extends Scene {
 	// A monster added to the pack, at its place's feet.
 	function addMonster(model:Model3d, body:String, feet:Array<Float>):Void {
 		var clips = application.resources.loadAnimationData(character(body, "Animations"));
-		var monster = world.root.add(new Monster(model, clips, room, monsters, monsters.length, feet, body));
+		var monster = world.root.add(new Monster(model, clips, room, crowd, monsters.length, feet, body));
 		monster.group = FIGHTER_GROUP;
 		monsters.push(monster);
 	}
@@ -181,6 +183,7 @@ abstract class Fight extends Scene {
 					burst.burst(data.burst.count, p.x, p.y - data.agent.height / 2 + data.burst.height, p.z);
 				}
 		tickMore(step);
+		crowd.begin();
 		for (monster in monsters)
 			monster.tick(hero, ticks, step);
 	}
