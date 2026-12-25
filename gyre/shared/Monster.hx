@@ -23,8 +23,9 @@ class Monster extends Fighter {
 	static inline final BLEND = .2;
 	// How nearly it faces the hero as it attacks, in radians.
 	static inline final FACED = .1;
-	// The speeds from which a chase is drawn walking and running, and how much slower it is drawn so still.
-	static inline final WALKS = .4;
+	// The speeds from which a chase is drawn walking and running, and how much slower it is drawn so still. A walk starts almost at once,
+	// its legs as slow as it is, as one drawn standing slides.
+	static inline final WALKS = .15;
 	static inline final RUNS = 1.7;
 	static inline final SLOWER = .6;
 	// How much of its movement its way takes on in a tick, and the angle under which it turns more slowly, in radians.
@@ -33,6 +34,8 @@ class Monster extends Fighter {
 	// Held up by the others for so many seconds, and up to as many more, it goes around to an open place near the hero, one of so many
 	// directions at each of these distances, for so many seconds at most.
 	static inline final PATIENCE = .7;
+	// Slower than this, one on its way around is held up too.
+	static inline final GOES = .3;
 	static inline final DIRECTIONS = 12;
 	static final AROUND = [2.6, 4.2, 6., 8.];
 	static inline final AROUND_SECONDS = 5.;
@@ -268,7 +271,7 @@ class Monster extends Fighter {
 		// Held up by the others, it stands and watches the hero; on its way, it faces the way it goes.
 		var toward = next > 0 ? Math.atan2(wayX, wayZ) : headingTo(hero);
 		turnTo(toward, step * Math.min(1, Math.abs(Warp.wrap(toward - facing)) / TURNS));
-		held = next == 2 || around > 0 && next > 0 ? 0 : held + step;
+		held = next == 2 || around > 0 && pace > GOES ? 0 : held + step;
 		if (held > PATIENCE * (1 + varied(turns))) {
 			held = 0;
 			turns++;
