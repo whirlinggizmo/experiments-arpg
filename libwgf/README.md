@@ -62,5 +62,8 @@ Two of the five native runs also have a mean over 3 ms for animation and skins (
 longer by about the same factor, while the processor's clock goes between 0.8 and 5.4 GHz and the main thread moves between fast and
 slow cores, so the clock is the likely cause. The laptop's page holds 30.6 and 30.7 frames a second at 300; its GPU is what limits it.
 
+libwgf d7d1b085 has a shadow lookup of the sun's own, and the laptop's page holds 38.2 and 36.9 with it at 300. The desk's means are within
+the budgets above in its runs too, and its 95th percentiles of animation and skins on the page, and of both natively at 600, still aren't.
+
 [crowd.jsonl](crowd.jsonl) is how many zombies the laptop draws, from M2's `crowd` option, which isn't a milestone's run: each line's `steps` are
 the times as the crowd grows, and its `variant` what was changed. `models=low` had zombies of 2,000 triangles, which aren't in the suite.
