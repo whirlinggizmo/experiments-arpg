@@ -48,7 +48,11 @@ figures:
 | The game's own code | 2 | 0.6-0.7 / 1.0 | 2.3-2.4 / 2.7-3.2 | 0.9-1.0 / 1.2-1.3 |
 
 Natively at 600 the means of physics and of the game's own code are over their budgets, and the frame's isn't. One of the four frames' 95th
-percentiles is over too, 16.8. The page at 600 is recorded and has no bar. The laptop's page at 300 isn't timed yet.
+percentiles is over too, 16.8. The page at 600 is recorded and has no bar.
 
-These runs had the machine to themselves. Earlier ones of the same build, beside other work, were slower: native frames at 600 of 13.4-13.9 with
+The laptop's page at 300 doesn't hold the 30 frames a second docs/SPEC.md asks for: 25.7 to 26.4 over four runs, 37.9 to 39.0 ms between frames.
+The main thread's work is 22.9 to 23.8 ms of that, with 95th percentiles of 30.3 to 31.4, so the rest is probably its GPU's. Physics is the most
+of that work, 11.6 to 12.3 ms, as each frame has 2.3 fixed steps on average.
+
+The desk's runs had the machine to themselves. Earlier ones of the same build, beside other work, were slower: native frames at 600 of 13.4-13.9 with
 95th percentiles of 18.2-19.5, and the page's at 300 from 8.8 to 12.9.
