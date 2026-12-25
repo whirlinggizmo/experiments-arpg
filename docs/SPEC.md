@@ -251,8 +251,9 @@ shared by name:
 - **The hall** is one floor, open to the camera on two sides. `floor` is a tile over a grid, both ends included, its parts 2 m wide. `walls` and
   `props` are drawn, and `solids` and `unseen` are the boxes that collide and make the navmesh, with a floor under them at 0; what is drawn doesn't
   collide. Front faces alone are drawn.
-- **A wall fades** while it hides the hero: every piece with the same number in `fades` goes to `fade.alpha` over `fade.seconds`, and back, when a
-  straight line from the camera to the hero meets one of the boxes with that number.
+- **A wall opens** where it hides the hero: a piece whose `opens` is true isn't drawn within `hole.inner` meters of the straight line from the
+  camera to the hero's middle, on the camera's side of the hero, and is whole past `hole.outer`, the edge between them as each engine likes.
+  It still casts its whole shadow.
 - **Colors** are sRGB, as "#rrggbb", lit in linear light. `ambient` is even, its color times its `intensity`, as M1's. The tone mapping is
   M1's, at `exposure`. There isn't a sun.
 - **A light** is a point light at `at`, its `intensity` in candelas, with the falloff and the `range` of glTF's KHR_lights_punctual. A `kind` says what it is

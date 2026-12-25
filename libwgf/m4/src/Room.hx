@@ -2,7 +2,7 @@ import wgf.*;
 
 /**
 	M4's hall, as assets/m4.json has it. What is drawn isn't what is solid: the walls' faces are shells, and the props have thousands of
-	triangles, so the monsters and the hero meet the file's boxes, which aren't drawn.
+	triangles, so the monsters and the hero meet the file's boxes, which aren't drawn. A wall inside the hall has a hole in it where it would hide the hero.
 **/
 class Room {
 	/** The collision layer of what is solid: the boxes, the floor under them, and the near walls. **/
@@ -12,8 +12,12 @@ class Room {
 
 	final pieces:Array<Mesh> = [];
 	final layer:Layer3d;
-	// The walls inside the hall by their number: their pieces, their boxes, and how much of each is drawn, 1 for the whole.
-	final fading:Map<Int, {models:Array<Model>, boxes:Array<Keep.Box>, share:Float}> = [];
+	// The pieces that open where they hide the hero, each with whether it is a torch's holder, and the hole's materials.
+	final opening:Array<{model:Model, holder:Bool}> = [];
+	final holes:Array<Material> = [];
+	// The camera and the hero's middle, as of the last frame shown.
+	final eye = new Vec3();
+	final hero = new Vec3();
 
 	public function new(layer:Layer3d) {
 		this.layer = layer;
@@ -30,19 +34,18 @@ class Room {
 		}
 		for (p in data.walls) {
 			final model = piece(p);
-			if (p.fades != null)
-				wall(p.fades).models.push(model);
+			if (p.opens == true)
+				opening.push({model: model, holder: false});
 			else
 				model.setShadowCasting(false);
 		}
-		for (b in data.solids)
-			if (b.fades != null)
-				wall(b.fades).boxes.push(b);
-		// What burns doesn't shadow its own light.
 		for (p in data.props) {
 			final model = piece(p);
+			// What burns doesn't shadow its own light.
 			if (Reflect.hasField(data.flames, p.piece))
 				model.setShadowCasting(false);
+			if (p.opens == true)
+				opening.push({model: model, holder: true});
 		}
 
 		final level = Actor.create();
@@ -78,46 +81,57 @@ class Room {
 		return Resource.getStatus(nav) == ResourceStatus.READY;
 	}
 
-	function wall(number:Int) {
-		if (!fading.exists(number))
-			fading[number] = {models: [], boxes: [], share: 1.0};
-		return fading[number];
+	/** Gives the pieces that open the hole's material (shaders/wall.glsl), once their files are loaded. **/
+	public function start() {
+		final shader = Shader.create("shaders/wall.wgfshader"), made:Map<String, Material> = [];
+		for (piece in opening)
+			dress(piece.model, shader, piece.holder ? 1 : 0, made);
+		Resource.release(shader);
 	}
 
-	/** Fades the walls between the camera and the hero, whose middle is at (`x`, `y`, `z`), and brings the others back. **/
-	public function fade(delta:Float, camera:Vec3, x:Float, y:Float, z:Float) {
-		final to = Keep.shared.fade;
-		for (one in fading) {
-			var hides = false;
-			for (b in one.boxes)
-				for (up in [-0.7, 0, 0.8])
-					hides = hides || meets(b, camera, x, y + up, z);
-			final share = hides ? Math.max(to.alpha, one.share - delta / to.seconds) : Math.min(1, one.share + delta / to.seconds);
-			if (share == one.share)
+	// Draws every part of a file's tree with the hole's shader, with that part's own textures.
+	function dress(actor:Actor, shader:Shader, metal:Float, made:Map<String, Material>) {
+		for (i in 0...actor.getChildCount()) {
+			final child = actor.getChild(i);
+			dress(child, shader, metal, made);
+			if (child.getKind() != ActorKind.MODEL || (child : Model).getMesh().isNone())
 				continue;
-			one.share = share;
-			for (model in one.models)
-				model.setTint(Color.make(255, 255, 255, Math.round(share * 255)));
-		}
-	}
-
-	// Whether the straight way from the camera to a place meets a box, widened by the hero's radius.
-	static function meets(b:Keep.Box, from:Vec3, x:Float, y:Float, z:Float):Bool {
-		final starts = [from.x, from.y, from.z], ends = [x, y, z];
-		var near = 0.0, far = 1.0;
-		for (i in 0...3) {
-			final half = b.size[i] / 2 + (i == 1 ? 0 : Walker.RADIUS), way = ends[i] - starts[i], off = b.center[i] - starts[i];
-			if (Math.abs(way) < 1e-6) {
-				if (Math.abs(off) > half)
-					return false;
-				continue;
+			final model:Model = child, mesh = model.getMesh();
+			for (slot in 0...mesh.getMaterialCount()) {
+				final key = '${(mesh : Int)}:$slot';
+				if (!made.exists(key)) {
+					final own = mesh.getMaterial(slot), material = Material.createCustom(shader);
+					for (name => from in ["color_tex" => "base_color_texture", "normal_tex" => "normal_texture", "surface_tex" => "metallic_roughness_texture"]) {
+						material.setTexture(name, own.getTexture(from));
+						material.setTextureSampling(name, TextureWrap.REPEAT, TextureWrap.REPEAT, TextureFilter.LINEAR);
+					}
+					material.setFloat("inner", Keep.shared.hole.inner);
+					material.setFloat("outer", Keep.shared.hole.outer);
+					material.setFloat("metal", metal);
+					made[key] = material;
+					holes.push(material);
+				}
+				model.setMaterial(slot, made[key]);
 			}
-			final a = (off - half) / way, c = (off + half) / way;
-			near = Math.max(near, Math.min(a, c));
-			far = Math.min(far, Math.max(a, c));
 		}
-		// One that the hero's own place is in, widened, hides nothing: the hero stands before it.
-		return near < far && near < 0.98;
+	}
+
+	/** Opens the walls between the camera and the hero, whose middle is at (`x`, `y`, `z`). **/
+	public function show(camera:Vec3, x:Float, y:Float, z:Float) {
+		eye.set(camera.x, camera.y, camera.z);
+		hero.set(x, y, z);
+		for (material in holes)
+			material.setVec3("hero", x, y, z);
+	}
+
+	/** Returns whether a place is where the hole is whole: in front of the hero, within the hole's inner radius of the line to the camera. **/
+	public function isOpen(x:Float, y:Float, z:Float):Bool {
+		final wx = hero.x - eye.x, wy = hero.y - eye.y, wz = hero.z - eye.z, far = Math.sqrt(wx * wx + wy * wy + wz * wz);
+		if (far < 1e-6)
+			return false;
+		final px = x - eye.x, py = y - eye.y, pz = z - eye.z, along = (px * wx + py * wy + pz * wz) / far;
+		final ox = px - wx * along / far, oy = py - wy * along / far, oz = pz - wz * along / far;
+		return along < far && Math.sqrt(ox * ox + oy * oy + oz * oz) < Keep.shared.hole.inner;
 	}
 
 	function piece(placed:Keep.Placed):Model {

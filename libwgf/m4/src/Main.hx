@@ -12,7 +12,8 @@ import wgf.*;
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `msaa=0` draws without smoothed edges; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`sided=2` draws the hero's back faces too; `detail=high` dresses them in the parts for a close camera; `shadows=blob` casts each monster's as an ellipse;
-	`hero` is the strength of the hero's own light (1); `marker=0` leaves out the marker under the hero.
+	`hero` is the strength of the hero's own light (1); `marker=0` leaves out the marker under the hero;
+	`hx` and `hz` start the hero at another place.
 
 	Probes: m4.ready, m4.chasing, m4.attacking, m4.alive, m4.attacks, m4.landed, m4.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m4.slashes (the hero's strokes that reached their hit), m4.close (the pairs of monsters whose capsules overlap), m4.out (the monsters outside the
@@ -94,7 +95,7 @@ class Main {
 		room = new Room(layer);
 		final clips = ["female" => file("female", "Animations"), "male" => file("male", "Animations")];
 		final start = Horde.shared.hero_start, dressed = file(data.hero.outfit.body, data.hero.outfit.name);
-		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], start[0], start[1], start[2]);
+		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], App.getOptionFloat("hx", start[0]), start[1], App.getOptionFloat("hz", start[2]));
 		hero.unhurt = scripted;
 		if (App.getOptionInt("marker", 1) == 1)
 			marker = new Marker(hero);
@@ -181,6 +182,7 @@ class Main {
 				for (i in 0...heroes.getMaterialCount())
 					heroes.getMaterial(i).setDoubleSided(false);
 			Resource.release(heroes);
+			room.start();
 			for (monster in monsters)
 				monster.start();
 			Probe.setValue("m4.ready", 1);
@@ -190,10 +192,10 @@ class Main {
 			hero.show(Loop.getFrameDeltaTime());
 			lights.show((ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime(), hero.x, hero.z);
 			(camera : Actor).getWorldPosition(from);
-			room.fade(Loop.getFrameDeltaTime(), from, hero.x, hero.y, hero.z);
+			room.show(from, hero.x, hero.y, hero.z);
 			if (marker != null)
 				marker.show(Loop.getFrameDeltaTime());
-			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z);
+			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
 			if (measurement != null) {
 				measurement.posed(haxe.Timer.stamp() - started);
 				var alive = 0, attacking = 0, moving = 0, seen = 0;

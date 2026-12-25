@@ -3,4 +3,5 @@
 common.hxml
 -D HXCPP_M64
 --macro SuiteAssets.copy("bin/native", "assets.txt")
+--macro SuiteAssets.copy("bin/native", "own.txt", ".")
 --cpp bin/native

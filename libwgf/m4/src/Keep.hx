@@ -1,7 +1,7 @@
-/** A piece in its place; `fades` numbers the wall it is part of, for a wall that fades while it hides the hero. **/
-typedef Placed = {piece:String, at:Array<Float>, yaw_degrees:Float, ?fades:Null<Int>};
+/** A piece in its place; one that `opens` has a hole in it where it hides the hero. **/
+typedef Placed = {piece:String, at:Array<Float>, yaw_degrees:Float, ?opens:Bool};
 
-typedef Box = {center:Array<Float>, size:Array<Float>, ?fades:Null<Int>};
+typedef Box = {center:Array<Float>, size:Array<Float>};
 
 /** One of the hall's lights: its intensity is in candelas, its flicker and its path worked out from the fight's seconds. **/
 typedef Lit = {
@@ -20,7 +20,7 @@ typedef KeepData = {
 	floor:{piece:String, size:Float, from:Array<Float>, to:Array<Float>},
 	walls:Array<Placed>,
 	props:Array<Placed>,
-	fade:{alpha:Float, seconds:Float},
+	hole:{inner:Float, outer:Float},
 	flames:Dynamic,
 	solids:Array<Box>,
 	unseen:Array<Box>,

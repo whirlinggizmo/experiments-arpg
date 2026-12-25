@@ -24,8 +24,8 @@ STRAIGHT, ARCH = "Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Door_Round"
 # Each run of wall: where it starts, how many 2 m pieces, the way it faces, and which pieces are doorways.
 RUNS = [(-20, -16, 20, "z", ()), (-20, -16, 16, "x", ()), (-15, -7, 5, "z", (2,)), (5, -7, 5, "z", (2,)),
         (-9, 1, 4, "x", ()), (9, -1, 4, "x", (1,)), (-3, 9, 3, "z", ()), (-15, 11, 3, "z", ()), (9, 12, 3, "z", ())]
-OUTER = 2  # the first runs are the hall's outer walls; the others are inside it, and fade while they hide the hero
-FADE = {"alpha": 0.22, "seconds": 0.25}
+OUTER = 2  # the first runs are the hall's outer walls; the others are inside it, and open where they hide the hero
+HOLE = {"inner": 1.4, "outer": 2.2}  # the hole's radius where it is whole, and where it ends
 FIRE, CANDLE = "#ff9a45", "#ffb866"
 SPELL_LIGHTS = 12
 SPELLS = ("#5a8cff", "#b45aff", "#4dff7a", "#ff4d6a")
@@ -64,18 +64,18 @@ def hall():
             at = (x + along, z) if faces == "z" else (x, z + along)
             yaw = 0 if faces == "z" else 90
             walls.append({"piece": ARCH if i in doors else STRAIGHT, "at": rounded((at[0], 0, at[1])), "yaw_degrees": yaw,
-                          "fades": run if run >= OUTER else None})
+                          "opens": run >= OUTER})
             # The part of the wall that stands on each side of a doorway, or the whole.
             for a, b in ((-1, -DOOR), (DOOR, 1)) if i in doors else ((-1, 1),):
                 mid, half = (a + b) / 2, (b - a) / 2
                 center = (at[0] + mid, TALL / 2, at[1] - THICK / 2) if faces == "z" else (at[0] - THICK / 2, TALL / 2, at[1] + mid)
                 size = (half * 2, TALL, THICK) if faces == "z" else (THICK, TALL, half * 2)
-                solids.append({"center": rounded(center), "size": rounded(size), "fades": run if run >= OUTER else None})
+                solids.append({"center": rounded(center), "size": rounded(size)})
             if i % 2 == (1 if count > 5 else 0) and i not in doors:
-                torches.append((at, yaw))
+                torches.append((at, yaw, run >= OUTER))
     # The near edges have a low wall, which the camera sees over; its solid is the box that isn't drawn.
-    walls += [{"piece": "Wall_Low", "at": [x, 0, SOUTH], "yaw_degrees": 180, "fades": None} for x in range(WEST + 1, EAST + 1, 2)]
-    walls += [{"piece": "Wall_Low", "at": [EAST, 0, z], "yaw_degrees": -90, "fades": None} for z in range(NORTH + 1, SOUTH + 1, 2)]
+    walls += [{"piece": "Wall_Low", "at": [x, 0, SOUTH], "yaw_degrees": 180, "opens": False} for x in range(WEST + 1, EAST + 1, 2)]
+    walls += [{"piece": "Wall_Low", "at": [EAST, 0, z], "yaw_degrees": -90, "opens": False} for z in range(NORTH + 1, SOUTH + 1, 2)]
     return walls, solids, torches
 
 
@@ -86,8 +86,8 @@ def light(kind, at, color, intensity, reach, chance, flicker):
 
 def lights(torches, chance):
     out, props = [], []
-    for (x, z), yaw in torches:
-        props.append({"piece": "Torch_Metal", "at": rounded((x, 1.7, z)), "yaw_degrees": yaw})
+    for (x, z), yaw, opens in torches:
+        props.append({"piece": "Torch_Metal", "at": rounded((x, 1.7, z)), "yaw_degrees": yaw, "opens": opens})
         out.append(light("torch", (x, 2.3, z + 0.42) if yaw == 0 else (x + 0.42, 2.3, z), FIRE, 14, 7, chance, 0.35))
     for x, z in STANDS:
         props.append({"piece": "CandleStick_Stand", "at": rounded((x, 0, z)), "yaw_degrees": 0})
@@ -189,7 +189,7 @@ def main():
     data = {
         "note": "M4's shared data, written by tools/make_keep_data.py; docs/SPEC.md says how it is read.",
         "floor": {"piece": "Flagstones", "size": 8, "from": [WEST + 4, 0, NORTH + 4], "to": [EAST - 4, 0, SOUTH - 4]},
-        "walls": walls, "props": props, "fade": FADE, "flames": FLAMES, "solids": solids, "unseen": unseen,
+        "walls": walls, "props": props, "hole": HOLE, "flames": FLAMES, "solids": solids, "unseen": unseen,
         "ambient": {"color": "#294299", "intensity": 0.05}, "exposure": 0, "background": "#04060c",
         "hero_light": HERO, "lights": lit, "hero_start": START, "swap_every_seconds": 0.25, "monsters": monsters}
     with open(os.path.join(ROOT, "assets", "m4.json"), "w") as f:

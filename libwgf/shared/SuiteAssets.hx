@@ -12,11 +12,12 @@ class SuiteAssets {
 	#if macro
 	/**
 		Copies the files `list` names (a text file, one path a line, relative to the suite's assets/) into `into`'s assets/, each only
-		when it is new, changed in size, or newer than its copy (an edit may keep the size).
+		when it is new, changed in size, or newer than its copy (an edit may keep the size). With `own`, the files are the milestone's own, relative to
+		that folder.
 	**/
-	public static function copy(into:String, list:String):Void {
+	public static function copy(into:String, list:String, ?own:String):Void {
 		final defined = haxe.macro.Context.definedValue("arpg_assets");
-		final from = defined != null ? defined : "../../assets";
+		final from = own != null ? own : defined != null ? defined : "../../assets";
 		if (!FileSystem.exists(from))
 			haxe.macro.Context.fatalError('the suite\'s assets aren\'t at $from: name them with -D arpg_assets=<path>',
 				haxe.macro.Context.currentPos());

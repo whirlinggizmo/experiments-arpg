@@ -4,4 +4,5 @@ common.hxml
 -D js-es=6
 -dce full
 --macro SuiteAssets.copy("bin/web", "assets.txt")
+--macro SuiteAssets.copy("bin/web", "own.txt", ".")
 --js bin/web/m4.js

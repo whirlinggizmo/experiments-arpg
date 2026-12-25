@@ -43,23 +43,24 @@ class Flames {
 	}
 
 	/** Feeds the flames near the hero, a particle each at a steady rate. **/
-	public function show(delta:Float, x:Float, z:Float) {
+	public function show(delta:Float, x:Float, z:Float, room:Room) {
 		fireTime += delta;
 		while (fireTime >= 0.03) {
 			fireTime -= 0.03;
-			feed(fire, torches, x, z);
+			feed(fire, torches, x, z, room);
 		}
 		wickTime += delta;
 		while (wickTime >= 0.06) {
 			wickTime -= 0.06;
-			feed(wicks, candles, x, z);
+			feed(wicks, candles, x, z, room);
 		}
 		if (fireTime > 1 || wickTime > 1)
 			fireTime = wickTime = 0;
 	}
 
-	static function feed(emitter:Emitter3d, places:Array<Array<Float>>, x:Float, z:Float)
+	// A flame whose holder is in the hole isn't fed, so it doesn't hang in the air.
+	static function feed(emitter:Emitter3d, places:Array<Array<Float>>, x:Float, z:Float, room:Room)
 		for (p in places)
-			if (Math.abs(p[0] - x) < NEAR && Math.abs(p[2] - z) < NEAR)
+			if (Math.abs(p[0] - x) < NEAR && Math.abs(p[2] - z) < NEAR && !room.isOpen(p[0], p[1], p[2]))
 				emitter.burstAt(1, p[0], p[1], p[2]);
 }
