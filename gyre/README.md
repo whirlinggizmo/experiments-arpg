@@ -36,7 +36,7 @@ node tools/run_web.cjs gyre/m1/web --out gyre/results.jsonl   # from the reposit
   copied, the warped turn.
 
 M3 is accepted on the desk machine by its means, not by its 95th percentiles, which docs/SPEC.md also asks for (helix-gyre 7fc50252, four runs
-of each in [results.jsonl](results.jsonl)). The ranges are over the runs, in milliseconds, and animation and skins are the sum of the two parts'
+of each in [results.jsonl](results.jsonl), the laptop's at e5f2f0ba). The ranges are over the runs, in milliseconds, and animation and skins are the sum of the two parts'
 figures:
 
 | Mean / p95 | Budget | Page, 300 monsters | Native, 600 monsters | Page, 600 monsters |
@@ -50,9 +50,11 @@ figures:
 Natively at 600 the means of physics and of the game's own code are over their budgets, and the frame's isn't. One of the four frames' 95th
 percentiles is over too, 16.8. The page at 600 is recorded and has no bar.
 
-The laptop's page at 300 doesn't hold the 30 frames a second docs/SPEC.md asks for: 25.7 to 26.4 over four runs, 37.9 to 39.0 ms between frames.
-The main thread's work is 22.9 to 23.8 ms of that, with 95th percentiles of 30.3 to 31.4, so the rest is probably its GPU's. Physics is the most
-of that work, 11.6 to 12.3 ms, as each frame has 2.3 fixed steps on average.
+The laptop's page at 300 holds 33.5 to 34.5 frames a second over five runs at helix-gyre e5f2f0ba, 29.0 to 29.9 ms between frames, where
+docs/SPEC.md asks for 30. The main thread's work is 20.0 to 21.2 ms of that, with 95th percentiles of 25.8 to 26.6, and physics the most
+of it, 8.7 to 10.2 ms, as each frame has 1.7 to 1.8 fixed steps on average. A sixth run stopped once for about eight seconds, and is left out.
+At 7fc50252 it held 25.7 to 26.4: by its GPU's own timer the zombies' pass into the shadow map then took 10 ms of a frame's 32, and takes
+3.8 of 24.
 
 The desk's runs had the machine to themselves. Earlier ones of the same build, beside other work, were slower: native frames at 600 of 13.4-13.9 with
 95th percentiles of 18.2-19.5, and the page's at 300 from 8.8 to 12.9.
