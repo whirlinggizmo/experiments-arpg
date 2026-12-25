@@ -9,3 +9,5 @@
 --macro wgf.macro.Build.assemble()
 -resource ../../assets/m2.json@m2
 -resource ../../assets/m4.json@m3
+# The graphics levels, for when the page's or the application's own file can't be read.
+-resource ../../assets/graphics.json@graphics

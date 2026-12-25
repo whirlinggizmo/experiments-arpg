@@ -191,6 +191,7 @@ def main():
         "floor": {"piece": "Flagstones", "size": 8, "from": [WEST + 4, 0, NORTH + 4], "to": [EAST - 4, 0, SOUTH - 4]},
         "walls": walls, "props": props, "hole": HOLE, "flames": FLAMES, "solids": solids, "unseen": unseen,
         "ambient": {"color": "#294299", "intensity": 0.05}, "exposure": 0, "background": "#04060c",
+        "bloom": {"strength": 0.5, "threshold": 1, "radius": 0.5}, "grading": {"contrast": 1, "saturation": 1, "filter": "#ffffff"},
         "hero_light": HERO, "lights": lit, "hero_start": START, "swap_every_seconds": 0.25, "monsters": monsters}
     with open(os.path.join(ROOT, "assets", "m4.json"), "w") as f:
         rows = [f'\t"{k}": ' + ("[\n" + ",\n".join("\t\t" + json.dumps(v) for v in value) + "\n\t]" if isinstance(value, list) and value and isinstance(value[0], dict)

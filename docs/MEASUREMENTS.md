@@ -74,6 +74,9 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `scale_3d` | The scale the 3D scene is drawn at, relative to `resolution`: 1 when it isn't scaled. |
 | `msaa` | The MSAA samples a pixel the screen was granted: 4 asked for (docs/SPEC.md), 1 without. |
 | `counts` | What the milestone's example contained: the counts its bar names (`monsters`, `lights`, `labels`, `players`). |
+| `settings` | From M4, the graphics settings of the run: `quality`, its level's name in assets/graphics.json, or `custom`, and every setting by its name there. Runs are compared at the same level. |
+| `lights`, `casting` | From M4, how many of the hall's lights' ranges reach the camera's view, and how many lights cast shadows: the means over the timed frames. |
+| `shadow_mb` | From M4, the most MiB the shadow maps of the lights casting at once took over the timed frames. |
 | `alive` | From M2, the monsters alive, the mean over the timed frames. `counts.monsters` is how many the milestone places. |
 | `frame_ms`, `interval_ms` | The frame's time and the time between frames: their means and 95th percentiles over the timed frames. |
 | `parts_ms` | Each part's mean and 95th percentile: `physics` (the fixed steps' collision and movement), `animation` (clips sampled and blended, bones placed, and the joints an example turns over the pose, as M1's warp, wherever they are turned), `skinning` (the skin matrices on the CPU), `draw` (culling, sorting and recording the draws on the CPU), `game` (the rest of the example's own code). |

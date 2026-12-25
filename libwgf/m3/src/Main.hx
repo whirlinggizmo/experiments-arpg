@@ -107,7 +107,8 @@ class Main {
 		wardrobe = new Wardrobe(count, App.hasOption("detail") ? App.getOption("detail") : "low");
 		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
 		for (i in 0...count) {
-			final zombie = new Zombie(layer, wardrobe, clips[horde[i].body], monsters, i, blob);
+			final zombie = new Zombie(layer, wardrobe, clips[horde[i].body], monsters, i,
+				model -> model.setShadowShape(blob ? ShadowShape.BLOB : ShadowShape.MESH));
 			monsters.push(zombie);
 			zombies.push(zombie);
 		}

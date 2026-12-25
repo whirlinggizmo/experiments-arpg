@@ -1,12 +1,15 @@
 import wgf.*;
 
+/** A flame's place, its wall's yaw in degrees where that wall opens, or null. **/
+private typedef Flame = {at:Array<Float>, yaw:Null<Float>}
+
 /** The flames on the torches and the candles, where assets/m4.json says each piece burns. They are drawn alone: the light is Lights'. **/
 class Flames {
 	// Flames farther from the hero than this aren't fed, as they are out of the camera's view.
 	static inline final NEAR = 17.0;
 
-	final torches:Array<Array<Float>> = [];
-	final candles:Array<Array<Float>> = [];
+	final torches:Array<Flame> = [];
+	final candles:Array<Flame> = [];
 	final fire:Emitter3d;
 	final wicks:Emitter3d;
 	var fireTime = 0.0;
@@ -19,8 +22,11 @@ class Flames {
 			if (places == null)
 				continue;
 			final yaw = p.yaw_degrees * Math.PI / 180, sin = Math.sin(yaw), cos = Math.cos(yaw);
-			for (f in places)
-				(p.piece == "Torch_Metal" ? torches : candles).push([p.at[0] + f[0] * cos + f[2] * sin, p.at[1] + f[1], p.at[2] - f[0] * sin + f[2] * cos]);
+			final torch = p.piece == "Torch_Metal";
+			for (f in places) {
+				final at = [p.at[0] + f[0] * cos + f[2] * sin, p.at[1] + f[1], p.at[2] - f[0] * sin + f[2] * cos];
+				(torch ? torches : candles).push({at: at, yaw: p.opens == true ? p.yaw_degrees : null});
+			}
 		}
 		final glow = Texture.create("keep/Glow.png");
 		fire = emitter(layer, glow, 0.35, 0.6, 0.34, 0.05, 1.1);
@@ -59,8 +65,11 @@ class Flames {
 	}
 
 	// A flame whose holder is in the hole isn't fed, so it doesn't hang in the air.
-	static function feed(emitter:Emitter3d, places:Array<Array<Float>>, x:Float, z:Float, room:Room)
-		for (p in places)
-			if (Math.abs(p[0] - x) < NEAR && Math.abs(p[2] - z) < NEAR && !room.isOpen(p[0], p[1], p[2]))
+	static function feed(emitter:Emitter3d, places:Array<Flame>, x:Float, z:Float, room:Room)
+		for (place in places) {
+			final p = place.at;
+			final burns = place.yaw == null || !room.isOpen(p[0], p[1], p[2], place.yaw);
+			if (burns && Math.abs(p[0] - x) < NEAR && Math.abs(p[2] - z) < NEAR)
 				emitter.burstAt(1, p[0], p[1], p[2]);
+		}
 }

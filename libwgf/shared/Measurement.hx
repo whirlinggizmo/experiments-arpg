@@ -16,6 +16,7 @@ class Measurement {
 	final milestone:String;
 	final machine:String;
 	final counts:Null<Dynamic>;
+	final settings:Null<Dynamic>;
 	final frame:Array<Float> = [];
 	final interval:Array<Float> = [];
 	final physics:Array<Float> = [];
@@ -26,6 +27,7 @@ class Measurement {
 	final steps:Array<Float> = [];
 	final alive:Array<Float> = [];
 	final means:Map<String, Array<Float>> = [];
+	final mosts:Map<String, Array<Float>> = [];
 	var draws = 0.0;
 	var triangles = 0.0;
 	var last = 0.0;
@@ -37,11 +39,13 @@ class Measurement {
 
 		@param milestone  The milestone's name in the line: `M1`.
 		@param machine  The machine's name in the line: `desk` or `laptop`.
-		@param counts  What the milestone's bar counts (`{monsters: 50}`), or null, which is left out. */
-	public function new(milestone:String, machine:String, ?counts:Dynamic) {
+		@param counts  What the milestone's bar counts (`{monsters: 50}`), or null, which is left out.
+		@param settings  The graphics settings of the run, or null, which is left out. */
+	public function new(milestone:String, machine:String, ?counts:Dynamic, ?settings:Dynamic) {
 		this.milestone = milestone;
 		this.machine = machine;
 		this.counts = counts;
+		this.settings = settings;
 		// The parts are timed from the frame after the first ask.
 		Debug.getFramePartTime(FramePart.APP);
 	}
@@ -59,6 +63,13 @@ class Measurement {
 		if (!means.exists(name))
 			means[name] = [];
 		means[name].push(count);
+	}
+
+	/** Notes a figure of this frame's, whose most over the timed frames is in the line under its name. **/
+	public function peaked(name:String, value:Float) {
+		if (!mosts.exists(name))
+			mosts[name] = [];
+		mosts[name].push(value);
 	}
 
 	/** Records the frame before's figures, and prints the line after the last timed frame.
@@ -93,7 +104,7 @@ class Measurement {
 			machine: machine,
 			threads: 1,
 			resolution: [Render.getWidth(), Render.getHeight(), round(Render.getDpiScale())],
-			scale_3d: 1,
+			scale_3d: round(Render.get3dScale()),
 			msaa: Window.getMsaaSamples(),
 			frames: TIMED,
 			frame_ms: summary(frame),
@@ -111,10 +122,14 @@ class Measurement {
 		};
 		if (counts != null)
 			Reflect.setField(line, "counts", counts);
+		if (settings != null)
+			Reflect.setField(line, "settings", settings);
 		if (alive.length > 0)
 			Reflect.setField(line, "alive", round(mean(alive.slice(-TIMED))));
 		for (name => values in means)
 			Reflect.setField(line, name, round(mean(values.slice(-TIMED))));
+		for (name => values in mosts)
+			Reflect.setField(line, name, round(most(values.slice(-TIMED))));
 		print(line);
 		return true;
 	}
@@ -140,7 +155,7 @@ class Measurement {
 
 	#if js
 	// The GPU's name, from a context of its own, which is let go.
-	static function gpu():String {
+	public static function gpu():String {
 		return js.Syntax.code("(() => { const g = document.createElement('canvas').getContext('webgl2', {powerPreference: 'high-performance'});
 			if (!g) return 'unknown'; const e = g.getExtension('WEBGL_debug_renderer_info');
 			const name = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER);

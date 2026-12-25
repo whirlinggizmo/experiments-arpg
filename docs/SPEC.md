@@ -251,27 +251,54 @@ shared by name:
 - **The hall** is one floor, open to the camera on two sides. `floor` is a tile over a grid, both ends included, its parts 2 m wide. `walls` and
   `props` are drawn, and `solids` and `unseen` are the boxes that collide and make the navmesh, with a floor under them at 0; what is drawn doesn't
   collide. Front faces alone are drawn.
-- **A wall opens** where it hides the hero: a piece whose `opens` is true isn't drawn within `hole.inner` meters of the straight line from the
-  camera to the hero's middle, on the camera's side of the hero, and is whole past `hole.outer`, the edge between them as each engine likes.
+- **A wall opens** only while a wall hides the hero from the camera, which is when straight lines from the camera to at least two of five places go
+  through pieces whose `opens` is true: the hero's middle, 0.1 m inside the feet and the top of the head, and the agent's radius to each side. Then a piece whose `opens` is true, with the hero on its far side from
+  the camera, isn't drawn within `hole.inner` meters of the straight line from the camera to the hero's middle, and is whole past `hole.outer`, the edge between them as each engine likes.
   It still casts its whole shadow.
 - **Colors** are sRGB, as "#rrggbb", lit in linear light. `ambient` is even, its color times its `intensity`, as M1's. The tone mapping is
   M1's, at `exposure`. There isn't a sun.
+- **Bloom**, where the level has it, is on a color's brightest channel `B`, linear, after the exposure and before the tone mapping, 1 being white:
+  what glows is `c * max(B - bloom.threshold, 0) / B`, and 0 where `B` is 0. It is spread as each engine likes, by
+  `bloom.radius`: 0 is a thin rim and 1 a wide haze, a share of the view and not of its pixels. After the tone mapping, whose picture is at most 1 a
+  channel, it is added to each linear channel as `c + (1 - c) * (1 - exp(-glow * strength))`.
+- **The grading** is the same at every level, and is of the finished picture, in linear light, its glow with it, in this order. `c` is multiplied by
+  `grading.filter`. Then the contrast is on the brightness `Y = 0.2126 r + 0.7152 g + 0.0722 b`, about a middle gray of 0.18:
+  `Y2 = 0.18 * (Y / 0.18)^contrast`, and `c` is multiplied by `Y2 / Y`. Then the saturation: `c = Y2 + (c - Y2) * saturation`. Then `c` is cut to
+  0 to 1, not before, and encoded as sRGB. At 1, 1 and white it changes nothing.
 - **A light** is a point light at `at`, its `intensity` in candelas, with the falloff and the `range` of glTF's KHR_lights_punctual. A `kind` says what it is
-  from and changes nothing.
+  from, which a level's `highlights` goes by.
 - **A flame's intensity** at `t` seconds is `intensity * (1 - depth / 2 * (1 + sin(2 pi s) * sin(2 pi (1.7 s + phase))))`, where `s = t * rate + phase`.
 - **A spell light** goes around `at` at its height: at `t` it is at `(x + radius * cos a, z + radius * sin a)`, where
   `a = 2 pi (t / seconds + phase)` of its `path`. A negative `seconds` goes the other way.
 - **The seconds** `t` are the fight's ticks, over 60, from its first, and the part of a tick a frame is drawn at.
 - **The hero's light** is a spot straight down, `offset` from the hero's feet, whose `cone` is its inner and outer angles from its direction, in radians.
-- **Shadows** are cast by the lights whose `casts` is true, the same ones for the whole run, and by the hero's: 4 together. The characters, the props and the walls inside the hall cast; the floor, the outer walls, the torches' holders and the candles don't.
+- **Shadows** are cast by the hero's light, and at the high level by up to 15 more at once, chosen every 0.1 s of the fight. A light's worth is the
+  sum, over the hero (counted 3 times) and each living monster within 14 m of the hero along x and along z, of its share of all the hall's lights'
+  light there, a meter over the floor: `intensity * (1 - (d / range)^4) / max(d^2, 0.25)`, and 0 past its `range`, its flicker left out. The hero's own light isn't among
+  them. 0.001 / (1 + d^2) is added to each, d along the floor from the hero, and then the worth of one that casts already is taken 1.3 times. Those
+  worth the most cast, the earlier in the file of two worth the same. A shadow fades in and out over 0.35 s, and one that fades out still counts as
+  casting, so a new one waits for its place. The characters, the props and the walls inside the hall cast; the floor,
+  the outer walls, the torches' holders and the candles don't.
+- **The graphics levels** are low, medium and high, a set of settings each: the 3D scene's scale, the samples a pixel, which lights cast shadows
+  and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
+  there is bloom, and the monsters' models. High is everything at its best. Bloom is off at every level until something glows, such as a spell's
+  bolt. Lights and shadows have an entry each for the player, the other players (from M7), and
+  the rest. The levels are in assets/graphics.json, read as the game starts. A level changes what is drawn alone, never the fight.
+- **Recommended** is the best level that a run on the machine finds to hold 30 frames a second, saved for that machine. **Custom** is the
+  player's own mix, saved too. A timed run uses a named level, never those two, and its line has the level's name and every setting.
 - **The flames** are drawn where `flames` says each piece burns, in the piece's own space, as each engine likes.
 - **The marker** under the hero is the game's, not the comparison's.
-- **The measurement** also has `lights`, the mean number of lights whose range reaches the camera's view over the timed frames, and the
+- **A shadow map** is one texture for each casting light, all of the level's size: a spot's view has all of it, and each of a point light's six a
+  third of its side, so at 2048 a torch's shadows have 682 texels a face.
+- **The measurement** also has `settings`, the level's name and every setting of it, `casting`, the mean number of lights that cast shadows over
+  the timed frames, `shadow_mb`, the most the shadow maps in use took, in MiB,
+  `lights`, the mean number of lights whose range reaches the camera's view over the timed frames, and the
   GPU's time for each pass where the target can measure it.
 
-Decals, bloom, grading and lit particles have their numbers added to the file as they are built.
+Decals and lit particles have their numbers added to the file as they are built.
 
-Passes when: 64 lights in view, 4 of them casting shadows, hold 30 frames a second on the laptop's page at 1920x1080, with 50 monsters.
+Passes when, at 1920x1080 with 64 lights in view and 50 monsters: the high level, 16 lights casting shadows, holds 60 frames a second on the desk
+machine's page, and the medium level, the hero's light casting them, holds 30 on the laptop's.
 
 ### M5. Loot and UI
 

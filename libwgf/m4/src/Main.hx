@@ -10,10 +10,11 @@ import wgf.*;
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
 	of the file's places are filled (50); `feet=1` logs where the hero's
-	toes are each frame; `zoom` brings the camera closer; `msaa=0` draws without smoothed edges; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
-	`sided=2` draws the hero's back faces too; `detail=high` dresses them in the parts for a close camera; `shadows=blob` casts each monster's as an ellipse;
+	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
+	`sided=2` draws the hero's back faces too;
 	`hero` is the strength of the hero's own light (1); `marker=0` leaves out the marker under the hero;
-	`hx` and `hz` start the hero at another place.
+	`hx` and `hz` start the hero at another place;
+	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
 
 	Probes: m4.ready, m4.chasing, m4.attacking, m4.alive, m4.attacks, m4.landed, m4.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m4.slashes (the hero's strokes that reached their hit), m4.close (the pairs of monsters whose capsules overlap), m4.out (the monsters outside the
@@ -58,9 +59,11 @@ class Main {
 	static final rayHits:Array<Float> = [for (_ in 0...7) 0.0];
 
 	static function main() {
+		if (!Quality.load())
+			return;
 		Window.setTitle("libwgf: ARPG M4");
 		Window.setResizable(true);
-		if (App.getOptionInt("msaa", 4) > 0)
+		if (Quality.number("msaa") > 0)
 			Window.setFlags(WindowFlag.MSAA);
 		Presentation.set(PresentationMode.EXPAND, 1280, 720);
 		Runtime.run(init, tick, frame, null);
@@ -75,9 +78,9 @@ class Main {
 		Asset.setHost("assets");
 		final measured = App.getOptionInt("measure", 0) == 1;
 		final horde = Horde.shared.monsters, count = Std.int(Math.min(App.getOptionInt("monsters", 50), horde.length));
-		scripted = measured || App.getOptionInt("script", 0) == 1;
+		scripted = measured || Quality.trying != null || App.getOptionInt("script", 0) == 1;
 		if (measured)
-			measurement = new Measurement("M4", App.hasOption("machine") ? App.getOption("machine") : "desk", {monsters: count});
+			measurement = new Measurement("M4", App.hasOption("machine") ? App.getOption("machine") : "desk", {monsters: count}, Quality.named());
 		Debug.setFpsVisible(!measured);
 		Render.setClearColor(Data.color(Keep.shared.background));
 
@@ -87,8 +90,17 @@ class Main {
 		camera.setClip(0.3, 120);
 		layer.setCamera(camera);
 		layer.setTonemap(Layer3dTonemap.NEUTRAL, Keep.shared.exposure);
+		// Options replace the look's numbers, to try others.
+		final bloom = Keep.shared.bloom, grading = Keep.shared.grading;
+		layer.setBloom(Quality.text("bloom") == "on" ? App.getOptionFloat("bloom_strength", bloom.strength) : 0);
+		layer.setBloomThreshold(App.getOptionFloat("bloom_threshold", bloom.threshold));
+		layer.setBloomRadius(App.getOptionFloat("bloom_radius", bloom.radius));
+		layer.setContrast(App.getOptionFloat("contrast", grading.contrast));
+		layer.setSaturation(App.getOptionFloat("saturation", grading.saturation));
+		layer.setColorFilter(Data.color(App.hasOption("filter") ? "#" + App.getOption("filter") : grading.filter));
 		final ambient = Keep.shared.ambient;
 		layer.setAmbient(Data.color(ambient.color), ambient.intensity * App.getOptionFloat("ambient", 1));
+		Render.set3dScale(Quality.number("scale"));
 		lights = new Lights(layer, App.getOptionFloat("hero", 1));
 		flames = new Flames(layer);
 
@@ -97,13 +109,14 @@ class Main {
 		final start = Horde.shared.hero_start, dressed = file(data.hero.outfit.body, data.hero.outfit.name);
 		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], App.getOptionFloat("hx", start[0]), start[1], App.getOptionFloat("hz", start[2]));
 		hero.unhurt = scripted;
+		Quality.dress(hero.body, "self");
 		if (App.getOptionInt("marker", 1) == 1)
 			marker = new Marker(hero);
 		hero.trailed = App.getOptionInt("trail", measured ? 0 : 1) == 1;
-		wardrobe = new Wardrobe(count, App.hasOption("detail") ? App.getOption("detail") : "low");
-		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
+		wardrobe = new Wardrobe(count, Quality.text("detail"));
 		for (i in 0...count) {
-			final zombie = new Zombie(layer, wardrobe, clips[horde[i].body], monsters, i, blob);
+			final zombie = new Zombie(layer, wardrobe, clips[horde[i].body], monsters, i,
+				model -> Quality.dress(model, "others"));
 			monsters.push(zombie);
 			zombies.push(zombie);
 		}
@@ -190,9 +203,9 @@ class Main {
 		if (ready) {
 			final started = haxe.Timer.stamp();
 			hero.show(Loop.getFrameDeltaTime());
-			lights.show((ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime(), hero.x, hero.z);
+			lights.show((ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime(), hero.x, hero.z, monsters);
 			(camera : Actor).getWorldPosition(from);
-			room.show(from, hero.x, hero.y, hero.z);
+			room.show(Loop.getFrameDeltaTime(), from, hero.x, hero.y, hero.z);
 			if (marker != null)
 				marker.show(Loop.getFrameDeltaTime());
 			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
@@ -214,6 +227,9 @@ class Main {
 				measurement.counted("moving", moving);
 				measurement.counted("standing", alive - attacking - moving);
 				measurement.counted("in_view", seen);
+				measurement.counted("lights", lights.countSeen(reachesView));
+				measurement.counted("casting", lights.countCasting());
+				measurement.peaked("shadow_mb", lights.measureShadows());
 			} else
 				report();
 		}
@@ -225,6 +241,21 @@ class Main {
 		// The timed frames are the fight's: the warm-up starts once everything is loaded.
 		if (ready && measurement != null && measurement.record(++frames))
 			App.quit();
+		if (ready && Quality.trying != null && Quality.timed())
+			App.quit();
+	}
+
+	// Whether any of a sphere is inside the camera's view, by its middle and its radius there on the screen.
+	static function reachesView(x:Float, y:Float, z:Float, radius:Float):Bool {
+		camera.worldToScreen(x, y, z, from);
+		if (from.z < 0 || from.z > 1)
+			return false;
+		final sx = from.x, sy = from.y;
+		(camera : Actor).getWorldPosition(from);
+		Presentation.getVisible(view);
+		final far = Math.sqrt((x - from.x) * (x - from.x) + (y - from.y) * (y - from.y) + (z - from.z) * (z - from.z));
+		final wide = radius / far * view.w / 2 / Math.tan(0.87 / 2);
+		return sx > view.x - wide && sx < view.x + view.z + wide && sy > view.y - wide && sy < view.y + view.w + wide;
 	}
 
 	// Reads the tick's input, or the script's, and moves the hero by it.

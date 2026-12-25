@@ -1,3 +1,4 @@
+graphics.json
 models/universal/female/Animations.glb
 models/universal/female/Ranger.glb
 models/universal/male/Animations.glb

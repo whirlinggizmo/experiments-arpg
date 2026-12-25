@@ -10,7 +10,7 @@ class Zombie extends Monster {
 	final wardrobe:Wardrobe;
 	final wears:String;
 	final skin:Int;
-	final blob:Bool;
+	final drawn:Model->Void;
 	final names:Array<String>;
 	// The part's place among its parts, and the one it changes for next.
 	final slot:Int;
@@ -18,12 +18,13 @@ class Zombie extends Monster {
 	// The next look, until its mesh is merged.
 	var next:Null<Model> = null;
 
-	public function new(layer:Layer3d, wardrobe:Wardrobe, clips:Mesh, pack:Array<Monster>, index:Int, blob:Bool) {
+	/** `drawn` is given each model it wears, a file's root, to set how it is drawn. **/
+	public function new(layer:Layer3d, wardrobe:Wardrobe, clips:Mesh, pack:Array<Monster>, index:Int, drawn:Model->Void) {
 		final one = Horde.shared.monsters[index], mesh = wardrobe.merge(one.body, one.parts);
 		super(layer, mesh, clips, one.body, pack, index, one.feet);
 		Resource.release(mesh);
 		this.wardrobe = wardrobe;
-		this.blob = blob;
+		this.drawn = drawn;
 		wears = one.body;
 		skin = Data.color(one.tint);
 		names = one.parts.copy();
@@ -68,7 +69,6 @@ class Zombie extends Monster {
 
 	function dress(model:Model) {
 		model.setMaskTint(skin);
-		if (blob)
-			model.setShadowShape(ShadowShape.BLOB);
+		drawn(model);
 	}
 }

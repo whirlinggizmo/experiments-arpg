@@ -7,6 +7,8 @@ layout(binding=2) uniform params {
     vec3 hero;     /* the hero's middle, world space */
     float inner;   /* the hole's radius in meters where it is whole, and where it ends */
     float outer;
+    float shown;   /* how open the hole is: 0 where no wall hides the hero, 1 where one does */
+    vec2 across;   /* the wall's facing, horizontal: x and z */
     float metal;   /* 1: the surface texture's blue is metallic (a torch's holder), 0: it isn't (stone) */
 };
 layout(binding=0) uniform texture2D color_tex;
@@ -19,13 +21,15 @@ layout(binding=2) uniform sampler surface_smp;
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
 void main() {
-    /* How open the wall is here: whole within `inner` of the line, and only in front of the hero. */
+    /* How open the wall is here: whole within `inner` of the line, and only where the wall is on the camera's side of the hero. That is measured
+     * across the wall, as the top of a wall behind the hero is nearer the camera than the hero is. */
     vec3 eye = wgf_camera_position();
     vec3 way = hero - eye;
     float far = length(way);
     float along = dot(wgf_world_pos - eye, way) / far;
     float off = length(wgf_world_pos - (eye + way * (along / far)));
-    float open = (1.0 - smoothstep(inner, outer, off)) * smoothstep(0.0, 0.35, far - along);
+    float side = dot(wgf_world_pos.xz - hero.xz, across) * sign(dot(eye.xz - hero.xz, across));
+    float open = shown * (1.0 - smoothstep(inner, outer, off)) * smoothstep(0.0, 0.15, side);
     ivec2 cell = ivec2(gl_FragCoord.xy) & 3;
     if (open > (BAYER[cell.y * 4 + cell.x] + 0.5) / 16.0) {
         discard;
@@ -63,13 +67,20 @@ void main() {
         if (n_l <= 0.0) {
             continue;
         }
+        float shows = wgf_light_specular(i);
+        vec3 arriving = radiance * (n_l * wgf_shadow(i, wgf_world_pos, n));
+        if (shows <= 0.0) {
+            // A light without a highlight: the diffuse term alone, as libwgf's own materials have it.
+            lit += arriving * diffuse / 3.14159265;
+            continue;
+        }
         vec3 h = normalize(v + l);
         float n_h = max(dot(n, h), 0.0), v_h = max(dot(v, h), 0.0);
         float d = n_h * n_h * (a2 - 1.0) + 1.0;
         float ggx = a2 / (3.14159265 * d * d);
         float vis = 0.5 / max(n_l * sqrt(n_v * n_v * (1.0 - a2) + a2) + n_v * sqrt(n_l * n_l * (1.0 - a2) + a2), 1e-4);
         vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - v_h, 5.0);
-        lit += radiance * (n_l * wgf_shadow(i, wgf_world_pos, n)) * (diffuse * (1.0 - fresnel) / 3.14159265 + fresnel * (ggx * vis));
+        lit += arriving * (diffuse * (1.0 - fresnel) / 3.14159265 + shows * fresnel * (ggx * vis));
     }
     wgf_output(lit, 1.0);
 }

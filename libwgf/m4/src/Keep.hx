@@ -27,6 +27,8 @@ typedef KeepData = {
 	ambient:{color:String, intensity:Float},
 	exposure:Float,
 	background:String,
+	bloom:{strength:Float, threshold:Float, radius:Float},
+	grading:{contrast:Float, saturation:Float, filter:String},
 	hero_light:{offset:Array<Float>, color:String, intensity:Float, range:Float, cone:Array<Float>, casts:Bool},
 	lights:Array<Lit>
 };

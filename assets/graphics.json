@@ -1,0 +1,45 @@
+{
+	"default": "high",
+	"recommended": {"fps": 30, "spare": 0.1, "try": ["high", "medium", "low"]},
+	"levels": {
+		"low": {
+			"scale": 0.75,
+			"msaa": 0,
+			"lights": {"self": "shadows", "players": "none", "others": "plain"},
+			"casting": 1,
+			"max_shadows": 4,
+			"highlights": "few",
+			"shadows": {"self": "cast", "players": "cast", "others": "cast"},
+			"shadowmap": 1024,
+			"shadowfilter": "soft",
+			"detail": "low",
+			"bloom": "off"
+		},
+		"medium": {
+			"scale": 1,
+			"msaa": 4,
+			"lights": {"self": "shadows", "players": "plain", "others": "plain"},
+			"casting": 1,
+			"max_shadows": 4,
+			"highlights": "few",
+			"shadows": {"self": "cast", "players": "cast", "others": "cast"},
+			"shadowmap": 2048,
+			"shadowfilter": "soft",
+			"detail": "low",
+			"bloom": "off"
+		},
+		"high": {
+			"scale": 1.5,
+			"msaa": 4,
+			"lights": {"self": "shadows", "players": "shadows", "others": "nearest"},
+			"casting": 16,
+			"max_shadows": 8,
+			"highlights": "all",
+			"shadows": {"self": "cast", "players": "cast", "others": "cast"},
+			"shadowmap": 2048,
+			"shadowfilter": "softer",
+			"detail": "high",
+			"bloom": "off"
+		}
+	}
+}
