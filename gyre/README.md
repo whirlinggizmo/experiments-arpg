@@ -26,7 +26,7 @@ python3 tools/serve_web.py gyre/m1/web --port 51677   # from the repository's ro
 A page's run, with its sizes added (Chromium from Playwright, ARPG_PLAYWRIGHT naming its package when Node doesn't resolve it):
 
 ```sh
-node tools/run_web.cjs gyre/m1/web --out results.jsonl   # from the repository's root
+node tools/run_web.cjs gyre/m1/web --out gyre/results.jsonl   # from the repository's root
 ```
 
 - [m1](m1/): one room, one hero.
@@ -34,3 +34,21 @@ node tools/run_web.cjs gyre/m1/web --out results.jsonl   # from the repository's
 - [m3](m3/): the horde, 300 to 600 zombies dressed in parts that change as they fight.
 - [shared](shared/): what the milestones share: the fight of M2 and M3 with its hero, monsters and room, the measurement, the assets
   copied, the warped turn.
+
+M3 is accepted on the desk machine by its means, not by its 95th percentiles, which docs/SPEC.md also asks for (helix-gyre 7fc50252, four runs
+of each in [results.jsonl](results.jsonl)). The ranges are over the runs, in milliseconds, and animation and skins are the sum of the two parts'
+figures:
+
+| Mean / p95 | Budget | Page, 300 monsters | Native, 600 monsters | Page, 600 monsters |
+| --- | --- | --- | --- | --- |
+| Frame | 16.7 | 8.4-8.6 / 9.9-11.9 | 12.5-12.7 / 15.2-16.8 | 13.8-14.2 / 15.6-15.7 |
+| Physics | 4 | 3.4-3.7 / 4.4-5.2 | 4.1-4.2 / 5.2-5.7 | 6.0-6.2 / 7.2-7.7 |
+| Animation and skins | 3 | 1.8-2.0 / 2.2-2.8 | 2.8-2.9 / 3.2-3.4 | 3.2-3.4 / 3.8-4.2 |
+| Drawing | 4 | 2.1 / 2.5-2.9 | 2.7-2.9 / 3.2-3.3 | 3.3-3.4 / 3.6-3.7 |
+| The game's own code | 2 | 0.6-0.7 / 1.0 | 2.3-2.4 / 2.7-3.2 | 0.9-1.0 / 1.2-1.3 |
+
+Natively at 600 the means of physics and of the game's own code are over their budgets, and the frame's isn't. One of the four frames' 95th
+percentiles is over too, 16.8. The page at 600 is recorded and has no bar. The laptop's page at 300 isn't timed yet.
+
+These runs had the machine to themselves. Earlier ones of the same build, beside other work, were slower: native frames at 600 of 13.4-13.9 with
+95th percentiles of 18.2-19.5, and the page's at 300 from 8.8 to 12.9.
