@@ -38,13 +38,19 @@ def piece(folder, name):
         data = json.load(f)
     with open(os.path.join(folder, data["buffers"][0]["uri"]), "rb") as f:
         binary = f.read()
-    data.pop("animations", None)  # the chest's lid opening
+    # The chest's lid is on a skeleton that opens it: its pieces are kept as they are at rest, closed.
+    data.pop("animations", None)
+    data.pop("skins", None)
+    for node in data["nodes"]:
+        node.pop("skin", None)
     names = [m["name"] for m in data["materials"]]
     for mesh in data["meshes"]:
         mesh["primitives"] = [p for p in mesh["primitives"] if names[p["material"]] != "MI_Plaster"]
         for p in mesh["primitives"]:
             if not names[p["material"]].endswith("_Vertex"):
                 p["attributes"].pop("COLOR_0", None)
+            for name_of in ("JOINTS_0", "WEIGHTS_0"):
+                p["attributes"].pop(name_of, None)
     # What is still used is written again: the accessors, the materials, the textures and the images.
     out, views, accessors, moved = b"", [], [], {}
 
