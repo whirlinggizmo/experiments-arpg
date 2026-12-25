@@ -11,7 +11,7 @@ import wgf.*;
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
 	of the file's (all); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `crowd=600` times a
-	growing crowd of zombies in place of the fight (Crowd.hx); `msaa=0` draws without smoothed edges;
+	growing crowd of zombies in place of the fight (Crowd.hx); `msaa=0` draws without smoothed edges; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`sided=2` draws the back faces of every character; `shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse.
 
 	Probes: m2.ready, m2.chasing, m2.attacking, m2.alive, m2.attacks, m2.landed, m2.deaths (the attacks
@@ -66,6 +66,7 @@ class Main {
 		App.enableShadows();
 		App.enableArcade3d();
 		App.enableEmitters();
+		App.enableTrails();
 		Asset.setHost("assets");
 		final measured = App.getOptionInt("measure", 0) == 1;
 		most = App.getOptionInt("crowd", 0);
@@ -98,6 +99,7 @@ class Main {
 		final start = most > 0 ? Crowd.CENTER : data.hero.start, dressed = file(data.hero.outfit.body, data.hero.outfit.name);
 		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], start[0], start[1], start[2]);
 		hero.unhurt = scripted;
+		hero.trailed = App.getOptionInt("trail", measured ? 0 : 1) == 1;
 		final meshes = [for (o in data.outfits) file(o.body, o.name)];
 		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
 		for (i in 0...count) {

@@ -29,6 +29,9 @@ class Hero extends Walker {
 	/** Whether hits don't count, as in the timed run. **/
 	public var unhurt = false;
 
+	/** Whether the blade leaves a trail as it cuts; set before the start. **/
+	public var trailed = true;
+
 	/** Whether a stroke hits in this tick. **/
 	public var striking(get, never):Bool;
 
@@ -42,6 +45,7 @@ class Hero extends Walker {
 	var moveZ = 0.0;
 
 	// The frame's, from here on.
+	var trail:Trail3d = 0;
 	var warp:Warp;
 	var space:BlendSpace;
 	var speed = 0.0;
@@ -80,6 +84,14 @@ class Hero extends Walker {
 		body.setAnimationLoop(true);
 		body.playBlendSpace(space, 0);
 		body.setLayerTimeScale(0, 0);
+		if (trailed) {
+			// From the blade's end at the hand, along it and 0.7 m past its point: about as far as a stroke hits.
+			trail = Trail3d.create();
+			trail.setParent(body.findNode("hand_r"));
+			trail.setEdge(-0.03, 0.1, 0.11, 0.122, 0.403, 1.393);
+			trail.setLife(0.2);
+			trail.setColor(Color.make(144, 192, 255, 112), Color.make(64, 112, 255, 0));
+		}
 		wasX = x;
 		wasZ = z;
 	}
@@ -115,6 +127,8 @@ class Hero extends Walker {
 			final start = data.start;
 			health = data.health;
 			stand(start[0], start[1], start[2]);
+			if (trailed)
+				trail.clear();
 			wasX = x;
 			wasZ = z;
 		}
@@ -151,8 +165,11 @@ class Hero extends Walker {
 				body.playLayerAnimation(0, body.findAnimation(swing.clip), swing.whole ? WHOLE : UPPER, swing.blend, false);
 			}
 		}
+		final time = swing.before + (swing.clock - swing.before) * part;
 		if (swing.clip != "")
-			body.setLayerTime(0, swing.before + (swing.clock - swing.before) * part);
+			body.setLayerTime(0, time);
+		if (trailed)
+			trail.setEmitting(swing.cuts(time));
 	}
 
 	// Notes where the foot a stroke turns on is drawn, to be kept there.

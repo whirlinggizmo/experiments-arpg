@@ -10,7 +10,7 @@ import wgf.*;
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
 	of the file's places are filled (300); `feet=1` logs where the hero's
-	toes are each frame; `zoom` brings the camera closer; `msaa=0` draws without smoothed edges;
+	toes are each frame; `zoom` brings the camera closer; `msaa=0` draws without smoothed edges; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`sided=2` draws the hero's back faces too; `detail=high` dresses them in the parts for a close camera; `shadows=none` draws without shadows, and `shadows=blob` casts each monster's as an ellipse;
 	`filter` is how the shadows' edges are filtered, `hard`, `soft` (the default) or `softer`; `map` is the shadow map's size (2048).
 
@@ -67,6 +67,7 @@ class Main {
 		App.enableShadows();
 		App.enableArcade3d();
 		App.enableEmitters();
+		App.enableTrails();
 		Asset.setHost("assets");
 		final measured = App.getOptionInt("measure", 0) == 1;
 		final horde = Horde.shared.monsters, count = Std.int(Math.min(App.getOptionInt("monsters", 300), horde.length));
@@ -102,6 +103,7 @@ class Main {
 		final start = Horde.shared.hero_start, dressed = file(data.hero.outfit.body, data.hero.outfit.name);
 		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], start[0], start[1], start[2]);
 		hero.unhurt = scripted;
+		hero.trailed = App.getOptionInt("trail", measured ? 0 : 1) == 1;
 		wardrobe = new Wardrobe(count, App.hasOption("detail") ? App.getOption("detail") : "low");
 		final blob = App.hasOption("shadows") && App.getOption("shadows") == "blob";
 		for (i in 0...count) {

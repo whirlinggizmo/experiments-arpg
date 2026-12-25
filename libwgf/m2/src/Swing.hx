@@ -37,6 +37,8 @@ class Swing {
 
 	public var moveZ(default, null) = 0.0;
 
+	// How long before and after its hit a stroke cuts, in its clip's seconds.
+	static inline final CUT = 0.1;
 	// How long the hero is moved about the foot it turns on.
 	static inline final TURN = 0.15;
 
@@ -56,6 +58,10 @@ class Swing {
 
 	inline function get_swinging():Bool
 		return stroke >= 0;
+
+	/** Returns whether a stroke's blade is on its way through, around its hit, at a time in the clip. **/
+	public function cuts(time:Float):Bool
+		return stroke >= 0 && Math.abs(time - data.strokes[stroke].hit_seconds) <= CUT;
 
 	/**
 		Advances a tick. `aim` is the heading toward the cursor, `facing` the hero's, and `holding` keeps a swing begun standing in place.
