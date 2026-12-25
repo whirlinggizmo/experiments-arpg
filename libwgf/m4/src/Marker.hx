@@ -1,7 +1,7 @@
 import wgf.*;
 
 /**
-	The marker on the floor under the hero: a ring, a chevron on it the way the hero moves, which fades while the hero stands, and a smaller one
+	The marker on the floor under the hero: a circle of runes that turns slowly between two rings, and flares as the hero is hit; a chevron the way the hero moves, which fades while the hero stands, and a smaller one
 	farther out the way the hero faces.
 **/
 class Marker {
@@ -10,22 +10,40 @@ class Marker {
 	static inline final TURN_RATE = 18.0;
 	static inline final FADE_RATE = 12.0;
 	static inline final WARM = 0xffe2bd;
+	// The runes: the seconds of a turn and of a breath, and how fast a flare fades.
+	static inline final TURN = 24.0;
+	static inline final BREATH = 3.2;
+	static inline final FLARES = 0.45;
 
 	final hero:Hero;
+	final runes:Model;
 	final facing:Model;
 	final moving:Model;
 	var way = 0.0;
 	var shown = 0.0;
+	var seconds = 0.0;
+	var health = 0.0;
+	var flare = 0.0;
 
 	public function new(hero:Hero) {
 		this.hero = hero;
-		piece("Ring", WARM, 110);
+		piece("Ring", WARM, 90);
+		runes = piece("Runes", WARM, 0);
 		facing = piece("Facing", 0x9fd8ff, 200);
 		moving = piece("Moving", WARM, 0);
 	}
 
 	/** Turns the chevrons as of this frame. **/
 	public function show(delta:Float) {
+		seconds += delta;
+		if (hero.health < health)
+			flare = 1;
+		health = hero.health;
+		runes.setRotation(0, seconds * 2 * Math.PI / TURN, 0);
+		// They breathe between dim and clear, and a hit turns them bright and red.
+		final breath = 0.5 + 0.5 * Math.sin(seconds * 2 * Math.PI / BREATH);
+		runes.setTint(Color.make(255, Math.round(226 - 150 * flare), Math.round(189 - 130 * flare), Math.round(Math.max(110 + 70 * breath, 255 * flare))));
+		flare = Math.max(0, flare - delta / FLARES);
 		facing.setRotation(0, hero.drawnFacing, 0);
 		final moves = hero.moveX != 0 || hero.moveZ != 0;
 		if (moves) {

@@ -16,9 +16,12 @@ class Hero extends Walker {
 	static inline final UPPER = "spine_01";
 	static inline final BLEND_RATE = 10.0;
 	static inline final FADE = 0.2;
-	// A struck hero flinches for this long, and not again until as long after.
-	static inline final FLINCHES = 0.35;
-	static inline final FLINCH_APART = 0.8;
+	// A struck hero's flinch is held this long before it eases off, and another waits this long after it began.
+	static inline final FLINCHES = 0.2;
+	static inline final FLINCH_APART = 0.45;
+	// It comes on fast and eases off slowly, starting before its clip ends, so the hero doesn't snap back.
+	static inline final FLINCH_IN = 0.06;
+	static inline final FLINCH_OUT = 0.35;
 	// How long the foot a stroke turns on is kept where it stands, and how fast the model is then eased back over the hero.
 	static inline final PIN = 0.2;
 	static inline final UNPIN_RATE = 3.0;
@@ -194,10 +197,12 @@ class Hero extends Walker {
 		flinch += delta;
 		if (struck && swing.clip == "" && flinch >= FLINCH_APART) {
 			flinch = 0;
-			body.playLayerAnimation(1, body.findAnimation(Data.shared.monster.hit.clip), UPPER, 0.05, false);
+			body.playLayerAnimation(1, body.findAnimation(Data.shared.monster.hit.clip), UPPER, FLINCH_IN, false);
+			// Its 0.33 s are stretched over the easing, so the pose doesn't stand still in it.
+			body.setLayerTimeScale(1, 0.6);
 		} else if (was < FLINCHES && (flinch >= FLINCHES || swing.clip != "")) {
 			flinch = Math.max(flinch, FLINCHES);
-			body.stopLayerAnimation(1, 0.12);
+			body.stopLayerAnimation(1, FLINCH_OUT);
 		}
 		struck = false;
 	}

@@ -1,10 +1,12 @@
-"""Writes the marker under the hero, assets/keep/Marker_*.png: a ring and two chevrons, white, their shape in the alpha.
+"""Writes the marker under the hero, assets/keep/Marker_*.png: two rings, a circle of runes between them, and two chevrons, white, their shape in the alpha.
 
-    python3 tools/make_marker.py
+    python3 tools/make_marker.py <Fantasy Props MegaKit>
 
+The runes are the pack's.
 Each picture is SIZE meters across, the hero in the middle, and a chevron points at the picture's lower edge (+z). Requires NumPy and Pillow.
 """
 import os
+import sys
 
 import numpy as np
 from PIL import Image
@@ -36,6 +38,12 @@ def save(name, alpha):
     Image.fromarray(image, "RGBA").save(os.path.join(OUT, f"Marker_{name}.png"))
 
 
-save("Ring", ring(0.62, 0.035))
-save("Moving", chevron(0.86, 0.3, 0.12))
-save("Facing", chevron(1.08, 0.22, 0.07))
+save("Ring", np.maximum(ring(0.56, 0.022), ring(0.8, 0.022)))
+runes = next(os.path.join(d, "T_Runes.png") for d, _, files in os.walk(sys.argv[1]) if "T_Runes.png" in files and "Textures" in d)  # white on black there, in the alpha elsewhere
+# In the pack's picture the runes' middles are 0.76 of the way out from its middle; here they are 0.68 m out.
+runes = Image.open(runes).convert("L").resize((round(N * 2 * 0.68 / 0.76 / SIZE),) * 2, Image.LANCZOS)
+band = Image.new("L", (N, N))
+band.paste(runes, ((N - runes.width) // 2,) * 2)
+save("Runes", np.asarray(band) / 255)
+save("Moving", chevron(0.99, 0.3, 0.12))
+save("Facing", chevron(1.17, 0.22, 0.07))

@@ -167,3 +167,4 @@ keep/Wall_Low.gltf
 keep/Marker_Ring.png
 keep/Marker_Facing.png
 keep/Marker_Moving.png
+keep/Marker_Runes.png

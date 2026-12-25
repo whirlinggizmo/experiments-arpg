@@ -29,6 +29,7 @@ FADE = {"alpha": 0.22, "seconds": 0.25}
 FIRE, CANDLE = "#ff9a45", "#ffb866"
 SPELL_LIGHTS = 12
 SPELLS = ("#5a8cff", "#b45aff", "#4dff7a", "#ff4d6a")
+BLOCKS = 1.4  # a solid prop is at least this tall to those who walk, so none is stepped onto
 # A prop's half sizes across the floor, and its height, where it is solid.
 SOLID = {"Barrel": (0.35, 0.35, 0.9), "Crate_Wooden": (0.55, 0.58, 1.13), "Chest_Wood": (0.64, 0.38, 0.69), "Cauldron": (0.49, 0.47, 0.81),
          "CandleStick_Stand": (0.15, 0.15, 1.3), "Table_Large": None, "Bookcase_2": None}
@@ -146,7 +147,8 @@ def main():
         if half:
             wide = max(half[0], half[1]) if p["yaw_degrees"] % 180 else half[0]
             deep = max(half[0], half[1]) if p["yaw_degrees"] % 180 else half[1]
-            solids.append({"center": rounded((p["at"][0], half[2] / 2, p["at"][2])), "size": rounded((wide * 2, half[2], deep * 2))})
+            tall = max(half[2], BLOCKS)
+            solids.append({"center": rounded((p["at"][0], tall / 2, p["at"][2])), "size": rounded((wide * 2, tall, deep * 2))})
     unseen = [{"center": [EAST + 0.25, 1.5, 0], "size": [0.5, 3, SOUTH - NORTH]}, {"center": [0, 1.5, SOUTH + 0.25], "size": [EAST - WEST, 3, 0.5]}]
 
     faults = []
