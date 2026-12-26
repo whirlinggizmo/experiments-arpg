@@ -16,7 +16,8 @@ import helix.services.config.Config;
 	then quits; `machine` names the machine in the line (`desk` by default); `monsters` is how many of the file's 50 there are. */
 class Main {
 	static function main():Void {
-		var application = new Application({title: "Gyre: ARPG M2", designWidth: 1280, designHeight: 720, msaaSampleCount: 4});
+		var application = new Application({title: "Gyre: ARPG M2", designWidth: 1280, designHeight: 720});
+		application.graphicsSettings.msaaSampleCount = 4;
 		application.run(new Pack(application.config));
 	}
 }

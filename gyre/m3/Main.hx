@@ -12,7 +12,8 @@ import helix.services.config.Config;
 	and `detail=high` dresses them in the parts for a close camera. */
 class Main {
 	static function main():Void {
-		var application = new Application({title: "Gyre: ARPG M3", designWidth: 1280, designHeight: 720, msaaSampleCount: 4});
+		var application = new Application({title: "Gyre: ARPG M3", designWidth: 1280, designHeight: 720});
+		application.graphicsSettings.msaaSampleCount = 4;
 		application.run(new HordeScene(application.config));
 	}
 }

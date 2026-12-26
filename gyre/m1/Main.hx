@@ -49,7 +49,9 @@ import helix.recast.NavigationPath3d;
 	machine in the line (`desk` by default). */
 class Main {
 	static function main():Void {
-		new Application({title: "Gyre: ARPG M1", designWidth: 1280, designHeight: 720, msaaSampleCount: 4}).run(new RoomScene());
+		var application = new Application({title: "Gyre: ARPG M1", designWidth: 1280, designHeight: 720});
+		application.graphicsSettings.msaaSampleCount = 4;
+		application.run(new RoomScene());
 	}
 }
 
