@@ -305,12 +305,17 @@ shared by name:
     modulo 16. So it repeats every `spots` meters across and every `spots` / 0.6 up.
   - deep = 0.55 - |off| / (`reach` × how much / 7) + 1.1 (n - 0.5). The blood covers smoothstep(0, 0.06, deep) of the surface, its color times
     1 at the edge and down to 0.55 where 1.5 deep is 1.
-- **The smoke and the dust** are particles that have the hall's light, each lit as one at its middle, and darker in the dark; they are blended over what is behind
-  them, and no shadow falls on them. `smoke` rises from `above` each torch's flame, `rate` a second; `dust` is thrown up from the floor by each blow, `count` at once,
-  from places up to `around` to each side of who it hit. Both, in meters and seconds: a particle lives between the two of `life`, and grows from the first of `size` to the second.
-  It starts at `speed`, up, turned by up to `spread` radians, and dust is slowed by `drag` a second. Its `color` is what it has in full light, and its alpha goes
-  from 0 to `alpha` at the part `thickest` of its life, and back to 0. Its picture is keep/Smoke.png, 16 in turn, 4 across and 4 down from the
-  top left. Which way each goes is each engine's to vary, as are `wander`, how far the smoke strays, and how sizes, speeds and turns differ.
+- **The smoke and the dust** are particles that have the hall's light. Both, in meters and seconds:
+  - `smoke` rises from `above` each torch's flame, `rate` a second, and rises already as the scene starts. `dust` is thrown up from the floor by each blow, `count`
+    at once, from places up to `around` to each side of who it hit.
+  - A particle lives between the two of `life`, and grows evenly over its life from the first of `size` to the second. It starts at `speed`, up, turned by up to
+    `spread` radians, and dust's speed goes down as exp(-`drag` × seconds).
+  - Its picture is keep/Smoke.png, 16 of them, 4 across and 4 down from the top left: each particle plays all 16 once over its life. The picture is
+    multiplied by `color`, both as sRGB. Its alpha goes from 0 to `alpha` at the part `thickest` of its life, and back to 0, in straight lines.
+  - It is lit as one, at its middle: by the whole of the ambient light, and by half of what each light gives a surface that faces it, from every side alike, with the exposure. Where
+    the light's brightest channel is over 1, all three are divided by it, so a particle is never brighter than its `color`. No shadow falls on it. It is blended
+    over what is behind it.
+  - Which way each goes is each engine's to vary, as are `wander`, how far the smoke strays, and how sizes, speeds and turns differ.
 - **The marker** under the hero is the game's, not the comparison's.
 - **A shadow map** is one texture for each casting light, all of the level's size: a spot's view has all of it, and each of a point light's six a
   third of its side, so at 2048 a torch's shadows have 682 texels a face.

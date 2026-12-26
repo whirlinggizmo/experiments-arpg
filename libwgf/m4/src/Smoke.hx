@@ -29,6 +29,8 @@ class Smoke {
 				emitter.setPosition(torch.at[0], torch.at[1] + smoke.above, torch.at[2]);
 				emitter.setVelocity(0, smoke.speed, 0, smoke.spread, 0.3);
 				emitter.setWander(smoke.wander, 0.5);
+				// It rises already as the scene starts.
+				emitter.prewarm(smoke.life[1]);
 				plumes.push({emitter: emitter, at: torch.at, yaw: torch.yaw});
 			}
 		dusts = [
@@ -49,8 +51,8 @@ class Smoke {
 		e.setParent(layer);
 		e.setSeed(seed + 1);
 		e.setTexture(picture);
-		// Its pictures are played once over the longest life.
-		e.setFrames(4, 4, 16, 16 / look.life[1]);
+		// Each plays its pictures once over its life.
+		e.setFrames(4, 4, 16, 0);
 		e.setLife(look.life[0], look.life[1]);
 		e.setSize(look.size[0], look.size[1], 0.3);
 		e.setSpin(-0.5, 0.5);
