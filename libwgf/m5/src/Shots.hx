@@ -115,6 +115,27 @@ class Shots {
 		});
 	}
 
+	/** Draws one of each launch and each ground around a place until `clear`, so that what draws them is made before the fight. **/
+	public function warm(skills:Iterator<Skill>, hero:Fighter) {
+		for (skill in skills)
+			if (skill.launches != null)
+				launch(skill, hero, hero.x + 1, hero.z + 1);
+		for (row in Table.shared.grounds)
+			ignite(row, hero.x, hero.z, 1);
+	}
+
+	/** Takes away all that flies or burns. **/
+	public function clear() {
+		for (shot in shots)
+			shot.actor.destroy(ActorDestroy.DESTROY_CHILDREN);
+		for (fire in fires) {
+			fire.light.destroy(ActorDestroy.DESTROY_CHILDREN);
+			fire.fire.destroy(ActorDestroy.DESTROY_CHILDREN);
+		}
+		shots.resize(0);
+		fires.resize(0);
+	}
+
 	/** Goes on for a tick. **/
 	public function tick(delta:Float) {
 		for (shot in shots.copy())
@@ -265,17 +286,22 @@ class Shots {
 		around(shot.x, Math.max(0.3, shot.y), shot.z, lands.radius, lands.damage);
 		if (lands.leaves == null)
 			return;
-		final row = Table.shared.grounds[lands.leaves], light = shine(row.light), fire = emitter(Data.color(row.color), 0.5, 0.08, 0.35, 0.8);
+		ignite(Table.shared.grounds[lands.leaves], shot.x, shot.z, lands.radius);
+	}
+
+	// Has a place burn.
+	function ignite(row:Ground, x:Float, z:Float, radius:Float) {
+		final light = shine(row.light), fire = emitter(Data.color(row.color), 0.5, 0.08, 0.35, 0.8);
 		light.setParent(layer);
-		light.setPosition(shot.x, 1.1, shot.z);
+		light.setPosition(x, 1.1, z);
 		fire.setParent(layer);
-		fire.setPosition(shot.x, 0.08, shot.z);
+		fire.setPosition(x, 0.08, z);
 		fire.setMax(400);
 		fire.setVelocity(0, 1.6, 0, 0.35, 0.5);
-		fire.setSpawnBox(lands.radius * 0.62, 0.02, lands.radius * 0.62);
+		fire.setSpawnBox(radius * 0.62, 0.02, radius * 0.62);
 		fire.burst(70);
 		fire.setRate(170);
-		fires.push({row: row, x: shot.x, z: shot.z, radius: lands.radius, age: 0, hits: 0, light: light, fire: fire});
+		fires.push({row: row, x: x, z: z, radius: radius, age: 0, hits: 0, light: light, fire: fire});
 	}
 
 	// Harms every monster within a radius that no wall is in front of.

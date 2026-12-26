@@ -100,7 +100,7 @@ class Main {
 		A stopgap, by count and not by state: a page leaves a model out until libwgf's own shader for it is linked, and libwgf doesn't say yet when it left one
 		out. The rest, as the zombies' shader and the particles', is made in the first frame that draws it, which is one of these.
 	**/
-	static inline final WARMING_FRAMES = 10;
+	static inline final WARMING_FRAMES = 20;
 
 	// The items a timed run lays out, and how far from the hero (docs/SPEC.md).
 	static inline final TIMED_ITEMS = 200;
@@ -303,6 +303,7 @@ class Main {
 			}
 		} else if (stage == WARMING && ++warmed > WARMING_FRAMES) {
 			stage = WAITING;
+			Warm.end(hero, zombies[0], shots);
 			if (streak != null)
 				streak.destroy(ActorDestroy.DESTROY_CHILDREN);
 			streak = null;
@@ -507,6 +508,8 @@ class Main {
 		final ready = stage == WAITING || stage == PLAYING || stage == WARMING;
 		if (streak != null)
 			streak.setPosition(hero.x + warmed * 0.1, hero.y, hero.z);
+		if (stage == WARMING)
+			Warm.step(warmed, layer, hero, zombies[0], shots);
 		if (stage == WAITING)
 			waited += Loop.getFrameDeltaTime();
 		if (ready) {
