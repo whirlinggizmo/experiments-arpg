@@ -76,6 +76,7 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `counts` | What the milestone's example contained: the counts its bar names (`monsters`, `lights`, `labels`, `players`). |
 | `settings` | From M4, the graphics settings of the run: `quality`, its level's name in assets/graphics.json, or `custom`, and every setting by its name there. Runs are compared at the same level. |
 | `lights`, `casting` | From M4, how many of the hall's lights' ranges reach the camera's view, and how many lights cast shadows: the means over the timed frames. |
+| `decals` | From M4, the mean number of the fight's blood stains on the floor over the timed frames. |
 | `shadow_mb` | From M4, the most MiB the shadow maps of the lights casting at once took over the timed frames. |
 | `alive` | From M2, the monsters alive, the mean over the timed frames. `counts.monsters` is how many the milestone places. |
 | `frame_ms`, `interval_ms` | The frame's time and the time between frames: their means and 95th percentiles over the timed frames. |

@@ -169,3 +169,10 @@ keep/Marker_Ring.png
 keep/Marker_Facing.png
 keep/Marker_Moving.png
 keep/Marker_Runes.png
+keep/Blood_Splat_0.png
+keep/Blood_Splat_1.png
+keep/Blood_Splat_2.png
+keep/Blood_Splat_3.png
+keep/Blood_Pool_0.png
+keep/Blood_Pool_1.png
+keep/Scorch.png

@@ -301,11 +301,11 @@ float wgf_shadow_point(int slot, vec3 pos, vec3 n, float slant)
     {
         _678 = uv.y;
     }
-    vec2 _1850 = uv;
-    vec2 _1851 = _1850;
-    _1851.y = _678;
-    uv = _1851;
-    vec4 _736 = vec4(_1850.x, _678, float(_538 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_657 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_657 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
+    vec2 _1860 = uv;
+    vec2 _1861 = _1860;
+    _1861.y = _678;
+    uv = _1861;
+    vec4 _736 = vec4(_1860.x, _678, float(_538 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_657 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_657 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
     vec4 _746 = vec4((0.5 * wgf_frame[101].y) * float(_538 % 4), 0.0, 0.0, 0.0);
     vec4 _749 = _746.yxzw;
     vec4 _763 = _736 - _746;
@@ -350,9 +350,9 @@ float wgf_shadow(int i, vec3 pos, vec3 n)
     vec2 uv = (_902 * 0.5) + vec2(0.5);
     if (wgf_frame[101].x > 0.5)
     {
-        vec2 _1865 = uv;
-        _1865.y = 1.0 - _1865.y;
-        uv = _1865;
+        vec2 _1875 = uv;
+        _1875.y = 1.0 - _1875.y;
+        uv = _1875;
     }
     float _924 = wgf_frame[_812 * 1 + 77].z + (wgf_frame[_812 * 1 + 77].w * _848);
     float _931 = _899.z;
@@ -942,11 +942,11 @@ float wgf_shadow_point(int slot, vec3 pos, vec3 n, float slant)
     {
         _678 = uv.y;
     }
-    vec2 _1850 = uv;
-    vec2 _1851 = _1850;
-    _1851.y = _678;
-    uv = _1851;
-    vec4 _736 = vec4(_1850.x, _678, float(_538 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_657 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_657 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
+    vec2 _1860 = uv;
+    vec2 _1861 = _1860;
+    _1861.y = _678;
+    uv = _1861;
+    vec4 _736 = vec4(_1860.x, _678, float(_538 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_657 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_657 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
     vec4 _746 = vec4((0.5 * wgf_frame[101].y) * float(_538 % 4), 0.0, 0.0, 0.0);
     vec4 _749 = _746.yxzw;
     vec4 _763 = _736 - _746;
@@ -991,9 +991,9 @@ float wgf_shadow(int i, vec3 pos, vec3 n)
     vec2 uv = (_902 * 0.5) + vec2(0.5);
     if (wgf_frame[101].x > 0.5)
     {
-        vec2 _1865 = uv;
-        _1865.y = 1.0 - _1865.y;
-        uv = _1865;
+        vec2 _1875 = uv;
+        _1875.y = 1.0 - _1875.y;
+        uv = _1875;
     }
     float _924 = wgf_frame[_812 * 1 + 77].z + (wgf_frame[_812 * 1 + 77].w * _848);
     float _931 = _899.z;
@@ -1543,11 +1543,11 @@ highp float wgf_shadow_point(int slot, highp vec3 pos, highp vec3 n, highp float
     {
         _678 = uv.y;
     }
-    highp vec2 _1850 = uv;
-    highp vec2 _1851 = _1850;
-    _1851.y = _678;
-    uv = _1851;
-    highp vec4 _736 = vec4(_1850.x, _678, float(_538 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_657 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_657 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
+    highp vec2 _1860 = uv;
+    highp vec2 _1861 = _1860;
+    _1861.y = _678;
+    uv = _1861;
+    highp vec4 _736 = vec4(_1860.x, _678, float(_538 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_657 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_657 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
     highp vec4 _746 = vec4((0.5 * wgf_frame[101].y) * float(_538 % 4), 0.0, 0.0, 0.0);
     highp vec4 _749 = _746.yxzw;
     highp vec4 _763 = _736 - _746;
@@ -1592,9 +1592,9 @@ highp float wgf_shadow(int i, highp vec3 pos, highp vec3 n)
     highp vec2 uv = (_902 * 0.5) + vec2(0.5);
     if (wgf_frame[101].x > 0.5)
     {
-        highp vec2 _1865 = uv;
-        _1865.y = 1.0 - _1865.y;
-        uv = _1865;
+        highp vec2 _1875 = uv;
+        _1875.y = 1.0 - _1875.y;
+        uv = _1875;
     }
     highp float _924 = wgf_frame[_812 * 1 + 77].z + (wgf_frame[_812 * 1 + 77].w * _848);
     highp float _931 = _899.z;
@@ -2186,11 +2186,11 @@ highp float wgf_shadow_point(int slot, highp vec3 pos, highp vec3 n, highp float
     {
         _678 = uv.y;
     }
-    highp vec2 _1850 = uv;
-    highp vec2 _1851 = _1850;
-    _1851.y = _678;
-    uv = _1851;
-    highp vec4 _736 = vec4(_1850.x, _678, float(_538 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_657 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_657 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
+    highp vec2 _1860 = uv;
+    highp vec2 _1861 = _1860;
+    _1861.y = _678;
+    uv = _1861;
+    highp vec4 _736 = vec4(_1860.x, _678, float(_538 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_657 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_657 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
     highp vec4 _746 = vec4((0.5 * wgf_frame[101].y) * float(_538 % 4), 0.0, 0.0, 0.0);
     highp vec4 _749 = _746.yxzw;
     highp vec4 _763 = _736 - _746;
@@ -2235,9 +2235,9 @@ highp float wgf_shadow(int i, highp vec3 pos, highp vec3 n)
     highp vec2 uv = (_902 * 0.5) + vec2(0.5);
     if (wgf_frame[101].x > 0.5)
     {
-        highp vec2 _1865 = uv;
-        _1865.y = 1.0 - _1865.y;
-        uv = _1865;
+        highp vec2 _1875 = uv;
+        _1875.y = 1.0 - _1875.y;
+        uv = _1875;
     }
     highp float _924 = wgf_frame[_812 * 1 + 77].z + (wgf_frame[_812 * 1 + 77].w * _848);
     highp float _931 = _899.z;

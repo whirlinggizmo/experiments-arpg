@@ -29,6 +29,7 @@ private typedef Saved = {
 	| `shadowmap`    | the side of the casting lights' shared shadow map: 256 to 4096, a power of two |
 	| `shadowfilter` | the edge of the shadows of the hero's light: hard, soft or softer. A torch's is always soft. |
 	| `detail`       | the monsters' models: low, or high, which are for a close camera |
+	| `decals`       | the blood and the soot on the floor: none, simple (a stain, neither wet nor bumpy) or full (lit as the floor is, and wet) |
 	| `bloom`        | the glow around what is brighter than white: off or on. How it looks is m4.json's, the same at every level |
 
 	Where a light's highlight doesn't show, metal has no light to show, so the props' metal is drawn at DULL of its metalness.
@@ -53,7 +54,8 @@ class Quality {
 		"shadows.others" => SHADOWS,
 		"highlights" => ["none", "few", "torches", "all"],
 		"detail" => ["low", "high"],
-		"bloom" => SWITCH
+		"bloom" => SWITCH,
+		"decals" => ["none", "simple", "full"]
 	];
 	static final RANGES:Map<String, Array<Float>> = ["scale" => [0.25, 2], "msaa" => [0, 4], "casting" => [1, 16], "max_shadows" => [0, 8], "shadowmap" => [256, 4096]];
 

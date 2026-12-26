@@ -12,7 +12,7 @@ import wgf.*;
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`sided=2` draws the hero's back faces too;
-	`selflight` is the strength of the hero's own light (1); `marker=0` leaves out the marker under the hero;
+	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `marker=0` leaves out the marker under the hero;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
 
@@ -34,6 +34,7 @@ class Main {
 	static var room:Room;
 	static var lights:Lights;
 	static var flames:Flames;
+	static var blood:Blood;
 	static var marker:Null<Marker> = null;
 	static var hero:Hero;
 	static final monsters:Array<Monster> = [];
@@ -75,6 +76,7 @@ class Main {
 		App.enableArcade3d();
 		App.enableEmitters();
 		App.enableTrails();
+		App.enableDecals();
 		Asset.setHost("assets");
 		final measured = App.getOptionInt("measure", 0) == 1;
 		final horde = Horde.shared.monsters, count = Std.int(Math.min(App.getOptionInt("monsters", 50), horde.length));
@@ -103,6 +105,7 @@ class Main {
 		Render.set3dScale(Quality.number("scale"));
 		lights = new Lights(layer, App.getOptionFloat("selflight", 1));
 		flames = new Flames(layer);
+		blood = new Blood(layer);
 
 		room = new Room(layer);
 		final clips = ["female" => file("female", "Animations"), "male" => file("male", "Animations")];
@@ -110,13 +113,17 @@ class Main {
 		hero = new Hero(layer, dressed, clips[data.hero.outfit.body], App.getOptionFloat("hx", start[0]), start[1], App.getOptionFloat("hz", start[2]));
 		hero.unhurt = scripted;
 		Quality.dress(hero.body, "self");
+		hero.body.setDecalLayer(Blood.BODIES);
 		if (App.getOptionInt("marker", 1) == 1)
 			marker = new Marker(hero);
 		hero.trailed = App.getOptionInt("trail", measured ? 0 : 1) == 1;
 		wardrobe = new Wardrobe(count, Quality.text("detail"));
 		for (i in 0...count) {
 			final zombie = new Zombie(layer, wardrobe, clips[horde[i].body], monsters, i,
-				model -> Quality.dress(model, "others"));
+				model -> {
+					Quality.dress(model, "others");
+					model.setDecalLayer(Blood.BODIES);
+				});
 			monsters.push(zombie);
 			zombies.push(zombie);
 		}
@@ -170,8 +177,14 @@ class Main {
 		if (hero.striking) {
 			slashes++;
 			for (monster in monsters)
-				if (monster.isAlive() && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees) && monster.harm(swing.damage))
-					burst.burstAt(data.burst.count, monster.x, monster.y - Walker.HEIGHT / 2 + data.burst.height, monster.z);
+				if (monster.isAlive() && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees)) {
+					final floor = monster.y - Walker.HEIGHT / 2;
+					if (monster.harm(swing.damage)) {
+						burst.burstAt(data.burst.count, monster.x, floor + data.burst.height, monster.z);
+						blood.pool(monster.x, floor, monster.z);
+					} else
+						blood.splash(monster.x, floor, monster.z, hero.x, hero.z);
+				}
 		}
 		for (monster in monsters)
 			monster.tick(room, hero, delta);
@@ -208,6 +221,7 @@ class Main {
 			room.show(Loop.getFrameDeltaTime(), from, hero.x, hero.y, hero.z);
 			if (marker != null)
 				marker.show(Loop.getFrameDeltaTime());
+			blood.show(Loop.getFrameDeltaTime());
 			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
 			if (measurement != null) {
 				measurement.posed(haxe.Timer.stamp() - started);
@@ -229,6 +243,7 @@ class Main {
 				measurement.counted("in_view", seen);
 				measurement.counted("lights", lights.countSeen(reachesView));
 				measurement.counted("casting", lights.countCasting());
+				measurement.counted("decals", blood.countShown());
 				measurement.peaked("shadow_mb", lights.measureShadows());
 			} else
 				report();

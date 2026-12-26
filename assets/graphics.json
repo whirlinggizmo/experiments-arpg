@@ -13,6 +13,7 @@
 			"shadowmap": 1024,
 			"shadowfilter": "soft",
 			"detail": "low",
+			"decals": "simple",
 			"bloom": "off"
 		},
 		"medium": {
@@ -26,6 +27,7 @@
 			"shadowmap": 2048,
 			"shadowfilter": "soft",
 			"detail": "low",
+			"decals": "simple",
 			"bloom": "off"
 		},
 		"high": {
@@ -39,6 +41,7 @@
 			"shadowmap": 2048,
 			"shadowfilter": "softer",
 			"detail": "high",
+			"decals": "full",
 			"bloom": "off"
 		}
 	}

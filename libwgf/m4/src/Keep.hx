@@ -15,6 +15,25 @@ typedef Lit = {
 	?path:{radius:Float, seconds:Float, phase:Float}
 };
 
+/** The pictures laid on the floor: a blow's blood and that of the dead, at most `most` at once, and the soot that stays. **/
+typedef Stains = {
+	most:Int,
+	reach:Float,
+	color:String,
+	roughness:Float,
+	stays_seconds:Float,
+	fade_seconds:Float,
+	hit:{pictures:Array<String>, size:Array<Float>, ahead:Float},
+	death:{pictures:Array<String>, size:Array<Float>, from:Float, grow_seconds:Float},
+	scorches:Array<{
+		picture:String,
+		at:Array<Float>,
+		size:Float,
+		yaw_degrees:Float,
+		roughness:Float
+	}>
+};
+
 /** What both engines' M4 read beside the monsters, assets/m4.json: the hall and its lights, in meters. **/
 typedef KeepData = {
 	floor:{piece:String, size:Float, from:Array<Float>, to:Array<Float>},
@@ -29,6 +48,7 @@ typedef KeepData = {
 	background:String,
 	bloom:{strength:Float, threshold:Float, radius:Float},
 	grading:{contrast:Float, saturation:Float, filter:String},
+	decals:Stains,
 	hero_light:{offset:Array<Float>, color:String, intensity:Float, range:Float, cone:Array<Float>, casts:Bool},
 	lights:Array<Lit>
 };

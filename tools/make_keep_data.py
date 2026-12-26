@@ -25,6 +25,12 @@ STRAIGHT, ARCH = "Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Door_Round"
 RUNS = [(-20, -16, 20, "z", ()), (-20, -16, 16, "x", ()), (-15, -7, 5, "z", (2,)), (5, -7, 5, "z", (2,)),
         (-9, 1, 4, "x", ()), (9, -1, 4, "x", (1,)), (-3, 9, 3, "z", ()), (-15, 11, 3, "z", ()), (9, 12, 3, "z", ())]
 OUTER = 2  # the first runs are the hall's outer walls; the others are inside it, and open where they hide the hero
+# The blood and the soot on the floor (tools/make_decals.py), in meters and seconds. A blow's blood lies `ahead` of the monster, away from the hero.
+DECALS = {"most": 48, "reach": 0.5, "color": "#7a0c08", "roughness": 0.65, "stays_seconds": 20, "fade_seconds": 6,
+          "hit": {"pictures": ["Blood_Splat_0", "Blood_Splat_1", "Blood_Splat_2", "Blood_Splat_3"], "size": [1.1, 1.7], "ahead": 0.7},
+          "death": {"pictures": ["Blood_Pool_0", "Blood_Pool_1"], "size": [1.3, 1.9], "from": 0.35, "grow_seconds": 2.5},
+          "scorches": [{"picture": "Scorch", "at": [x, 0, z], "size": size, "yaw_degrees": yaw, "roughness": 0.95}
+                       for x, z, size, yaw in ((-2.2, 3.9, 2.0, 0), (3.9, -2.6, 2.6, 70), (-6.4, -2.4, 1.7, 160), (7.0, 3.2, 2.2, 230), (11.5, 3.5, 2.4, 20))]}
 HOLE = {"inner": 1.4, "outer": 2.2}  # the hole's radius where it is whole, and where it ends
 FIRE, CANDLE = "#ff9a45", "#ffb866"
 SPELL_LIGHTS = 12
@@ -192,6 +198,7 @@ def main():
         "walls": walls, "props": props, "hole": HOLE, "flames": FLAMES, "solids": solids, "unseen": unseen,
         "ambient": {"color": "#294299", "intensity": 0.05}, "exposure": 0, "background": "#04060c",
         "bloom": {"strength": 0.5, "threshold": 1, "radius": 0.5}, "grading": {"contrast": 1, "saturation": 1, "filter": "#ffffff"},
+        "decals": DECALS,
         "hero_light": HERO, "lights": lit, "hero_start": START, "swap_every_seconds": 0.25, "monsters": monsters}
     with open(os.path.join(ROOT, "assets", "m4.json"), "w") as f:
         rows = [f'\t"{k}": ' + ("[\n" + ",\n".join("\t\t" + json.dumps(v) for v in value) + "\n\t]" if isinstance(value, list) and value and isinstance(value[0], dict)

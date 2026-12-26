@@ -282,21 +282,27 @@ shared by name:
   the outer walls, the torches' holders and the candles don't.
 - **The graphics levels** are low, medium and high, a set of settings each: the 3D scene's scale, the samples a pixel, which lights cast shadows
   and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
-  there is bloom, and the monsters' models. High is everything at its best. Bloom is off at every level until something glows, such as a spell's
+  there is bloom, how decals are drawn, and the monsters' models. High is everything at its best. Bloom is off at every level until something glows, such as a spell's
   bolt. Lights and shadows have an entry each for the player, the other players (from M7), and
   the rest. The levels are in assets/graphics.json, read as the game starts. A level changes what is drawn alone, never the fight.
 - **Recommended** is the best level that a run on the machine finds to hold 30 frames a second, saved for that machine. **Custom** is the
   player's own mix, saved too. A timed run uses a named level, never those two, and its line has the level's name and every setting.
 - **The flames** are drawn where `flames` says each piece burns, in the piece's own space, as each engine likes.
+- **The blood and the soot** are `decals`: pictures laid on the hall, and not on the characters, lit as what is under them, in boxes `reach` high around the
+  floor. A blow that a monster lives through leaves one of `hit.pictures`, its top turned away from the hero, `hit.ahead` meters behind the
+  monster; one that dies leaves one of `death.pictures`, which spreads from the part `death.from` of its size to all of it over `death.grow_seconds`. The
+  sizes are between the two given, the blood is tinted `color` and is as rough as `roughness`. A stain is whole for `stays_seconds` and gone `fade_seconds` later; at most `most` are
+  down at once, the oldest used again. Which picture, size and turn are each engine's to vary, the same in every run. `scorches` lie from the start and stay.
+  By the level, they are lit in full, wet and rough, or simple: the floor's color changed alone.
 - **The marker** under the hero is the game's, not the comparison's.
 - **A shadow map** is one texture for each casting light, all of the level's size: a spot's view has all of it, and each of a point light's six a
   third of its side, so at 2048 a torch's shadows have 682 texels a face.
 - **The measurement** also has `settings`, the level's name and every setting of it, `casting`, the mean number of lights that cast shadows over
-  the timed frames, `shadow_mb`, the most the shadow maps in use took, in MiB,
+  the timed frames, `decals`, the mean number of the fight's stains on the floor, `shadow_mb`, the most the shadow maps in use took, in MiB,
   `lights`, the mean number of lights whose range reaches the camera's view over the timed frames, and the
   GPU's time for each pass where the target can measure it.
 
-Decals and lit particles have their numbers added to the file as they are built.
+Lit particles have their numbers added to the file as they are built.
 
 Passes when, at 1920x1080 with 64 lights in view and 50 monsters: the high level, 16 lights casting shadows, holds 60 frames a second on the desk
 machine's page, and the medium level, the hero's light casting them, holds 30 on the laptop's.
