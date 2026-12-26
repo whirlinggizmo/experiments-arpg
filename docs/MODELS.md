@@ -124,6 +124,17 @@ own stone. The floor's slabs are laid out as Kenney's flagstones, and drawn by t
 `python3 tools/make_marker.py` draws the marker under the hero. The hall itself, its lights and its monsters' places are in assets/m4.json, written
 by `python3 tools/make_keep_data.py`, whose `--plan` draws it from above.
 
+## M5's items
+
+What an item looks like is named in assets/items.json alone. Its props are made with the hall's, into assets/keep/, by tools/build_keep.py. The
+rest is in assets/items/: the hero in parts (a head, a body and feet of three sets, any of which go together), the hero's clips with the bow's, the
+spells' and the throw's added, and the LowPoly Medieval Weapons, each at its size with its grip at the origin:
+
+    blender -b --factory-startup --python tools/build_items.py -- <packs folder> <360run's hero.glb> assets/items
+
+The hero's skeleton has three nodes more, grip_r, grip_l and shield_l, under which a held model is put as it is. Not used: the pack's spear, which
+needs a thrust, and its plain round shields, small axe, second dagger and second wooden bow.
+
 ## The horde's parts
 
 assets/models/horde/ holds M3's zombies in parts, for each detail (low, high) and body (female, male), each on its body's whole skeleton, and

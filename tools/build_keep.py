@@ -22,7 +22,10 @@ from PIL import Image
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "keep")
 WALLS = ("Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Door_Round")
 PROPS = ("Torch_Metal", "Chandelier", "CandleStick_Stand", "Candle_1", "Barrel", "Crate_Wooden", "Chest_Wood", "Cauldron", "Skull",
-         "Vase_Rubble_Medium", "Coin_Pile", "Table_Large", "Bookcase_2", "Banner_1", "Cage_Small")
+         "Vase_Rubble_Medium", "Coin_Pile", "Table_Large", "Bookcase_2", "Banner_1", "Cage_Small",
+         # M5's items: what is held has its origin at the grip.
+         "Sword_Steel", "Sword_Bronze", "Axe_Steel", "Axe_Double_Bronze", "Dagger_Bronze", "Shield_Wooden", "Shield_Metal",
+         "Potion_1", "Potion_2", "Potion_4", "Coin", "Coin_Pile_2", "Vase_2")
 SEED = 11
 DOOR, LINTEL = 0.62, 2.3  # half a doorway's width, and how high its back is open
 TALL, THICK, LOW = 3.12, 0.4, 1.0  # a wall's height and depth in meters, as tools/make_keep_data.py has them, and the low one's height
