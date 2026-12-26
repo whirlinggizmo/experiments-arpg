@@ -72,6 +72,7 @@ typedef KeepData = {
 	smoke:Puffs & {rate:Float, above:Float, wander:Float},
 	dust:Puffs & {count:Int, around:Float, drag:Float},
 	spray:{
+		chance:Float,
 		count:Int,
 		height:Float,
 		around:Float,

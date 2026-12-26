@@ -1,7 +1,7 @@
 import wgf.*;
 
 /**
-	The blood that flies from one who dies, away from the hero, as assets/m4.json's `spray` has it: drops lit by the hall's lights, which fall to the floor. Each
+	The blood that flies from some of those who die, away from the hero, as assets/m4.json's `spray` has it: drops lit by the hall's lights, which fall to the floor. Each
 	death has an emitter of its own, as an emitter's particles share the lights that reach them most.
 **/
 class Spray {
@@ -10,7 +10,11 @@ class Spray {
 
 	final look = Keep.shared.spray;
 	final emitters:Array<Emitter3d>;
+	// The option is for trying others.
+	final chance = App.getOptionFloat("spray_chance", Keep.shared.spray.chance);
 	var next = 0;
+	// The deaths so far, which who sprays goes by, so that every run has the same.
+	var deaths = 0;
 
 	public function new(layer:Layer3d) {
 		final picture = Texture.create("keep/Spray.png");
@@ -39,9 +43,9 @@ class Spray {
 		Resource.release(picture);
 	}
 
-	/** Throws the blood of one that died at (`x`, `z`), its feet at `y`, away from (`fromX`, `fromZ`). **/
+	/** Throws the blood, for some of the deaths, of one that died at (`x`, `z`), its feet at `y`, away from (`fromX`, `fromZ`). **/
 	public function burst(x:Float, y:Float, z:Float, fromX:Float, fromZ:Float) {
-		if (emitters.length == 0)
+		if (emitters.length == 0 || (deaths++ * 0.618034) % 1 >= chance)
 			return;
 		final dx = x - fromX, dz = z - fromZ, far = Math.max(1e-6, Math.sqrt(dx * dx + dz * dz));
 		final speed = (look.speed[0] + look.speed[1]) / 2, rise = look.rise_degrees * Math.PI / 180, along = speed * Math.cos(rise) / far;

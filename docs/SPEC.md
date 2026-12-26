@@ -316,7 +316,8 @@ shared by name:
     the light's brightest channel is over 1, all three are divided by it, so a particle is never brighter than its `color`. No shadow falls on it. It is blended
     over what is behind it.
   - Which way each goes is each engine's to vary, as are `wander`, how far the smoke strays, and how sizes, speeds and turns differ.
-- **The spray** is the blood that flies from a monster as it dies, in place of M2's burst, which M4 doesn't have: `count` drops at once, from places within `around` of
+- **The spray** is the blood that flies from some of the monsters as they die, the part `chance` of them, in place of M2's burst, which M4 doesn't have. Which ones is each
+  engine's to vary, the same in every run: `count` drops at once, from places within `around` of
   `height` above its feet.
   - Each starts away from the hero and `rise_degrees` up from the floor, turned by up to `spread` radians, at a speed between the two of `speed`, and falls by `gravity`.
     It lives between the two of `life`, and is gone below the floor before that where it reaches it.

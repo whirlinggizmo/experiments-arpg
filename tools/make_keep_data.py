@@ -35,8 +35,8 @@ DECALS = {"most": 48, "reach": 0.5, "color": "#7a0c08", "roughness": 0.65, "stay
 # The smoke over a torch, a steady `rate` a second from `above` its flame, and the dust of a blow, `count` at once from the floor `around` who it hit.
 SMOKE = {"rate": 7, "above": 0.15, "life": [2, 3.2], "size": [0.2, 0.9], "speed": 0.6, "spread": 0.2, "wander": 0.15, "color": "#8c8680", "alpha": 0.4, "thickest": 0.2}
 DUST = {"count": 16, "around": 0.35, "life": [0.8, 1.5], "size": [0.35, 1.1], "speed": 1.4, "spread": 1.3, "drag": 2.5, "color": "#fff0d8", "alpha": 0.6, "thickest": 0.1}
-# The blood that flies from one who dies, `count` drops at once, away from the hero and `rise_degrees` up (tools/make_spray.py).
-SPRAY = {"count": 40, "height": 1.25, "around": 0.12, "life": [0.6, 1.0], "size": 0.13, "size_varies": 0.5, "speed": [1, 5], "rise_degrees": 35, "spread": 0.7,
+# The blood that flies from one who dies, for the part `chance` of the deaths, `count` drops at once, away from the hero and `rise_degrees` up (tools/make_spray.py).
+SPRAY = {"chance": 0.35, "count": 40, "height": 1.25, "around": 0.12, "life": [0.6, 1.0], "size": 0.13, "size_varies": 0.5, "speed": [1, 5], "rise_degrees": 35, "spread": 0.7,
          "gravity": 9.8, "stretch_seconds": 0.035, "color": "#b0140c"}
 HOLE = {"inner": 1.4, "outer": 2.2}  # the hole's radius where it is whole, and where it ends
 FIRE, CANDLE = "#ff9a45", "#ffb866"
