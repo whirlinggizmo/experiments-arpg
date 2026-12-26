@@ -47,6 +47,8 @@ class Main {
 	// The frames drawn behind the cover, and whether the press that started the fight still holds, which isn't a stroke.
 	static var warmed = 0;
 	static var pressing = false;
+	// A trail drawn behind the cover alone: the sword's is all in the fight whose shader nothing in the waiting hall has.
+	static var streak:Null<Trail3d> = null;
 	static final opened = haxe.Timer.stamp();
 	// The seconds the hall has waited for the player, by which its lights go on.
 	static var waited = 0.0;
@@ -213,8 +215,18 @@ class Main {
 		if (stage == LOADING && isLoaded()) {
 			prepare();
 			stage = WARMING;
+			if (hero.trailed) {
+				streak = Trail3d.create();
+				streak.setParent(layer);
+				streak.setEdge(0, 0, 0, 0, 1, 0);
+				streak.setLife(1);
+				streak.setEmitting(true);
+			}
 		} else if (stage == WARMING && ++warmed > WARMING_FRAMES) {
 			stage = WAITING;
+			if (streak != null)
+				streak.destroy(ActorDestroy.DESTROY_CHILDREN);
+			streak = null;
 			Probe.setValue("m4.ready", 1);
 			Log.message(LogLevel.INFO, 'ready after ${Math.round((haxe.Timer.stamp() - opened) * 1000)} ms');
 		}
@@ -251,6 +263,8 @@ class Main {
 	static function frame() {
 		advance();
 		final ready = stage == WAITING || stage == PLAYING || stage == WARMING;
+		if (streak != null)
+			streak.setPosition(hero.x + warmed * 0.1, hero.y, hero.z);
 		if (stage == WAITING)
 			waited += Loop.getFrameDeltaTime();
 		if (ready) {

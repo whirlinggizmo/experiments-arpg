@@ -318,7 +318,7 @@ shared by name:
   - Which way each goes is each engine's to vary, as are `wander`, how far the smoke strays, and how sizes, speeds and turns differ.
 - **Before the fight** a cover hides the scene. Each step goes by what has happened, never by time; the cover's fade is the look alone.
   - Loading: the cover has the title and a bar of how much has loaded. It lasts until every file, shader and the navmesh is loaded. If one fails, the cover names it, and the fight doesn't start.
-  - Warming up: the scene is drawn behind the cover until its shaders are compiled. An engine that can't tell when draws a fixed number of frames, and says so in its code.
+  - Warming up: the scene is drawn behind the cover until every shader the fight uses is compiled, those not yet on screen too, as the sword's trail. An engine that can't tell when draws a fixed number of frames, and says so in its code.
   - Waiting: the cover fades, and "Click to start" is over the hall. The hero and the zombies stand in their idle clips, and the flames, the smoke and the lights go on, but the
     fight's clock and its physics stand still.
   - The fight starts at a click or a key, which isn't a stroke. A run that plays itself, as the timed run does, starts at once, and its clock counts from there.
