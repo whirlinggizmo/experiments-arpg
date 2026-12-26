@@ -354,6 +354,43 @@ the globes and the skill bar.
 
 Passes when: 200 labels on the screen cost no frame over budget, and every text is readable at every size the UI scales to.
 
+It is M4's hall and fight, with these. Its data is assets/items.json, and no item, thing or model is named in an engine's code.
+
+- **Models.** `models` is the one place a file is named. An item, a thing's state and gold name a model by its key, so a look is
+  swapped in the data alone. The file always exists: where the suite lacks the right model the closest stands in, and `wants` says
+  what for. A key or a file that isn't there is an error at the load, never a silent gap. The same model lies on the floor, is held
+  or worn, and is the inventory's picture.
+- **Held and worn.** `hold` is the hand a model goes in, its origin at the grip. `wear` is the part of the hero it replaces, skinned
+  to the hero's skeleton. The hero's body is in parts for it, and the sword no longer part of the body. A weapon's trail follows
+  its own length. A weapon's `kind` names its attack and its idle in `weapon_kinds`: every melee weapon has the sword's swings, and a
+  bow takes both hands, so equipping it puts the shield back in the inventory. A shield doesn't go on beside a bow.
+- **Drops.** A dead monster, an opened chest and a broken vase roll their table in `drops`: `chance` that anything falls, then `rolls`
+  picks by weight, `gear` being any item with a slot, its rarity by weight. What falls lands apart on the floor, where the hero can reach.
+- **Labels.** Each item on the floor has its name in its rarity's color, always shown, kept apart from the others. A key hides them.
+- **Picking up.** A click on an item or its label sends the hero to it, and it is picked up in reach. Gold is picked up the same
+  way, its label its amount ("37 gold"), and is added to a total, without a cell in the inventory. An item that doesn't fit stays.
+- **The inventory** is a grid, 12 cells by 5, an item covering its `size`. Items are dragged within it, onto the hero's slots, and
+  out onto the floor.
+- **Things.** What stays in the room and has states, as a chest: `start` is its first, and `on` says which state a `use` (a click, the
+  hero walking up to it) or a `hit` leads to. A state may have its own model, a lid's angle, the `seconds` it takes, and `drops`,
+  rolled once on entering it. A thing is outlined and labelled only while its state has an `on` that a click can cause. A thing's
+  state is its name alone, for M6's save. Locks, doors and levers wait for M6.
+- **Outlines.** Whatever the mouse is over is outlined: a monster in red, an item in its rarity's color, a thing in white. The same at
+  every graphics level.
+- **Skills.** Every attack is a skill, a row in `skills`: the weapon's own is on the left button, the others on the skill bar. A skill has
+  what it `needs` (a kind of weapon), its `cost` (mana, or an item), its clip, and at the clip's moment it `strikes` M2's arc or
+  `launches` a row of `launches`. `damage_times` multiplies the weapon's damage; a launch with a damage of its own ignores the
+  weapon. One that can't be paid for doesn't start. M5 has the swing, a heavy swing, a bow's shot, a bolt and a thrown fire potion.
+  - **Aim:** `direction` is toward the mouse. `ground` is a spot on the floor, a circle of the landing's radius drawn there; past
+    `range`, it is the farthest spot in that direction. The hero stands to attack, as with the swing in place.
+  - **Flight** is worked out in the fixed steps, swept, so that nothing is passed through: `line` flies at `speed`, falls by `gravity`
+    and ends at the first monster or wall, or after `life`; an arrow `sticks` in a wall for its seconds. `arc` takes its `seconds`
+    to the spot, over `height`.
+  - **Landing** damages the one hit, or with a `radius` every monster within it that no wall is in front of. `leaves` puts a row of
+    `grounds` there, which damages the monsters on it `every` so often until its `seconds` are over. The hero is never hurt by it.
+  - A bolt and burning ground carry a light and are brighter than white, so bloom shows on them where a level has it on.
+- **The pause menu** stops the whole game, and has the graphics settings: low, medium, high and custom, each setting under "advanced".
+
 ### M6. A level, not a room
 
 Areas joined into a level, loaded while the player walks, and a save that restores the hero, the inventory and the area.

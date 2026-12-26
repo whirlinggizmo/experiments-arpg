@@ -1,0 +1,101 @@
+{
+	"note": "M5's items, things and drops, shared by both engines; docs/SPEC.md says how it is read. An item, a thing and a kind of gold name a model by its key in models, so a look is swapped here alone. A model's file always exists: where the suite lacks the right one, the closest stands in, and wants says what for. Meters and seconds. size is inventory cells, across and down.",
+	"models": {
+		"sword_steel": {"file": "items/Sword_Steel.gltf", "hold": "right"},
+		"sword_bronze": {"file": "items/Sword_Bronze.gltf", "hold": "right"},
+		"axe_steel": {"file": "items/Axe_Steel.gltf", "hold": "right"},
+		"axe_double": {"file": "items/Axe_Double_Bronze.gltf", "hold": "right"},
+		"hammer": {"file": "items/Hammer_Medium_Steel.gltf", "hold": "right"},
+		"dagger": {"file": "items/Dagger_Bronze.gltf", "hold": "right"},
+		"bow": {"file": "items/Bow_Wooden.glb", "hold": "left"},
+		"arrow": {"file": "items/Arrow.glb"},
+		"shield_wood": {"file": "items/Shield_Wooden.gltf", "hold": "left"},
+		"shield_metal": {"file": "items/Shield_Metal.gltf", "hold": "left"},
+		"ranger_hood": {"file": "items/Ranger_Head.glb", "wear": "head"},
+		"ranger_body": {"file": "items/Ranger_Body.glb", "wear": "body"},
+		"ranger_boots": {"file": "items/Ranger_Feet.glb", "wear": "feet"},
+		"knight_helm": {"file": "items/Knight_Head.glb", "wear": "head"},
+		"knight_body": {"file": "items/Knight_Body.glb", "wear": "body"},
+		"knight_boots": {"file": "items/Knight_Feet.glb", "wear": "feet"},
+		"potion_red": {"file": "items/Potion_1.gltf"},
+		"potion_blue": {"file": "items/Potion_2.gltf"},
+		"potion_fire": {"file": "items/Potion_4.gltf"},
+		"ring": {"file": "items/Coin.gltf", "wants": "a ring"},
+		"coins_few": {"file": "items/Coin_Pile.gltf"},
+		"coins_many": {"file": "items/Coin_Pile_2.gltf"},
+		"chest_wood": {"file": "keep/Chest_Wood.gltf", "hinge": "Chest_Top"},
+		"vase": {"file": "items/Vase_2.gltf"},
+		"vase_broken": {"file": "keep/Vase_Rubble_Medium.gltf"}
+	},
+	"rarities": {
+		"common": {"color": "#e8e4da", "weight": 70},
+		"magic": {"color": "#7f9cff", "weight": 24},
+		"rare": {"color": "#ffd84a", "weight": 6}
+	},
+	"gold": {"color": "#e0b04a", "model": "coins_few", "many": {"from": 50, "model": "coins_many"}},
+	"items": {
+		"short_sword": {"name": "Short Sword", "slot": "weapon", "kind": "melee", "size": [1, 3], "model": "sword_bronze", "damage": 15},
+		"long_sword": {"name": "Long Sword", "slot": "weapon", "kind": "melee", "size": [1, 3], "model": "sword_steel", "damage": 18},
+		"hand_axe": {"name": "Hand Axe", "slot": "weapon", "kind": "melee", "size": [2, 3], "model": "axe_steel", "damage": 20},
+		"war_axe": {"name": "War Axe", "slot": "weapon", "kind": "melee", "size": [2, 3], "model": "axe_double", "damage": 24},
+		"mace": {"name": "Mace", "slot": "weapon", "kind": "melee", "size": [2, 3], "model": "hammer", "damage": 22},
+		"dagger": {"name": "Dagger", "slot": "weapon", "kind": "melee", "size": [1, 2], "model": "dagger", "damage": 11},
+		"short_bow": {"name": "Short Bow", "slot": "weapon", "kind": "bow", "size": [2, 3], "model": "bow", "damage": 14},
+		"buckler": {"name": "Buckler", "slot": "shield", "size": [2, 2], "model": "shield_wood", "armor": 4},
+		"kite_shield": {"name": "Kite Shield", "slot": "shield", "size": [2, 3], "model": "shield_metal", "armor": 8},
+		"hood": {"name": "Hood", "slot": "head", "size": [2, 2], "model": "ranger_hood", "armor": 2},
+		"leathers": {"name": "Leathers", "slot": "body", "size": [2, 3], "model": "ranger_body", "armor": 6},
+		"boots": {"name": "Boots", "slot": "feet", "size": [2, 2], "model": "ranger_boots", "armor": 2},
+		"great_helm": {"name": "Great Helm", "slot": "head", "size": [2, 2], "model": "knight_helm", "armor": 6},
+		"plate": {"name": "Plate", "slot": "body", "size": [2, 3], "model": "knight_body", "armor": 14},
+		"greaves": {"name": "Greaves", "slot": "feet", "size": [2, 2], "model": "knight_boots", "armor": 5},
+		"gold_ring": {"name": "Gold Ring", "slot": "ring", "size": [1, 1], "model": "ring", "mana": 10},
+		"health_potion": {"name": "Health Potion", "size": [1, 1], "model": "potion_red", "restores": {"health": 50}},
+		"mana_potion": {"name": "Mana Potion", "size": [1, 1], "model": "potion_blue", "restores": {"mana": 50}},
+		"fire_potion": {"name": "Fire Potion", "size": [1, 1], "model": "potion_fire", "skill": "throw_fire"}
+	},
+	"hero": {"weapon": "long_sword", "head": "hood", "body": "leathers", "feet": "boots"},
+	"weapon_kinds": {
+		"melee": {"attack": "swing", "idle": "Sword_Idle"},
+		"bow": {"attack": "shoot", "idle": "Bow_Aim_Neutral", "both_hands": true}
+	},
+	"mana": {"most": 100, "per_second": 4},
+	"skills": {
+		"swing": {"name": "Swing", "needs": "melee", "aim": "direction", "strikes": {"damage_times": 1}},
+		"heavy": {"name": "Heavy Swing", "needs": "melee", "aim": "direction", "cost": {"mana": 15}, "clip": "Sword_C", "strikes": {"damage_times": 2.5}},
+		"shoot": {"name": "Shoot", "needs": "bow", "aim": "direction", "clip": "Bow_Shoot", "launches": "arrow", "damage_times": 1},
+		"bolt": {"name": "Bolt", "aim": "direction", "cost": {"mana": 12}, "clip": "Spell_Simple_Shoot", "launches": "bolt"},
+		"throw_fire": {"name": "Fire Potion", "aim": "ground", "range": 9, "cost": {"item": "fire_potion"}, "clip": "OverhandThrow", "launches": "flask"}
+	},
+	"launches": {
+		"arrow": {"model": "arrow", "path": "line", "speed": 24, "gravity": 2, "life": 1.2, "sticks": 3},
+		"bolt": {"color": "#7fb4ff", "glow": 4, "light": {"color": "#7fb4ff", "candelas": 20, "range": 6}, "path": "line", "speed": 16, "gravity": 0, "life": 1.5, "lands": {"damage": 25}},
+		"flask": {"model": "potion_fire", "path": "arc", "seconds": 0.7, "height": 2, "lands": {"damage": 30, "radius": 2.5, "leaves": "burning"}}
+	},
+	"grounds": {
+		"burning": {"color": "#ff8a3c", "light": {"color": "#ff8a3c", "candelas": 30, "range": 7}, "seconds": 4, "every": 0.5, "damage": 5}
+	},
+	"things": {
+		"chest": {
+			"name": "Chest",
+			"start": "closed",
+			"states": {
+				"closed": {"model": "chest_wood", "on": {"use": "open"}},
+				"open": {"model": "chest_wood", "lid_degrees": 105, "seconds": 0.6, "drops": "chest"}
+			}
+		},
+		"vase": {
+			"name": "Vase",
+			"start": "whole",
+			"states": {
+				"whole": {"model": "vase", "on": {"hit": "broken"}},
+				"broken": {"model": "vase_broken", "drops": "vase"}
+			}
+		}
+	},
+	"drops": {
+		"monster": {"chance": 0.35, "rolls": 1, "gold": [3, 20], "table": {"gold": 50, "health_potion": 14, "mana_potion": 10, "fire_potion": 6, "gear": 20}},
+		"chest": {"chance": 1, "rolls": 5, "gold": [40, 120], "table": {"gold": 30, "health_potion": 10, "mana_potion": 10, "fire_potion": 10, "gear": 40}},
+		"vase": {"chance": 0.4, "rolls": 1, "gold": [1, 12], "table": {"gold": 80, "health_potion": 12, "mana_potion": 8}}
+	}
+}
