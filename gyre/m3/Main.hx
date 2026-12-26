@@ -1,5 +1,4 @@
 import helix.gyre.Application;
-import helix.gyre.Model3d;
 import helix.gyre.Resources;
 import helix.services.config.Config;
 
@@ -18,52 +17,19 @@ class Main {
 	}
 }
 
-/** M3's fight: its room, its zombies and their changes of a part. */
-class HordeScene extends Fight {
+/** M3's fight: its room and its zombies. */
+class HordeScene extends ZombieFight {
 	static final horde = Horde.shared;
-
-	final detail:String;
-	var wardrobe:Wardrobe;
-	// The changes so far, and whether each zombie wears its swap.
-	var changeCount = 0;
-	final changed:Array<Bool> = [];
 
 	/** Creates the scene.
 
 		@param config  The application's options. */
-	public function new(config:Config) {
-		super(config, "M3", horde.monsters.length, 300);
-		detail = config.getString("detail", "low");
-	}
-
-	override public function preload(resources:Resources):Void {
-		super.preload(resources);
-		Wardrobe.load(resources, detail, monsterCount);
-	}
+	public function new(config:Config)
+		super(config, "M3", horde.monsters, 300, horde.swap_every_seconds, config.getString("detail", "low"));
 
 	function createRoom(resources:Resources):Level
 		return new Room(resources);
 
 	function heroStart():Array<Float>
 		return horde.hero_start;
-
-	function createMonsters(resources:Resources):Void {
-		wardrobe = new Wardrobe(resources, detail);
-		for (one in horde.monsters.slice(0, monsterCount)) {
-			var model = new Model3d(wardrobe.outfit(one.body, one.parts));
-			model.materialHandle = wardrobe.materialHandle;
-			model.setShaderColor("skin", Data.color(one.tint));
-			addMonster(model, one.body, one.feet);
-			changed.push(false);
-		}
-	}
-
-	// The next zombies change their part when it is time, in the file's order and around again.
-	override function tickMore(step:Float):Void {
-		while (monsterCount > 0 && ticks * step >= (changeCount + 1) * horde.swap_every_seconds - 1e-6) {
-			var i = changeCount++ % monsterCount, one = horde.monsters[i];
-			changed[i] = !changed[i];
-			monsters[i].model.modelHandle = wardrobe.outfit(one.body, changed[i] ? Wardrobe.swapped(one) : one.parts);
-		}
-	}
 }

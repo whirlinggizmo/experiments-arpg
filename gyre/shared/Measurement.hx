@@ -23,6 +23,8 @@ class Measurement {
 	final alive:Array<Float> = [];
 	// Each figure `count` was called with, by its name.
 	final counted = new Map<String, Array<Float>>();
+	// What the milestone adds to the line, by its name.
+	final added = new Map<String, Dynamic>();
 	var draws = 0.;
 	var triangles = 0.;
 	var last = 0.;
@@ -53,6 +55,20 @@ class Measurement {
 			counted.set(name, []);
 		counted.get(name).push(value);
 	}
+
+	/** Adds a field to the line, in place of the one added before.
+
+		@param name  The name in the line: `settings`.
+		@param value  The value. */
+	public function add(name:String, value:Dynamic):Void
+		added.set(name, value);
+
+	/** Returns whether the frame being updated is timed.
+
+		@param count  The frames updated so far, this one included.
+		@return  True past the warm-up. */
+	public static function isTimed(count:Int):Bool
+		return count > WARM_UP + 1;
 
 	/** Records a frame's figures, which are the frame before's, and prints the line after the last timed frame.
 
@@ -111,6 +127,8 @@ class Measurement {
 		}
 		for (name => values in counted)
 			Reflect.setField(line, name, round(mean(values.slice(-TIMED))));
+		for (name => value in added)
+			Reflect.setField(line, name, value);
 		var text = haxe.Json.stringify(line);
 		#if js
 		// The browser's name and whether the page is cross-origin isolated, from the page.

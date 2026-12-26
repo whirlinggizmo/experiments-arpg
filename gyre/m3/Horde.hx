@@ -1,3 +1,5 @@
+import Wardrobe.ZombieData;
+
 /** What both engines' M3 read beside M2's data (assets/m3.json, docs/SPEC.md): the room in the kit's units under its scale, the hero's
 	start and the monsters' places in meters. */
 class Horde {
@@ -29,12 +31,4 @@ typedef HordeData = {
 	hero_start:Array<Float>,
 	swap_every_seconds:Float,
 	monsters:Array<ZombieData>
-}
-
-typedef ZombieData = {
-	feet:Array<Float>,
-	body:String,
-	tint:String,
-	parts:Array<String>,
-	swap:String
 }

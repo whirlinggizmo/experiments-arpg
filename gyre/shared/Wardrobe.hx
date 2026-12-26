@@ -3,7 +3,6 @@ import helix.gyre.Model3d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Resources;
 import helix.services.models.ModelData;
-import Horde.ZombieData;
 
 /** The zombies' outfits: each set of parts merged into one model the first time it is worn, and shared by every zombie that wears the
 	same. Every part has its textures in one atlas, so an outfit is one draw, however many wear it. */
@@ -35,14 +34,14 @@ class Wardrobe {
 		atlas.dispose();
 	}
 
-	/** Loads the atlas, and the parts of the file's first monsters with the ones they swap, for a scene's preload.
+	/** Loads the atlas, and the parts of the zombies with the ones they swap, for a scene's preload.
 
 		@param resources  The application's.
 		@param detail  The parts' detail.
-		@param count  How many monsters. */
-	public static function load(resources:Resources, detail:String, count:Int):Void {
+		@param zombies  The zombies. */
+	public static function load(resources:Resources, detail:String, zombies:Array<ZombieData>):Void {
 		resources.loadModelData(ATLAS);
-		for (one in Horde.shared.monsters.slice(0, count))
+		for (one in zombies)
 			for (part in one.parts.concat([one.swap]))
 				resources.loadModelData(file(detail, one.body, part));
 	}
@@ -85,4 +84,13 @@ class Wardrobe {
 
 	static function file(detail:String, body:String, part:String):String
 		return 'assets/models/horde/$detail/$body/$part.glb';
+}
+
+/** A zombie as a milestone's file has it: its place, its body, its skin's color, its parts and the one it changes to. */
+typedef ZombieData = {
+	feet:Array<Float>,
+	body:String,
+	tint:String,
+	parts:Array<String>,
+	swap:String
 }

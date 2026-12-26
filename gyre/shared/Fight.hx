@@ -71,13 +71,17 @@ abstract class Fight extends Scene {
 		return 'assets/models/universal/$body/$name.glb';
 
 	override public function preload(resources:Resources):Void {
-		for (piece in Level.PIECES)
-			resources.loadModelData('assets/dungeon/$piece.gltf.glb');
+		loadRoom(resources);
 		var worn = data.hero.outfit;
 		resources.loadModelData(character(worn.body, worn.name));
 		for (body in ["female", "male"])
 			resources.loadAnimationData(character(body, "Animations"));
 	}
+
+	// The files of the milestone's room requested: the dungeon kit's pieces, unless it is built of others.
+	function loadRoom(resources:Resources):Void
+		for (piece in Level.PIECES)
+			resources.loadModelData('assets/dungeon/$piece.gltf.glb');
 
 	// The milestone's room.
 	abstract function createRoom(resources:Resources):Level;

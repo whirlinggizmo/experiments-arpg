@@ -29,7 +29,7 @@ class Assets {
 						files.push(file);
 				}
 		SuiteAssets.copy(into, files);
-		sys.io.File.copy("atlas.gltf", '$into/assets/models/horde/atlas.gltf');
+		sys.io.File.copy("../shared/atlas.gltf", '$into/assets/models/horde/atlas.gltf');
 	}
 }
 #end

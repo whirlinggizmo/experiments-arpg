@@ -1,0 +1,101 @@
+import helix.gyre.CastShadowType;
+import helix.gyre.GraphicsSettings;
+import helix.log.Log;
+import helix.services.config.Config;
+
+/** The settings the hall is drawn with: a level of assets/graphics.json, `quality=<level>` or the file's `default`, with an option of a
+	setting's name in place of the level's (`scale=0.75`, `shadows.others=blob`), which makes it `custom`. docs/SPEC.md states what each
+	is. The file's `recommended` level, found by a run on the machine, isn't built. */
+class Quality {
+	/** The part of the props' metalness drawn where not every light has its highlight, as metal without one is black. */
+	static inline final DULL = .35;
+
+	/** Gets the level's name, or `custom`. */
+	public final level:String;
+
+	/** Gets every setting by its name, an entry's after its setting's: `shadows.others`. */
+	public final settings = new haxe.DynamicAccess<Dynamic>();
+
+	/** Gets the props' metalness, as a part of their files'. */
+	public var metal(get, never):Float;
+
+	/** Reads the level.
+
+		@param text  assets/graphics.json.
+		@param config  The application's options. */
+	public function new(text:String, config:Config) {
+		var file:haxe.DynamicAccess<Dynamic> = haxe.Json.parse(text);
+		var usual:String = file.get("default"),
+			levels:haxe.DynamicAccess<haxe.DynamicAccess<Dynamic>> = file.get("levels");
+		var name = config.getString("quality", usual);
+		if (!levels.exists(name)) {
+			Log.warn('there isn\'t a level named $name in graphics.json: $usual is used', "quality");
+			name = usual;
+		}
+		for (setting => value in levels.get(name))
+			if (Reflect.isObject(value) && !(value is String))
+				for (who in Reflect.fields(value))
+					settings.set('$setting.$who', Reflect.field(value, who));
+			else
+				settings.set(setting, value);
+		var mixed = false;
+		for (setting in settings.keys())
+			if (config.hasOption(setting)) {
+				var given = config.getString(setting, "");
+				settings.set(setting, settings.get(setting) is String ? given : Std.parseFloat(given));
+				mixed = true;
+			}
+		level = mixed ? "custom" : name;
+	}
+
+	/** Returns a setting that is a word.
+
+		@param name  Its name.
+		@return  The word. */
+	public function word(name:String):String
+		return settings.get(name);
+
+	/** Returns a setting that is a number.
+
+		@param name  Its name.
+		@return  The number. */
+	public function number(name:String):Float
+		return settings.get(name);
+
+	/** Returns the shadow a character casts.
+
+		@param who  Whose: `self` or `others`.
+		@return  The shadow. */
+	public function shadowOf(who:String):CastShadowType
+		return switch word('shadows.$who') {
+			case "none": None;
+			case "blob": Blob;
+			default: Mesh;
+		}
+
+	/** Sets the application's graphics settings.
+
+		@param graphics  The settings. */
+	public function apply(graphics:GraphicsSettings):Void {
+		graphics.resolutionScale = number("scale");
+		graphics.msaaSampleCount = Std.int(Math.max(1, number("msaa")));
+		graphics.shadowMapSize = Std.int(number("shadowmap"));
+		graphics.shadowFilter = switch word("shadowfilter") {
+			case "hard": Hard;
+			case "softer": Softer;
+			default: Soft;
+		}
+	}
+
+	/** Returns the settings for the timed run's line, the level's name with them.
+
+		@return  The settings. */
+	public function describe():Dynamic {
+		var all = settings.copy();
+		all.set("quality", level);
+		return all;
+	}
+
+	function get_metal():Float
+		return word("highlights") == "all" ? 1 : DULL;
+}
