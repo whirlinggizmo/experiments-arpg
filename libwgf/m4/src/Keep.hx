@@ -71,6 +71,20 @@ typedef KeepData = {
 	decals:Stains,
 	smoke:Puffs & {rate:Float, above:Float, wander:Float},
 	dust:Puffs & {count:Int, around:Float, drag:Float},
+	spray:{
+		count:Int,
+		height:Float,
+		around:Float,
+		life:Array<Float>,
+		size:Float,
+		size_varies:Float,
+		speed:Array<Float>,
+		rise_degrees:Float,
+		spread:Float,
+		gravity:Float,
+		stretch_seconds:Float,
+		color:String
+	},
 	hero_light:{offset:Array<Float>, color:String, intensity:Float, range:Float, cone:Array<Float>, casts:Bool},
 	lights:Array<Lit>
 };

@@ -178,3 +178,4 @@ keep/Blood_Pool_1.png
 keep/Scorch.png
 keep/Blood_Noise.png
 keep/Smoke.png
+keep/Spray.png

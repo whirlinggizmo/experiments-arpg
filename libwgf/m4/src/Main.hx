@@ -24,8 +24,6 @@ class Main {
 	static final UP_X = -Math.sin(Math.PI / 4);
 	static final UP_Z = -Math.cos(Math.PI / 4);
 	static final data = Data.shared;
-	// The burst goes every way.
-	static final SPREAD = Math.PI;
 
 	static var wardrobe:Wardrobe;
 	static var heroes:Mesh;
@@ -51,7 +49,7 @@ class Main {
 	static var heading = 0.0;
 	static var slashes = 0;
 	static var frames = 0;
-	static var burst:Emitter3d;
+	static var spray:Spray;
 	static var measurement:Null<Measurement> = null;
 
 	static final mouse = new Vec2();
@@ -109,6 +107,7 @@ class Main {
 		flames = new Flames(layer);
 		smoke = new Smoke(layer, flames.torches);
 		blood = new Blood(layer);
+		spray = new Spray(layer);
 		gore = new Gore(blood.roughness, blood.color);
 
 		room = new Room(layer);
@@ -135,18 +134,6 @@ class Main {
 			zombies.push(zombie);
 		}
 		heroes = dressed;
-		final look = data.burst;
-		burst = Emitter3d.create();
-		burst.setParent(layer);
-		burst.setSeed(look.seed);
-		burst.setMax(look.count * count);
-		burst.setLife(look.life[0], look.life[1]);
-		burst.setColor(Data.color(look.color_start), Data.color(look.color_end));
-		burst.setSize(look.size_start, look.size_end, 0);
-		burst.setGravity(0, -look.gravity, 0);
-		final speed = (look.speed[0] + look.speed[1]) / 2;
-		burst.setVelocity(0, speed, 0, SPREAD, (look.speed[1] - speed) / speed);
-		burst.setAlphaMode(AlphaMode.OPAQUE, 0.5);
 		final follow:Follow = camera;
 		follow.setTarget(hero.actor);
 		follow.setMode(FollowMode.FIXED);
@@ -187,7 +174,7 @@ class Main {
 				if (monster.isAlive() && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees)) {
 					final floor = monster.y - Walker.HEIGHT / 2;
 					if (monster.harm(swing.damage)) {
-						burst.burstAt(data.burst.count, monster.x, floor + data.burst.height, monster.z);
+						spray.burst(monster.x, floor, monster.z, hero.x, hero.z);
 						blood.pool(monster.x, floor, monster.z);
 					} else
 						blood.splash(monster.x, floor, monster.z, hero.x, hero.z);
