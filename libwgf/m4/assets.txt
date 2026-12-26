@@ -176,3 +176,4 @@ keep/Blood_Splat_3.png
 keep/Blood_Pool_0.png
 keep/Blood_Pool_1.png
 keep/Scorch.png
+keep/Blood_Noise.png

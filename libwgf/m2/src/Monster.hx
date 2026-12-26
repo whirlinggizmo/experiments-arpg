@@ -98,6 +98,10 @@ class Monster extends Walker {
 	public inline function isAlive():Bool
 		return doing != DEAD && doing != RISING;
 
+	/** Returns the part of its health it has lost, 0 to 1. **/
+	public inline function lost():Float
+		return Math.min(1, 1 - health / data.health);
+
 	/** Runs in place, once a tick, as one of a crowd that is only drawn. **/
 	public function march() {
 		move(0, 0);
@@ -126,6 +130,7 @@ class Monster extends Walker {
 					health = data.health;
 					stand(home[0], home[1], home[2]);
 					goesX = goesZ = 0;
+					mark(0);
 					become(RISING);
 				}
 			case RISING:

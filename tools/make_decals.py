@@ -4,6 +4,7 @@
 
 - Blood_Splat_*: a blow's blood, thrown toward the picture's top. Blood_Pool_*: what gathers under the dead. Both are white where the blood is
   thin and darker where it is thick, for the engine to tint, their shape in the alpha.
+- Blood_Noise: how the blood on the zombies spreads (libwgf/m4/shaders/zombie.glsl).
 - Scorch: soot, dark in the middle, its rays thinner outward.
 
 The suite's own. Requires NumPy and Pillow.
@@ -83,6 +84,17 @@ def scorch(seed):
     save("Scorch", 0.06 + 0.16 * ash, np.clip(alpha * 1.15, 0, 0.94))
 
 
+def spread(seed):
+    """The blood on the zombies: how soon a place is covered, a small picture that repeats, its shades evenly shared out."""
+    rng, n = np.random.default_rng(seed), 128
+    waves = np.fft.fftfreq(n) * n
+    far = np.hypot(*np.meshgrid(waves, waves))
+    field = np.fft.ifft2(np.fft.fft2(rng.normal(size=(n, n))) * np.where((far >= 2) & (far < 24), 1 / np.maximum(far, 1) ** 1.5, 0)).real
+    even = field.ravel().argsort().argsort().reshape(n, n) / (n * n - 1)
+    Image.fromarray((np.round(even * 63) * 255 / 63).astype(np.uint8), "L").save(os.path.join(OUT, "Blood_Noise.png"), optimize=True)
+    print("Blood_Noise")
+
+
 def save(name, shade, alpha):
     # Few shades, as they compress well and a stain is small on the screen; the shade under no alpha is one.
     image = np.empty((N, N, 2), np.uint8)
@@ -97,3 +109,4 @@ for i in range(4):
 for i in range(2):
     pool(f"Blood_Pool_{i}", 60 + i)
 scorch(80)
+spread(90)

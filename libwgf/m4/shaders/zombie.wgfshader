@@ -1,0 +1,2561 @@
+wgfshader 4
+kind surface
+param blood vec4 fs 0
+param roughness float fs 16
+param height float fs 20
+param depth float fs 24
+param reach float fs 28
+param spots float fs 32
+texture color_tex
+texture noise_tex
+texture normal_tex
+texture surface_tex
+program model glsl410
+attr 0 position
+attr 1 normal
+attr 2 texcoord0
+attr 3 texcoord1
+attr 4 tangent
+attr 5 color0
+ub 0 vertex 80 wgf_object 5
+ub 1 fragment 1632 wgf_frame 102
+ub 2 fragment 48 params 3
+view 0 fragment color_tex 2d float
+view 1 fragment normal_tex 2d float
+view 2 fragment surface_tex 2d float
+view 3 fragment noise_tex 2d float
+view 8 fragment wgf_env_tex cube float
+view 9 fragment wgf_brdf_tex 2d float
+view 10 fragment wgf_shadow_tex array depth
+view 11 vertex wgf_instance_tex 2d unfilterable_float
+sampler 10 vertex wgf_data_smp nonfiltering
+sampler 8 fragment wgf_env_smp filtering
+sampler 9 fragment wgf_shadow_smp comparison
+sampler 0 fragment color_smp filtering
+sampler 2 fragment surface_smp filtering
+sampler 3 fragment noise_smp filtering
+sampler 1 fragment normal_smp filtering
+pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
+pair 1 fragment 0 0 color_tex_color_smp
+pair 2 fragment 2 2 surface_tex_surface_smp
+pair 3 fragment 3 3 noise_tex_noise_smp
+pair 4 fragment 1 1 normal_tex_normal_smp
+pair 5 fragment 10 9 wgf_shadow_tex_wgf_shadow_smp
+pair 6 fragment 9 8 wgf_brdf_tex_wgf_env_smp
+pair 7 fragment 8 8 wgf_env_tex_wgf_env_smp
+source vs 2847
+#version 410
+
+uniform vec4 wgf_object[5];
+uniform sampler2D wgf_instance_tex_wgf_data_smp;
+
+layout(location = 8) out vec3 body_pos;
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 0) out vec3 wgf_world_pos;
+layout(location = 1) out vec3 wgf_normal;
+layout(location = 2) out vec4 wgf_tangent;
+layout(location = 4) in vec4 tangent;
+layout(location = 3) out vec2 wgf_uv0;
+layout(location = 2) in vec2 texcoord0;
+layout(location = 4) out vec2 wgf_uv1;
+layout(location = 3) in vec2 texcoord1;
+layout(location = 5) out vec4 wgf_color;
+layout(location = 5) in vec4 color0;
+layout(location = 6) out vec4 wgf_tint;
+layout(location = 7) out float wgf_instance_value;
+
+vec4 wgf_instance_texel(int record, int texel)
+{
+    return texelFetch(wgf_instance_tex_wgf_data_smp, ivec2(((record % 128) * 8) + texel, record / 128), 0);
+}
+
+void wgf_vertex(vec3 position_1, vec3 normal_1)
+{
+    body_pos = position_1;
+}
+
+void main()
+{
+    vec3 p = position;
+    vec3 n = normal;
+    int _73 = int(wgf_object[4].y) + gl_InstanceID;
+    int param = _73;
+    int param_1 = 0;
+    vec4 _79 = wgf_instance_texel(param, param_1);
+    int param_2 = _73;
+    int param_3 = 1;
+    vec4 _84 = wgf_instance_texel(param_2, param_3);
+    int param_4 = _73;
+    int param_5 = 2;
+    vec4 _90 = wgf_instance_texel(param_4, param_5);
+    vec4 _143 = vec4(_79.x, _84.x, _90.x, 0.0);
+    vec4 _144 = vec4(_79.y, _84.y, _90.y, 0.0);
+    vec4 _145 = vec4(_79.z, _84.z, _90.z, 0.0);
+    int param_6 = _73;
+    int param_7 = 3;
+    vec4 _153 = wgf_instance_texel(param_6, param_7);
+    int param_8 = _73;
+    int param_9 = 4;
+    vec4 _159 = wgf_instance_texel(param_8, param_9);
+    int param_10 = _73;
+    int param_11 = 5;
+    vec4 _165 = wgf_instance_texel(param_10, param_11);
+    vec3 param_12 = p;
+    vec3 param_13 = n;
+    wgf_vertex(param_12, param_13);
+    p = param_12;
+    n = param_13;
+    vec4 _217 = mat4(_143, _144, _145, vec4(_79.w, _84.w, _90.w, 1.0)) * vec4(param_12, 1.0);
+    gl_Position = mat4(wgf_object[0], wgf_object[1], wgf_object[2], wgf_object[3]) * _217;
+    wgf_world_pos = _217.xyz;
+    wgf_normal = mat3(vec3(_153.x, _159.x, _165.x), vec3(_153.y, _159.y, _165.y), vec3(_153.z, _159.z, _165.z)) * param_13;
+    int param_14 = _73;
+    int param_15 = 7;
+    vec4 _241 = wgf_instance_texel(param_14, param_15);
+    wgf_tangent = vec4(mat3(_143.xyz, _144.xyz, _145.xyz) * tangent.xyz, tangent.w * ((_241.y < 0.0) ? (-1.0) : 1.0));
+    vec2 _280 = vec2(_153.w, _159.w);
+    vec2 _283 = _241.zw;
+    wgf_uv0 = (texcoord0 * _280) + _283;
+    wgf_uv1 = (texcoord1 * _280) + _283;
+    wgf_color = color0;
+    int param_16 = _73;
+    int param_17 = 6;
+    wgf_tint = wgf_instance_texel(param_16, param_17);
+    int param_18 = _73;
+    int param_19 = 5;
+    wgf_instance_value = wgf_instance_texel(param_18, param_19).w;
+}
+
+
+source fs 18005
+#version 410
+
+const vec2 _1110[14] = vec2[](vec2(0.0), vec2(-0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5), vec2(-1.0), vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 0.0), vec2(0.0), vec2(1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0));
+
+uniform vec4 wgf_frame[102];
+uniform vec4 params[3];
+uniform sampler2D color_tex_color_smp;
+uniform sampler2D surface_tex_surface_smp;
+uniform sampler2D noise_tex_noise_smp;
+uniform sampler2D normal_tex_normal_smp;
+uniform sampler2DArrayShadow wgf_shadow_tex_wgf_shadow_smp;
+uniform sampler2D wgf_brdf_tex_wgf_env_smp;
+uniform samplerCube wgf_env_tex_wgf_env_smp;
+
+layout(location = 1) in vec3 wgf_normal;
+layout(location = 2) in vec4 wgf_tangent;
+layout(location = 0) in vec3 wgf_world_pos;
+layout(location = 0) out vec4 wgf_frag_color;
+layout(location = 7) in float wgf_instance_value;
+layout(location = 3) in vec2 wgf_uv0;
+layout(location = 5) in vec4 wgf_color;
+layout(location = 6) in vec4 wgf_tint;
+layout(location = 8) in vec3 body_pos;
+layout(location = 4) in vec2 wgf_uv1;
+
+vec3 wgf_srgb_to_linear(vec3 c)
+{
+    return mix(c * vec3(0.077399380505084991455078125), pow((max(c, vec3(0.040449999272823333740234375)) + vec3(0.054999999701976776123046875)) * vec3(0.947867333889007568359375), vec3(2.400000095367431640625)), step(vec3(0.040449999272823333740234375), c));
+}
+
+vec3 wgf_normal_mapped(vec3 texel)
+{
+    vec3 _1151 = normalize(wgf_normal);
+    vec3 n = _1151;
+    vec3 _1163 = wgf_tangent.xyz - (_1151 * dot(_1151, wgf_tangent.xyz));
+    vec3 t = _1163;
+    if (dot(_1163, _1163) > 9.9999999392252902907785028219223e-09)
+    {
+        vec3 _1171 = t;
+        vec3 _1172 = normalize(_1171);
+        t = _1172;
+        n = normalize(mat3(_1172, cross(n, _1172) * wgf_tangent.w, n) * ((texel * 2.0) - vec3(1.0)));
+    }
+    return n * (gl_FrontFacing ? 1.0 : (-1.0));
+}
+
+vec3 wgf_camera_position()
+{
+    return wgf_frame[0].xyz;
+}
+
+vec3 wgf_ambient()
+{
+    return wgf_frame[1].xyz;
+}
+
+int wgf_light_count()
+{
+    return int(wgf_frame[1].w + 0.5);
+}
+
+vec3 wgf_light(int i, vec3 pos, out vec3 to_light)
+{
+    int _190 = int(wgf_frame[i * 1 + 11].w + 0.5);
+    if (_190 == 0)
+    {
+        to_light = -normalize(wgf_frame[i * 1 + 11].xyz);
+        return wgf_frame[i * 1 + 19].xyz;
+    }
+    vec3 _215 = pos - wgf_frame[i * 1 + 3].xyz;
+    float _218 = length(_215);
+    vec3 _223;
+    if (_218 > 9.9999999747524270787835121154785e-07)
+    {
+        _223 = _215 / vec3(_218);
+    }
+    else
+    {
+        _223 = vec3(0.0, -1.0, 0.0);
+    }
+    to_light = -_223;
+    float falloff = 1.0 / max(_218 * _218, 0.00999999977648258209228515625);
+    if (wgf_frame[i * 1 + 3].w > 0.0)
+    {
+        float _254 = _218 / wgf_frame[i * 1 + 3].w;
+        float _264 = clamp(1.0 - (((_254 * _254) * _254) * _254), 0.0, 1.0);
+        falloff *= (_264 * _264);
+    }
+    if (_190 == 2)
+    {
+        float _282 = dot(_223, normalize(wgf_frame[i * 1 + 11].xyz));
+        float _298;
+        if ((wgf_frame[i * 1 + 27].x - wgf_frame[i * 1 + 27].y) <= 9.9999999747524270787835121154785e-07)
+        {
+            _298 = float(_282 >= wgf_frame[i * 1 + 27].y);
+        }
+        else
+        {
+            _298 = smoothstep(wgf_frame[i * 1 + 27].y, wgf_frame[i * 1 + 27].x, _282);
+        }
+        falloff *= _298;
+    }
+    return wgf_frame[i * 1 + 19].xyz * falloff;
+}
+
+float wgf_shadow_point(int slot, vec3 pos, vec3 n, float slant)
+{
+    int _534 = int(wgf_frame[slot * 1 + 77].x + 0.5);
+    vec3 _547 = pos + wgf_frame[slot * 4 + 48].xyz;
+    vec3 _550 = abs(_547);
+    vec3 _573 = _547 + (n * (((wgf_frame[slot * 1 + 77].y * (1.0 + (2.0 * slant))) * max(_550.x, max(_550.y, _550.z))) / wgf_frame[slot * 1 + 93].z));
+    vec3 _575 = abs(_573);
+    float _581 = _575.y;
+    float _583 = _575.z;
+    bool _585 = _575.x >= max(_581, _583);
+    bool _588 = !_585;
+    bool _596;
+    if (_588)
+    {
+        _596 = _581 >= _583;
+    }
+    else
+    {
+        _596 = _588;
+    }
+    vec3 _599;
+    if (_585)
+    {
+        _599 = _573.zyx;
+    }
+    else
+    {
+        vec3 _606;
+        if (_596)
+        {
+            _606 = _573.xzy;
+        }
+        else
+        {
+            _606 = _573;
+        }
+        _599 = _606;
+    }
+    vec2 _618;
+    if (_585)
+    {
+        _618 = vec2(0.0);
+    }
+    else
+    {
+        bvec2 _627 = bvec2(_596);
+        _618 = vec2(_627.x ? vec2(2.0, 0.0).x : vec2(1.0).x, _627.y ? vec2(2.0, 0.0).y : vec2(1.0).y);
+    }
+    vec2 corner = _618;
+    if (_599.z < 0.0)
+    {
+        vec2 _636;
+        if (_585)
+        {
+            _636 = vec2(1.0, 0.0);
+        }
+        else
+        {
+            bvec2 _644 = bvec2(_596);
+            _636 = vec2(_644.x ? vec2(0.0, 1.0).x : vec2(2.0, 1.0).x, _644.y ? vec2(0.0, 1.0).y : vec2(2.0, 1.0).y);
+        }
+        corner = _636;
+    }
+    float _653 = max(abs(_599.z), wgf_frame[slot * 1 + 93].y);
+    vec2 uv = ((corner + (_599.xy * ((0.5 - ((2.0 * wgf_frame[101].y) / wgf_frame[slot * 1 + 85].w)) / _653))) + vec2(0.5)) * wgf_frame[slot * 1 + 85].w;
+    float _674;
+    if (wgf_frame[101].x > 0.5)
+    {
+        _674 = 1.0 - uv.y;
+    }
+    else
+    {
+        _674 = uv.y;
+    }
+    vec2 _1915 = uv;
+    vec2 _1916 = _1915;
+    _1916.y = _674;
+    uv = _1916;
+    vec4 _732 = vec4(_1915.x, _674, float(_534 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_653 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_653 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
+    vec4 _742 = vec4((0.5 * wgf_frame[101].y) * float(_534 % 4), 0.0, 0.0, 0.0);
+    vec4 _745 = _742.yxzw;
+    vec4 _759 = _732 - _742;
+    vec4 _761 = _759 - _745;
+    vec4 _769 = _732 + _742;
+    vec4 _771 = _769 - _745;
+    vec4 _782 = _759 + _745;
+    vec4 _793 = _769 + _745;
+    return mix(1.0, 0.25 * (((texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_761.xyz, _761.w)) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_771.xyz, _771.w))) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_782.xyz, _782.w))) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_793.xyz, _793.w))), wgf_frame[slot * 1 + 93].x);
+}
+
+float wgf_shadow(int i, vec3 pos, vec3 n)
+{
+    int _808 = int(wgf_frame[i * 1 + 27].z);
+    if (_808 < 0)
+    {
+        return 1.0;
+    }
+    vec3 _816 = normalize(n);
+    vec3 _822;
+    if (wgf_frame[i * 1 + 11].w > 0.5)
+    {
+        _822 = wgf_frame[i * 1 + 3].xyz - pos;
+    }
+    else
+    {
+        _822 = -wgf_frame[i * 1 + 11].xyz;
+    }
+    float _844 = 1.0 - clamp(dot(_816, normalize(_822)), 0.0, 1.0);
+    if (wgf_frame[_808 * 1 + 93].w > 1.5)
+    {
+        int param = _808;
+        vec3 param_1 = pos;
+        vec3 param_2 = _816;
+        float param_3 = _844;
+        return wgf_shadow_point(param, param_1, param_2, param_3);
+    }
+    vec4 _882 = mat4(wgf_frame[_808 * 4 + 45], wgf_frame[_808 * 4 + 46], wgf_frame[_808 * 4 + 47], wgf_frame[_808 * 4 + 48]) * vec4(pos + (_816 * (wgf_frame[_808 * 1 + 77].y * (1.0 + (2.0 * _844)))), 1.0);
+    float _887 = _882.w;
+    vec3 _895 = (_882.xyz / vec3(max(abs(_887), 9.9999999747524270787835121154785e-07))) * sign(_887);
+    vec2 _898 = _895.xy;
+    vec2 uv = (_898 * 0.5) + vec2(0.5);
+    if (wgf_frame[101].x > 0.5)
+    {
+        vec2 _1930 = uv;
+        _1930.y = 1.0 - _1930.y;
+        uv = _1930;
+    }
+    float _920 = wgf_frame[_808 * 1 + 77].z + (wgf_frame[_808 * 1 + 77].w * _844);
+    float _927 = _895.z;
+    float _940 = max(wgf_frame[_808 * 1 + 93].y, 9.9999997473787516355514526367188e-05);
+    float _947 = max(wgf_frame[_808 * 1 + 93].z, _940 + 0.001000000047497451305389404296875);
+    float _952 = (2.0 * _940) * _947;
+    float _955 = _947 + _940;
+    float _960 = _947 - _940;
+    float _964 = _952 / max(_955 - (_927 * _960), 9.9999999747524270787835121154785e-07);
+    float _1002 = mix(((_927 * 0.5) + 0.5) - (_920 * wgf_frame[_808 * 1 + 85].w), (((_955 - (_952 / max(_964 - ((_920 * wgf_frame[_808 * 1 + 77].y) * (_964 / _947)), _940))) / _960) * 0.5) + 0.5, step(0.5, wgf_frame[_808 * 1 + 93].w));
+    vec2 _1008 = vec2(1.0) - abs(_898);
+    float _1014 = min(_1008.x, _1008.y);
+    int _1042 = int(wgf_frame[_808 * 1 + 77].x + 0.5);
+    int _1053 = _1042 % 4;
+    bool _1056 = _1053 == 0;
+    int _1057;
+    if (_1056)
+    {
+        _1057 = 0;
+    }
+    else
+    {
+        _1057 = (_1053 == 1) ? 1 : 5;
+    }
+    int _1068;
+    if (_1056)
+    {
+        _1068 = 1;
+    }
+    else
+    {
+        _1068 = (_1053 == 1) ? 4 : 9;
+    }
+    vec4 _1085 = vec4(clamp(uv, vec2(wgf_frame[101].y), vec2(1.0 - wgf_frame[101].y)), float(_1042 / 4), clamp(_1002, 0.0, 1.0));
+    float lit = 0.0;
+    for (int k = 0; k < _1068; k++)
+    {
+        vec4 _1123 = _1085 + vec4(_1110[_1057 + k] * wgf_frame[101].y, 0.0, 0.0);
+        lit += texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_1123.xyz, _1123.w));
+    }
+    float _1136 = lit;
+    float _1137 = _1136 / float(_1068);
+    lit = _1137;
+    return mix(1.0, _1137, (clamp(_1014 * 10.0, 0.0, 1.0) * ((step(0.0, _1014) * step(_1002, 1.0)) * step(0.0, _887))) * wgf_frame[_808 * 1 + 93].x);
+}
+
+float wgf_light_specular(int i)
+{
+    return wgf_frame[i * 1 + 27].w;
+}
+
+float wgf_environment_intensity()
+{
+    return wgf_frame[35].x;
+}
+
+vec2 wgf_environment_brdf(float n_dot_v, float roughness)
+{
+    return texture(wgf_brdf_tex_wgf_env_smp, vec2(clamp(n_dot_v, 0.0, 1.0), clamp(roughness, 0.0, 1.0))).xy;
+}
+
+vec3 wgf_environment_dir(vec3 dir)
+{
+    return vec3((wgf_frame[35].z * dir.x) - (wgf_frame[35].w * dir.z), dir.y, (wgf_frame[35].w * dir.x) + (wgf_frame[35].z * dir.z));
+}
+
+vec3 wgf_environment_diffuse(vec3 n)
+{
+    vec3 param = n;
+    vec3 _362 = wgf_environment_dir(param);
+    float _375 = _362.y;
+    float _383 = _362.z;
+    float _391 = _362.x;
+    float _401 = 1.09254801273345947265625 * _391;
+    return max(((((((((wgf_frame[36].xyz * 0.2820949852466583251953125) + (wgf_frame[37].xyz * (0.48860299587249755859375 * _375))) + (wgf_frame[38].xyz * (0.48860299587249755859375 * _383))) + (wgf_frame[39].xyz * (0.48860299587249755859375 * _391))) + (wgf_frame[40].xyz * (_401 * _375))) + (wgf_frame[41].xyz * ((1.09254801273345947265625 * _375) * _383))) + (wgf_frame[42].xyz * (0.3153919875621795654296875 * (((3.0 * _383) * _383) - 1.0)))) + (wgf_frame[43].xyz * (_401 * _383))) + (wgf_frame[44].xyz * (0.546274006366729736328125 * ((_391 * _391) - (_375 * _375)))), vec3(0.0)) * wgf_frame[35].x;
+}
+
+vec3 wgf_environment_specular(vec3 n, vec3 v, float roughness)
+{
+    vec3 param = reflect(-v, n);
+    return textureLod(wgf_env_tex_wgf_env_smp, wgf_environment_dir(param), clamp(roughness, 0.0, 1.0) * wgf_frame[35].y).xyz * wgf_frame[35].x;
+}
+
+vec3 wgf_lit(vec3 albedo, float metallic, float roughness, vec3 normal)
+{
+    float _1214 = clamp(metallic, 0.0, 1.0);
+    float _1218 = clamp(roughness, 0.02999999932944774627685546875, 1.0);
+    float _1226 = ((_1218 * _1218) * _1218) * _1218;
+    vec3 _1233 = mix(vec3(0.039999999105930328369140625), albedo, vec3(_1214));
+    vec3 _1238 = albedo * (1.0 - _1214);
+    vec3 _1244 = normalize(wgf_camera_position() - wgf_world_pos);
+    float _1250 = clamp(abs(dot(normal, _1244)), 9.9999997473787516355514526367188e-05, 1.0);
+    vec3 color = wgf_ambient() * (_1238 + _1233);
+    int _1258 = wgf_light_count();
+    vec3 param_2;
+    for (int i = 0; i < 8; i++)
+    {
+        if (i >= _1258)
+        {
+            break;
+        }
+        int param = i;
+        vec3 param_1 = wgf_world_pos;
+        vec3 _1280 = wgf_light(param, param_1, param_2);
+        vec3 arriving = _1280;
+        float _1285 = dot(normal, param_2);
+        bool _1287 = _1285 <= 0.0;
+        bool _1300;
+        if (!_1287)
+        {
+            _1300 = max(arriving.x, max(arriving.y, arriving.z)) <= 0.0;
+        }
+        else
+        {
+            _1300 = _1287;
+        }
+        if (_1300)
+        {
+            continue;
+        }
+        int param_3 = i;
+        vec3 param_4 = wgf_world_pos;
+        vec3 param_5 = normal;
+        float _1311 = wgf_shadow(param_3, param_4, param_5);
+        int _1316 = int(wgf_frame[i * 1 + 27].z);
+        if (_1316 >= 0)
+        {
+            color += ((wgf_frame[_1316 * 1 + 85].xyz * (1.0 - _1311)) * _1238);
+        }
+        arriving *= (_1285 * _1311);
+        int param_6 = i;
+        float _1340 = wgf_light_specular(param_6);
+        if (_1340 <= 0.0)
+        {
+            color += ((arriving * _1238) * vec3(0.3183098733425140380859375));
+            continue;
+        }
+        vec3 _1358 = normalize(param_2 + _1244);
+        float _1363 = clamp(dot(normal, _1358), 0.0, 1.0);
+        vec3 _1379 = _1233 + ((vec3(1.0) - _1233) * pow(1.0 - clamp(dot(_1244, _1358), 0.0, 1.0), 5.0));
+        float _1387 = ((_1363 * _1363) * (_1226 - 1.0)) + 1.0;
+        float _1394 = 1.0 - _1226;
+        color += (arriving * ((((vec3(1.0) - _1379) * _1238) * vec3(0.3183098733425140380859375)) + (((_1379 * _1340) * (_1226 / ((3.1415927410125732421875 * _1387) * _1387))) * (0.5 / max((_1285 * sqrt(((_1250 * _1250) * _1394) + _1226)) + (_1250 * sqrt(((_1285 * _1285) * _1394) + _1226)), 9.9999999747524270787835121154785e-07)))));
+    }
+    if (wgf_environment_intensity() > 0.0)
+    {
+        float param_7 = _1250;
+        float param_8 = _1218;
+        vec2 _1449 = wgf_environment_brdf(param_7, param_8);
+        vec3 param_9 = normal;
+        vec3 param_10 = normal;
+        vec3 param_11 = _1244;
+        float param_12 = _1218;
+        color += ((wgf_environment_diffuse(param_9) * _1238) + (wgf_environment_specular(param_10, param_11, param_12) * ((_1233 * _1449.x) + vec3(_1449.y))));
+    }
+    return color;
+}
+
+vec3 wgf_tonemap_neutral(inout vec3 color)
+{
+    float _1485 = min(color.x, min(color.y, color.z));
+    float _1490;
+    if (_1485 < 0.07999999821186065673828125)
+    {
+        _1490 = _1485 - ((6.25 * _1485) * _1485);
+    }
+    else
+    {
+        _1490 = 0.039999999105930328369140625;
+    }
+    color -= vec3(_1490);
+    float _1508 = color.x;
+    float _1510 = color.y;
+    float _1512 = color.z;
+    float _1514 = max(_1508, max(_1510, _1512));
+    if (_1514 < 0.7599999904632568359375)
+    {
+        return color;
+    }
+    float _1529 = 1.0 - (0.057599999010562896728515625 / (_1514 + (-0.519999980926513671875)));
+    color *= (_1529 / _1514);
+    return mix(color, vec3(_1529), vec3(1.0 - (1.0 / ((0.1500000059604644775390625 * (_1514 - _1529)) + 1.0))));
+}
+
+vec3 wgf_tonemap_aces(inout vec3 color)
+{
+    color *= 0.60000002384185791015625;
+    return clamp((color * ((color * 2.5099999904632568359375) + vec3(0.02999999932944774627685546875))) / ((color * ((color * 2.4300000667572021484375) + vec3(0.589999973773956298828125))) + vec3(0.14000000059604644775390625)), vec3(0.0), vec3(1.0));
+}
+
+vec3 wgf_linear_to_srgb(inout vec3 c)
+{
+    c = clamp(c, vec3(0.0), vec3(1.0));
+    return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
+}
+
+void wgf_output_untinted(inout vec3 color, inout float alpha)
+{
+    if (alpha < wgf_frame[2].x)
+    {
+        discard;
+    }
+    color *= wgf_frame[2].z;
+    alpha = mix(alpha, 1.0 + max(color.x, max(color.y, color.z)), wgf_frame[2].w);
+    int _1607 = int(wgf_frame[2].y + 0.5);
+    if (_1607 == 1)
+    {
+        vec3 param = color;
+        vec3 _1614 = wgf_tonemap_neutral(param);
+        color = _1614;
+    }
+    else
+    {
+        if (_1607 == 2)
+        {
+            vec3 param_1 = color;
+            vec3 _1622 = wgf_tonemap_aces(param_1);
+            color = _1622;
+        }
+    }
+    vec3 param_2 = color;
+    vec3 _1627 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_1627, alpha);
+}
+
+void main()
+{
+    float _1637 = floor(wgf_instance_value + 0.00999999977648258209228515625);
+    float _1647 = floor(_1637 * 0.015625);
+    float _1652 = _1637 - (_1647 * 64.0);
+    float _1655 = floor(_1652 * 0.125);
+    float _1663 = _1652 - (_1655 * 8.0);
+    vec4 _1673 = texture(color_tex_color_smp, wgf_uv0);
+    vec3 param = _1673.xyz;
+    vec3 albedo = (wgf_srgb_to_linear(param) * wgf_color.xyz) * mix(vec3(1.0), wgf_tint.xyz, vec3(_1673.w));
+    vec4 _1698 = texture(surface_tex_surface_smp, wgf_uv0);
+    float metallic = _1698.z;
+    float rough = _1698.y;
+    if (_1663 > 0.5)
+    {
+        float _1713 = _1655 * 0.785398185253143310546875;
+        vec3 _1733 = body_pos - vec3(sin(_1713) * params[1].z, params[1].y, cos(_1713) * params[1].z);
+        float _1735 = _1733.y;
+        _1733.y = _1735 * ((_1735 < 0.0) ? 0.60000002384185791015625 : 1.10000002384185791015625);
+        float _1794 = (0.550000011920928955078125 - (length(_1733) / ((params[1].w * _1663) * 0.14285714924335479736328125))) + ((textureLod(noise_tex_noise_smp, (vec2(body_pos.x + (body_pos.z * 0.800000011920928955078125), (body_pos.y + (body_pos.z * 0.300000011920928955078125)) * 0.60000002384185791015625) / vec2(params[2].x)) + (vec2(0.37000000476837158203125, 0.61000001430511474609375) * _1647), 0.0).x - 0.5) * 1.10000002384185791015625);
+        float _1798 = smoothstep(0.0, 0.0599999986588954925537109375, _1794);
+        albedo = mix(albedo, params[0].xyz * mix(1.0, 0.550000011920928955078125, clamp(_1794 * 1.5, 0.0, 1.0)), vec3(_1798));
+        metallic *= (1.0 - _1798);
+        rough = mix(rough, params[1].x, _1798);
+    }
+    vec3 param_1 = texture(normal_tex_normal_smp, wgf_uv0).xyz;
+    vec3 param_2 = albedo;
+    float param_3 = metallic;
+    float param_4 = rough;
+    vec3 param_5 = wgf_normal_mapped(param_1);
+    vec3 color = wgf_lit(param_2, param_3, param_4, param_5);
+    vec3 _1856 = color;
+    vec3 _1857 = _1856 - ((wgf_ambient() * (1.0 - _1698.x)) * ((albedo * (1.0 - metallic)) + mix(vec3(0.039999999105930328369140625), albedo, vec3(metallic))));
+    color = _1857;
+    vec3 param_6 = mix(_1857, vec3(1.0), vec3(clamp(wgf_instance_value - _1637, 0.0, 0.5)));
+    float param_7 = 1.0;
+    wgf_output_untinted(param_6, param_7);
+}
+
+
+program model_skinned glsl410
+attr 0 position
+attr 1 normal
+attr 2 texcoord0
+attr 3 texcoord1
+attr 4 tangent
+attr 5 color0
+attr 6 wgf_joints
+attr 7 wgf_weights
+ub 0 vertex 80 wgf_object 5
+ub 1 fragment 1632 wgf_frame 102
+ub 2 fragment 48 params 3
+view 0 fragment color_tex 2d float
+view 1 fragment normal_tex 2d float
+view 2 fragment surface_tex 2d float
+view 3 fragment noise_tex 2d float
+view 8 fragment wgf_env_tex cube float
+view 9 fragment wgf_brdf_tex 2d float
+view 10 fragment wgf_shadow_tex array depth
+view 11 vertex wgf_instance_tex 2d unfilterable_float
+view 12 vertex wgf_joint_tex 2d unfilterable_float
+sampler 10 vertex wgf_data_smp nonfiltering
+sampler 8 fragment wgf_env_smp filtering
+sampler 9 fragment wgf_shadow_smp comparison
+sampler 0 fragment color_smp filtering
+sampler 2 fragment surface_smp filtering
+sampler 3 fragment noise_smp filtering
+sampler 1 fragment normal_smp filtering
+pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
+pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
+pair 2 fragment 0 0 color_tex_color_smp
+pair 3 fragment 2 2 surface_tex_surface_smp
+pair 4 fragment 3 3 noise_tex_noise_smp
+pair 5 fragment 1 1 normal_tex_normal_smp
+pair 6 fragment 10 9 wgf_shadow_tex_wgf_shadow_smp
+pair 7 fragment 9 8 wgf_brdf_tex_wgf_env_smp
+pair 8 fragment 8 8 wgf_env_tex_wgf_env_smp
+source vs 4424
+#version 410
+
+uniform vec4 wgf_object[5];
+uniform sampler2D wgf_instance_tex_wgf_data_smp;
+uniform sampler2D wgf_joint_tex_wgf_data_smp;
+
+layout(location = 8) out vec3 body_pos;
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 6) in vec4 wgf_joints;
+layout(location = 7) in vec4 wgf_weights;
+layout(location = 0) out vec3 wgf_world_pos;
+layout(location = 1) out vec3 wgf_normal;
+layout(location = 2) out vec4 wgf_tangent;
+layout(location = 4) in vec4 tangent;
+layout(location = 3) out vec2 wgf_uv0;
+layout(location = 2) in vec2 texcoord0;
+layout(location = 4) out vec2 wgf_uv1;
+layout(location = 3) in vec2 texcoord1;
+layout(location = 5) out vec4 wgf_color;
+layout(location = 5) in vec4 color0;
+layout(location = 6) out vec4 wgf_tint;
+layout(location = 7) out float wgf_instance_value;
+
+vec4 wgf_instance_texel(int record, int texel)
+{
+    return texelFetch(wgf_instance_tex_wgf_data_smp, ivec2(((record % 128) * 8) + texel, record / 128), 0);
+}
+
+mat4 wgf_joint_at(int index)
+{
+    ivec2 _65 = ivec2((index % 256) * 3, index / 256);
+    vec4 _74 = texelFetch(wgf_joint_tex_wgf_data_smp, _65, 0);
+    vec4 _84 = texelFetch(wgf_joint_tex_wgf_data_smp, _65 + ivec2(1, 0), 0);
+    vec4 _94 = texelFetch(wgf_joint_tex_wgf_data_smp, _65 + ivec2(2, 0), 0);
+    return mat4(vec4(_74.x, _84.x, _94.x, 0.0), vec4(_74.y, _84.y, _94.y, 0.0), vec4(_74.z, _84.z, _94.z, 0.0), vec4(_74.w, _84.w, _94.w, 1.0));
+}
+
+void wgf_vertex(vec3 position_1, vec3 normal_1)
+{
+    body_pos = position_1;
+}
+
+void main()
+{
+    vec3 p = position;
+    vec3 n = normal;
+    int _172 = int(wgf_object[4].y) + gl_InstanceID;
+    int param = _172;
+    int param_1 = 0;
+    vec4 _177 = wgf_instance_texel(param, param_1);
+    int param_2 = _172;
+    int param_3 = 1;
+    vec4 _182 = wgf_instance_texel(param_2, param_3);
+    int param_4 = _172;
+    int param_5 = 2;
+    vec4 _187 = wgf_instance_texel(param_4, param_5);
+    vec4 _234 = vec4(_177.x, _182.x, _187.x, 0.0);
+    vec4 _235 = vec4(_177.y, _182.y, _187.y, 0.0);
+    vec4 _236 = vec4(_177.z, _182.z, _187.z, 0.0);
+    int param_6 = _172;
+    int param_7 = 3;
+    vec4 _243 = wgf_instance_texel(param_6, param_7);
+    int param_8 = _172;
+    int param_9 = 4;
+    vec4 _249 = wgf_instance_texel(param_8, param_9);
+    int param_10 = _172;
+    int param_11 = 5;
+    vec4 _255 = wgf_instance_texel(param_10, param_11);
+    int param_12 = _172;
+    int param_13 = 7;
+    vec4 _298 = wgf_instance_texel(param_12, param_13);
+    int _302 = int(_298.x);
+    ivec4 _314 = ivec4((wgf_joints * 65535.0) + vec4(0.5));
+    int param_14 = _302 + _314.x;
+    mat4 _326 = wgf_joint_at(param_14) * wgf_weights.x;
+    int param_15 = _302 + _314.y;
+    mat4 _335 = wgf_joint_at(param_15) * wgf_weights.y;
+    int param_16 = _302 + _314.z;
+    mat4 _357 = wgf_joint_at(param_16) * wgf_weights.z;
+    int param_17 = _302 + _314.w;
+    mat4 _379 = wgf_joint_at(param_17) * wgf_weights.w;
+    vec4 _382 = ((_326[0] + _335[0]) + _357[0]) + _379[0];
+    vec4 _385 = ((_326[1] + _335[1]) + _357[1]) + _379[1];
+    vec4 _388 = ((_326[2] + _335[2]) + _357[2]) + _379[2];
+    vec3 param_18 = p;
+    vec3 param_19 = n;
+    wgf_vertex(param_18, param_19);
+    p = param_18;
+    n = param_19;
+    vec4 _409 = mat4(_234, _235, _236, vec4(_177.w, _182.w, _187.w, 1.0)) * (mat4(_382, _385, _388, ((_326[3] + _335[3]) + _357[3]) + _379[3]) * vec4(param_18, 1.0));
+    gl_Position = mat4(wgf_object[0], wgf_object[1], wgf_object[2], wgf_object[3]) * _409;
+    wgf_world_pos = _409.xyz;
+    vec3 _427 = _382.xyz;
+    vec3 _431 = _385.xyz;
+    vec3 _435 = _388.xyz;
+    vec3 _439 = cross(_431, _435);
+    vec3 _444 = cross(_435, _427);
+    vec3 _447 = cross(_427, _431);
+    mat3 _468;
+    if (dot(_427, _439) < 0.0)
+    {
+        _468 = mat3(-_439, -_444, -_447);
+    }
+    else
+    {
+        _468 = mat3(_439, _444, _447);
+    }
+    wgf_normal = mat3(vec3(_243.x, _249.x, _255.x), vec3(_243.y, _249.y, _255.y), vec3(_243.z, _249.z, _255.z)) * (_468 * n);
+    wgf_tangent = vec4(mat3(_234.xyz, _235.xyz, _236.xyz) * (mat3(_427, _431, _435) * tangent.xyz), tangent.w * ((_298.y < 0.0) ? (-1.0) : 1.0));
+    wgf_uv0 = texcoord0;
+    wgf_uv1 = texcoord1;
+    wgf_color = color0;
+    int param_20 = _172;
+    int param_21 = 6;
+    wgf_tint = wgf_instance_texel(param_20, param_21);
+    int param_22 = _172;
+    int param_23 = 5;
+    wgf_instance_value = wgf_instance_texel(param_22, param_23).w;
+}
+
+
+source fs 18005
+#version 410
+
+const vec2 _1110[14] = vec2[](vec2(0.0), vec2(-0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5), vec2(-1.0), vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 0.0), vec2(0.0), vec2(1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0));
+
+uniform vec4 wgf_frame[102];
+uniform vec4 params[3];
+uniform sampler2D color_tex_color_smp;
+uniform sampler2D surface_tex_surface_smp;
+uniform sampler2D noise_tex_noise_smp;
+uniform sampler2D normal_tex_normal_smp;
+uniform sampler2DArrayShadow wgf_shadow_tex_wgf_shadow_smp;
+uniform sampler2D wgf_brdf_tex_wgf_env_smp;
+uniform samplerCube wgf_env_tex_wgf_env_smp;
+
+layout(location = 1) in vec3 wgf_normal;
+layout(location = 2) in vec4 wgf_tangent;
+layout(location = 0) in vec3 wgf_world_pos;
+layout(location = 0) out vec4 wgf_frag_color;
+layout(location = 7) in float wgf_instance_value;
+layout(location = 3) in vec2 wgf_uv0;
+layout(location = 5) in vec4 wgf_color;
+layout(location = 6) in vec4 wgf_tint;
+layout(location = 8) in vec3 body_pos;
+layout(location = 4) in vec2 wgf_uv1;
+
+vec3 wgf_srgb_to_linear(vec3 c)
+{
+    return mix(c * vec3(0.077399380505084991455078125), pow((max(c, vec3(0.040449999272823333740234375)) + vec3(0.054999999701976776123046875)) * vec3(0.947867333889007568359375), vec3(2.400000095367431640625)), step(vec3(0.040449999272823333740234375), c));
+}
+
+vec3 wgf_normal_mapped(vec3 texel)
+{
+    vec3 _1151 = normalize(wgf_normal);
+    vec3 n = _1151;
+    vec3 _1163 = wgf_tangent.xyz - (_1151 * dot(_1151, wgf_tangent.xyz));
+    vec3 t = _1163;
+    if (dot(_1163, _1163) > 9.9999999392252902907785028219223e-09)
+    {
+        vec3 _1171 = t;
+        vec3 _1172 = normalize(_1171);
+        t = _1172;
+        n = normalize(mat3(_1172, cross(n, _1172) * wgf_tangent.w, n) * ((texel * 2.0) - vec3(1.0)));
+    }
+    return n * (gl_FrontFacing ? 1.0 : (-1.0));
+}
+
+vec3 wgf_camera_position()
+{
+    return wgf_frame[0].xyz;
+}
+
+vec3 wgf_ambient()
+{
+    return wgf_frame[1].xyz;
+}
+
+int wgf_light_count()
+{
+    return int(wgf_frame[1].w + 0.5);
+}
+
+vec3 wgf_light(int i, vec3 pos, out vec3 to_light)
+{
+    int _190 = int(wgf_frame[i * 1 + 11].w + 0.5);
+    if (_190 == 0)
+    {
+        to_light = -normalize(wgf_frame[i * 1 + 11].xyz);
+        return wgf_frame[i * 1 + 19].xyz;
+    }
+    vec3 _215 = pos - wgf_frame[i * 1 + 3].xyz;
+    float _218 = length(_215);
+    vec3 _223;
+    if (_218 > 9.9999999747524270787835121154785e-07)
+    {
+        _223 = _215 / vec3(_218);
+    }
+    else
+    {
+        _223 = vec3(0.0, -1.0, 0.0);
+    }
+    to_light = -_223;
+    float falloff = 1.0 / max(_218 * _218, 0.00999999977648258209228515625);
+    if (wgf_frame[i * 1 + 3].w > 0.0)
+    {
+        float _254 = _218 / wgf_frame[i * 1 + 3].w;
+        float _264 = clamp(1.0 - (((_254 * _254) * _254) * _254), 0.0, 1.0);
+        falloff *= (_264 * _264);
+    }
+    if (_190 == 2)
+    {
+        float _282 = dot(_223, normalize(wgf_frame[i * 1 + 11].xyz));
+        float _298;
+        if ((wgf_frame[i * 1 + 27].x - wgf_frame[i * 1 + 27].y) <= 9.9999999747524270787835121154785e-07)
+        {
+            _298 = float(_282 >= wgf_frame[i * 1 + 27].y);
+        }
+        else
+        {
+            _298 = smoothstep(wgf_frame[i * 1 + 27].y, wgf_frame[i * 1 + 27].x, _282);
+        }
+        falloff *= _298;
+    }
+    return wgf_frame[i * 1 + 19].xyz * falloff;
+}
+
+float wgf_shadow_point(int slot, vec3 pos, vec3 n, float slant)
+{
+    int _534 = int(wgf_frame[slot * 1 + 77].x + 0.5);
+    vec3 _547 = pos + wgf_frame[slot * 4 + 48].xyz;
+    vec3 _550 = abs(_547);
+    vec3 _573 = _547 + (n * (((wgf_frame[slot * 1 + 77].y * (1.0 + (2.0 * slant))) * max(_550.x, max(_550.y, _550.z))) / wgf_frame[slot * 1 + 93].z));
+    vec3 _575 = abs(_573);
+    float _581 = _575.y;
+    float _583 = _575.z;
+    bool _585 = _575.x >= max(_581, _583);
+    bool _588 = !_585;
+    bool _596;
+    if (_588)
+    {
+        _596 = _581 >= _583;
+    }
+    else
+    {
+        _596 = _588;
+    }
+    vec3 _599;
+    if (_585)
+    {
+        _599 = _573.zyx;
+    }
+    else
+    {
+        vec3 _606;
+        if (_596)
+        {
+            _606 = _573.xzy;
+        }
+        else
+        {
+            _606 = _573;
+        }
+        _599 = _606;
+    }
+    vec2 _618;
+    if (_585)
+    {
+        _618 = vec2(0.0);
+    }
+    else
+    {
+        bvec2 _627 = bvec2(_596);
+        _618 = vec2(_627.x ? vec2(2.0, 0.0).x : vec2(1.0).x, _627.y ? vec2(2.0, 0.0).y : vec2(1.0).y);
+    }
+    vec2 corner = _618;
+    if (_599.z < 0.0)
+    {
+        vec2 _636;
+        if (_585)
+        {
+            _636 = vec2(1.0, 0.0);
+        }
+        else
+        {
+            bvec2 _644 = bvec2(_596);
+            _636 = vec2(_644.x ? vec2(0.0, 1.0).x : vec2(2.0, 1.0).x, _644.y ? vec2(0.0, 1.0).y : vec2(2.0, 1.0).y);
+        }
+        corner = _636;
+    }
+    float _653 = max(abs(_599.z), wgf_frame[slot * 1 + 93].y);
+    vec2 uv = ((corner + (_599.xy * ((0.5 - ((2.0 * wgf_frame[101].y) / wgf_frame[slot * 1 + 85].w)) / _653))) + vec2(0.5)) * wgf_frame[slot * 1 + 85].w;
+    float _674;
+    if (wgf_frame[101].x > 0.5)
+    {
+        _674 = 1.0 - uv.y;
+    }
+    else
+    {
+        _674 = uv.y;
+    }
+    vec2 _1915 = uv;
+    vec2 _1916 = _1915;
+    _1916.y = _674;
+    uv = _1916;
+    vec4 _732 = vec4(_1915.x, _674, float(_534 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_653 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_653 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
+    vec4 _742 = vec4((0.5 * wgf_frame[101].y) * float(_534 % 4), 0.0, 0.0, 0.0);
+    vec4 _745 = _742.yxzw;
+    vec4 _759 = _732 - _742;
+    vec4 _761 = _759 - _745;
+    vec4 _769 = _732 + _742;
+    vec4 _771 = _769 - _745;
+    vec4 _782 = _759 + _745;
+    vec4 _793 = _769 + _745;
+    return mix(1.0, 0.25 * (((texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_761.xyz, _761.w)) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_771.xyz, _771.w))) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_782.xyz, _782.w))) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_793.xyz, _793.w))), wgf_frame[slot * 1 + 93].x);
+}
+
+float wgf_shadow(int i, vec3 pos, vec3 n)
+{
+    int _808 = int(wgf_frame[i * 1 + 27].z);
+    if (_808 < 0)
+    {
+        return 1.0;
+    }
+    vec3 _816 = normalize(n);
+    vec3 _822;
+    if (wgf_frame[i * 1 + 11].w > 0.5)
+    {
+        _822 = wgf_frame[i * 1 + 3].xyz - pos;
+    }
+    else
+    {
+        _822 = -wgf_frame[i * 1 + 11].xyz;
+    }
+    float _844 = 1.0 - clamp(dot(_816, normalize(_822)), 0.0, 1.0);
+    if (wgf_frame[_808 * 1 + 93].w > 1.5)
+    {
+        int param = _808;
+        vec3 param_1 = pos;
+        vec3 param_2 = _816;
+        float param_3 = _844;
+        return wgf_shadow_point(param, param_1, param_2, param_3);
+    }
+    vec4 _882 = mat4(wgf_frame[_808 * 4 + 45], wgf_frame[_808 * 4 + 46], wgf_frame[_808 * 4 + 47], wgf_frame[_808 * 4 + 48]) * vec4(pos + (_816 * (wgf_frame[_808 * 1 + 77].y * (1.0 + (2.0 * _844)))), 1.0);
+    float _887 = _882.w;
+    vec3 _895 = (_882.xyz / vec3(max(abs(_887), 9.9999999747524270787835121154785e-07))) * sign(_887);
+    vec2 _898 = _895.xy;
+    vec2 uv = (_898 * 0.5) + vec2(0.5);
+    if (wgf_frame[101].x > 0.5)
+    {
+        vec2 _1930 = uv;
+        _1930.y = 1.0 - _1930.y;
+        uv = _1930;
+    }
+    float _920 = wgf_frame[_808 * 1 + 77].z + (wgf_frame[_808 * 1 + 77].w * _844);
+    float _927 = _895.z;
+    float _940 = max(wgf_frame[_808 * 1 + 93].y, 9.9999997473787516355514526367188e-05);
+    float _947 = max(wgf_frame[_808 * 1 + 93].z, _940 + 0.001000000047497451305389404296875);
+    float _952 = (2.0 * _940) * _947;
+    float _955 = _947 + _940;
+    float _960 = _947 - _940;
+    float _964 = _952 / max(_955 - (_927 * _960), 9.9999999747524270787835121154785e-07);
+    float _1002 = mix(((_927 * 0.5) + 0.5) - (_920 * wgf_frame[_808 * 1 + 85].w), (((_955 - (_952 / max(_964 - ((_920 * wgf_frame[_808 * 1 + 77].y) * (_964 / _947)), _940))) / _960) * 0.5) + 0.5, step(0.5, wgf_frame[_808 * 1 + 93].w));
+    vec2 _1008 = vec2(1.0) - abs(_898);
+    float _1014 = min(_1008.x, _1008.y);
+    int _1042 = int(wgf_frame[_808 * 1 + 77].x + 0.5);
+    int _1053 = _1042 % 4;
+    bool _1056 = _1053 == 0;
+    int _1057;
+    if (_1056)
+    {
+        _1057 = 0;
+    }
+    else
+    {
+        _1057 = (_1053 == 1) ? 1 : 5;
+    }
+    int _1068;
+    if (_1056)
+    {
+        _1068 = 1;
+    }
+    else
+    {
+        _1068 = (_1053 == 1) ? 4 : 9;
+    }
+    vec4 _1085 = vec4(clamp(uv, vec2(wgf_frame[101].y), vec2(1.0 - wgf_frame[101].y)), float(_1042 / 4), clamp(_1002, 0.0, 1.0));
+    float lit = 0.0;
+    for (int k = 0; k < _1068; k++)
+    {
+        vec4 _1123 = _1085 + vec4(_1110[_1057 + k] * wgf_frame[101].y, 0.0, 0.0);
+        lit += texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_1123.xyz, _1123.w));
+    }
+    float _1136 = lit;
+    float _1137 = _1136 / float(_1068);
+    lit = _1137;
+    return mix(1.0, _1137, (clamp(_1014 * 10.0, 0.0, 1.0) * ((step(0.0, _1014) * step(_1002, 1.0)) * step(0.0, _887))) * wgf_frame[_808 * 1 + 93].x);
+}
+
+float wgf_light_specular(int i)
+{
+    return wgf_frame[i * 1 + 27].w;
+}
+
+float wgf_environment_intensity()
+{
+    return wgf_frame[35].x;
+}
+
+vec2 wgf_environment_brdf(float n_dot_v, float roughness)
+{
+    return texture(wgf_brdf_tex_wgf_env_smp, vec2(clamp(n_dot_v, 0.0, 1.0), clamp(roughness, 0.0, 1.0))).xy;
+}
+
+vec3 wgf_environment_dir(vec3 dir)
+{
+    return vec3((wgf_frame[35].z * dir.x) - (wgf_frame[35].w * dir.z), dir.y, (wgf_frame[35].w * dir.x) + (wgf_frame[35].z * dir.z));
+}
+
+vec3 wgf_environment_diffuse(vec3 n)
+{
+    vec3 param = n;
+    vec3 _362 = wgf_environment_dir(param);
+    float _375 = _362.y;
+    float _383 = _362.z;
+    float _391 = _362.x;
+    float _401 = 1.09254801273345947265625 * _391;
+    return max(((((((((wgf_frame[36].xyz * 0.2820949852466583251953125) + (wgf_frame[37].xyz * (0.48860299587249755859375 * _375))) + (wgf_frame[38].xyz * (0.48860299587249755859375 * _383))) + (wgf_frame[39].xyz * (0.48860299587249755859375 * _391))) + (wgf_frame[40].xyz * (_401 * _375))) + (wgf_frame[41].xyz * ((1.09254801273345947265625 * _375) * _383))) + (wgf_frame[42].xyz * (0.3153919875621795654296875 * (((3.0 * _383) * _383) - 1.0)))) + (wgf_frame[43].xyz * (_401 * _383))) + (wgf_frame[44].xyz * (0.546274006366729736328125 * ((_391 * _391) - (_375 * _375)))), vec3(0.0)) * wgf_frame[35].x;
+}
+
+vec3 wgf_environment_specular(vec3 n, vec3 v, float roughness)
+{
+    vec3 param = reflect(-v, n);
+    return textureLod(wgf_env_tex_wgf_env_smp, wgf_environment_dir(param), clamp(roughness, 0.0, 1.0) * wgf_frame[35].y).xyz * wgf_frame[35].x;
+}
+
+vec3 wgf_lit(vec3 albedo, float metallic, float roughness, vec3 normal)
+{
+    float _1214 = clamp(metallic, 0.0, 1.0);
+    float _1218 = clamp(roughness, 0.02999999932944774627685546875, 1.0);
+    float _1226 = ((_1218 * _1218) * _1218) * _1218;
+    vec3 _1233 = mix(vec3(0.039999999105930328369140625), albedo, vec3(_1214));
+    vec3 _1238 = albedo * (1.0 - _1214);
+    vec3 _1244 = normalize(wgf_camera_position() - wgf_world_pos);
+    float _1250 = clamp(abs(dot(normal, _1244)), 9.9999997473787516355514526367188e-05, 1.0);
+    vec3 color = wgf_ambient() * (_1238 + _1233);
+    int _1258 = wgf_light_count();
+    vec3 param_2;
+    for (int i = 0; i < 8; i++)
+    {
+        if (i >= _1258)
+        {
+            break;
+        }
+        int param = i;
+        vec3 param_1 = wgf_world_pos;
+        vec3 _1280 = wgf_light(param, param_1, param_2);
+        vec3 arriving = _1280;
+        float _1285 = dot(normal, param_2);
+        bool _1287 = _1285 <= 0.0;
+        bool _1300;
+        if (!_1287)
+        {
+            _1300 = max(arriving.x, max(arriving.y, arriving.z)) <= 0.0;
+        }
+        else
+        {
+            _1300 = _1287;
+        }
+        if (_1300)
+        {
+            continue;
+        }
+        int param_3 = i;
+        vec3 param_4 = wgf_world_pos;
+        vec3 param_5 = normal;
+        float _1311 = wgf_shadow(param_3, param_4, param_5);
+        int _1316 = int(wgf_frame[i * 1 + 27].z);
+        if (_1316 >= 0)
+        {
+            color += ((wgf_frame[_1316 * 1 + 85].xyz * (1.0 - _1311)) * _1238);
+        }
+        arriving *= (_1285 * _1311);
+        int param_6 = i;
+        float _1340 = wgf_light_specular(param_6);
+        if (_1340 <= 0.0)
+        {
+            color += ((arriving * _1238) * vec3(0.3183098733425140380859375));
+            continue;
+        }
+        vec3 _1358 = normalize(param_2 + _1244);
+        float _1363 = clamp(dot(normal, _1358), 0.0, 1.0);
+        vec3 _1379 = _1233 + ((vec3(1.0) - _1233) * pow(1.0 - clamp(dot(_1244, _1358), 0.0, 1.0), 5.0));
+        float _1387 = ((_1363 * _1363) * (_1226 - 1.0)) + 1.0;
+        float _1394 = 1.0 - _1226;
+        color += (arriving * ((((vec3(1.0) - _1379) * _1238) * vec3(0.3183098733425140380859375)) + (((_1379 * _1340) * (_1226 / ((3.1415927410125732421875 * _1387) * _1387))) * (0.5 / max((_1285 * sqrt(((_1250 * _1250) * _1394) + _1226)) + (_1250 * sqrt(((_1285 * _1285) * _1394) + _1226)), 9.9999999747524270787835121154785e-07)))));
+    }
+    if (wgf_environment_intensity() > 0.0)
+    {
+        float param_7 = _1250;
+        float param_8 = _1218;
+        vec2 _1449 = wgf_environment_brdf(param_7, param_8);
+        vec3 param_9 = normal;
+        vec3 param_10 = normal;
+        vec3 param_11 = _1244;
+        float param_12 = _1218;
+        color += ((wgf_environment_diffuse(param_9) * _1238) + (wgf_environment_specular(param_10, param_11, param_12) * ((_1233 * _1449.x) + vec3(_1449.y))));
+    }
+    return color;
+}
+
+vec3 wgf_tonemap_neutral(inout vec3 color)
+{
+    float _1485 = min(color.x, min(color.y, color.z));
+    float _1490;
+    if (_1485 < 0.07999999821186065673828125)
+    {
+        _1490 = _1485 - ((6.25 * _1485) * _1485);
+    }
+    else
+    {
+        _1490 = 0.039999999105930328369140625;
+    }
+    color -= vec3(_1490);
+    float _1508 = color.x;
+    float _1510 = color.y;
+    float _1512 = color.z;
+    float _1514 = max(_1508, max(_1510, _1512));
+    if (_1514 < 0.7599999904632568359375)
+    {
+        return color;
+    }
+    float _1529 = 1.0 - (0.057599999010562896728515625 / (_1514 + (-0.519999980926513671875)));
+    color *= (_1529 / _1514);
+    return mix(color, vec3(_1529), vec3(1.0 - (1.0 / ((0.1500000059604644775390625 * (_1514 - _1529)) + 1.0))));
+}
+
+vec3 wgf_tonemap_aces(inout vec3 color)
+{
+    color *= 0.60000002384185791015625;
+    return clamp((color * ((color * 2.5099999904632568359375) + vec3(0.02999999932944774627685546875))) / ((color * ((color * 2.4300000667572021484375) + vec3(0.589999973773956298828125))) + vec3(0.14000000059604644775390625)), vec3(0.0), vec3(1.0));
+}
+
+vec3 wgf_linear_to_srgb(inout vec3 c)
+{
+    c = clamp(c, vec3(0.0), vec3(1.0));
+    return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
+}
+
+void wgf_output_untinted(inout vec3 color, inout float alpha)
+{
+    if (alpha < wgf_frame[2].x)
+    {
+        discard;
+    }
+    color *= wgf_frame[2].z;
+    alpha = mix(alpha, 1.0 + max(color.x, max(color.y, color.z)), wgf_frame[2].w);
+    int _1607 = int(wgf_frame[2].y + 0.5);
+    if (_1607 == 1)
+    {
+        vec3 param = color;
+        vec3 _1614 = wgf_tonemap_neutral(param);
+        color = _1614;
+    }
+    else
+    {
+        if (_1607 == 2)
+        {
+            vec3 param_1 = color;
+            vec3 _1622 = wgf_tonemap_aces(param_1);
+            color = _1622;
+        }
+    }
+    vec3 param_2 = color;
+    vec3 _1627 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_1627, alpha);
+}
+
+void main()
+{
+    float _1637 = floor(wgf_instance_value + 0.00999999977648258209228515625);
+    float _1647 = floor(_1637 * 0.015625);
+    float _1652 = _1637 - (_1647 * 64.0);
+    float _1655 = floor(_1652 * 0.125);
+    float _1663 = _1652 - (_1655 * 8.0);
+    vec4 _1673 = texture(color_tex_color_smp, wgf_uv0);
+    vec3 param = _1673.xyz;
+    vec3 albedo = (wgf_srgb_to_linear(param) * wgf_color.xyz) * mix(vec3(1.0), wgf_tint.xyz, vec3(_1673.w));
+    vec4 _1698 = texture(surface_tex_surface_smp, wgf_uv0);
+    float metallic = _1698.z;
+    float rough = _1698.y;
+    if (_1663 > 0.5)
+    {
+        float _1713 = _1655 * 0.785398185253143310546875;
+        vec3 _1733 = body_pos - vec3(sin(_1713) * params[1].z, params[1].y, cos(_1713) * params[1].z);
+        float _1735 = _1733.y;
+        _1733.y = _1735 * ((_1735 < 0.0) ? 0.60000002384185791015625 : 1.10000002384185791015625);
+        float _1794 = (0.550000011920928955078125 - (length(_1733) / ((params[1].w * _1663) * 0.14285714924335479736328125))) + ((textureLod(noise_tex_noise_smp, (vec2(body_pos.x + (body_pos.z * 0.800000011920928955078125), (body_pos.y + (body_pos.z * 0.300000011920928955078125)) * 0.60000002384185791015625) / vec2(params[2].x)) + (vec2(0.37000000476837158203125, 0.61000001430511474609375) * _1647), 0.0).x - 0.5) * 1.10000002384185791015625);
+        float _1798 = smoothstep(0.0, 0.0599999986588954925537109375, _1794);
+        albedo = mix(albedo, params[0].xyz * mix(1.0, 0.550000011920928955078125, clamp(_1794 * 1.5, 0.0, 1.0)), vec3(_1798));
+        metallic *= (1.0 - _1798);
+        rough = mix(rough, params[1].x, _1798);
+    }
+    vec3 param_1 = texture(normal_tex_normal_smp, wgf_uv0).xyz;
+    vec3 param_2 = albedo;
+    float param_3 = metallic;
+    float param_4 = rough;
+    vec3 param_5 = wgf_normal_mapped(param_1);
+    vec3 color = wgf_lit(param_2, param_3, param_4, param_5);
+    vec3 _1856 = color;
+    vec3 _1857 = _1856 - ((wgf_ambient() * (1.0 - _1698.x)) * ((albedo * (1.0 - metallic)) + mix(vec3(0.039999999105930328369140625), albedo, vec3(metallic))));
+    color = _1857;
+    vec3 param_6 = mix(_1857, vec3(1.0), vec3(clamp(wgf_instance_value - _1637, 0.0, 0.5)));
+    float param_7 = 1.0;
+    wgf_output_untinted(param_6, param_7);
+}
+
+
+program model glsl300es
+attr 0 position
+attr 1 normal
+attr 2 texcoord0
+attr 3 texcoord1
+attr 4 tangent
+attr 5 color0
+ub 0 vertex 80 wgf_object 5
+ub 1 fragment 1632 wgf_frame 102
+ub 2 fragment 48 params 3
+view 0 fragment color_tex 2d float
+view 1 fragment normal_tex 2d float
+view 2 fragment surface_tex 2d float
+view 3 fragment noise_tex 2d float
+view 8 fragment wgf_env_tex cube float
+view 9 fragment wgf_brdf_tex 2d float
+view 10 fragment wgf_shadow_tex array depth
+view 11 vertex wgf_instance_tex 2d unfilterable_float
+sampler 10 vertex wgf_data_smp nonfiltering
+sampler 8 fragment wgf_env_smp filtering
+sampler 9 fragment wgf_shadow_smp comparison
+sampler 0 fragment color_smp filtering
+sampler 2 fragment surface_smp filtering
+sampler 3 fragment noise_smp filtering
+sampler 1 fragment normal_smp filtering
+pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
+pair 1 fragment 0 0 color_tex_color_smp
+pair 2 fragment 2 2 surface_tex_surface_smp
+pair 3 fragment 3 3 noise_tex_noise_smp
+pair 4 fragment 1 1 normal_tex_normal_smp
+pair 5 fragment 10 9 wgf_shadow_tex_wgf_shadow_smp
+pair 6 fragment 9 8 wgf_brdf_tex_wgf_env_smp
+pair 7 fragment 8 8 wgf_env_tex_wgf_env_smp
+source vs 2667
+#version 300 es
+
+uniform vec4 wgf_object[5];
+uniform highp sampler2D wgf_instance_tex_wgf_data_smp;
+
+out vec3 body_pos;
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+out vec3 wgf_world_pos;
+out vec3 wgf_normal;
+out vec4 wgf_tangent;
+layout(location = 4) in vec4 tangent;
+out vec2 wgf_uv0;
+layout(location = 2) in vec2 texcoord0;
+out vec2 wgf_uv1;
+layout(location = 3) in vec2 texcoord1;
+out vec4 wgf_color;
+layout(location = 5) in vec4 color0;
+out vec4 wgf_tint;
+out float wgf_instance_value;
+
+vec4 wgf_instance_texel(int record, int texel)
+{
+    return texelFetch(wgf_instance_tex_wgf_data_smp, ivec2(((record % 128) * 8) + texel, record / 128), 0);
+}
+
+void wgf_vertex(vec3 position_1, vec3 normal_1)
+{
+    body_pos = position_1;
+}
+
+void main()
+{
+    vec3 p = position;
+    vec3 n = normal;
+    int _73 = int(wgf_object[4].y) + gl_InstanceID;
+    int param = _73;
+    int param_1 = 0;
+    vec4 _79 = wgf_instance_texel(param, param_1);
+    int param_2 = _73;
+    int param_3 = 1;
+    vec4 _84 = wgf_instance_texel(param_2, param_3);
+    int param_4 = _73;
+    int param_5 = 2;
+    vec4 _90 = wgf_instance_texel(param_4, param_5);
+    vec4 _143 = vec4(_79.x, _84.x, _90.x, 0.0);
+    vec4 _144 = vec4(_79.y, _84.y, _90.y, 0.0);
+    vec4 _145 = vec4(_79.z, _84.z, _90.z, 0.0);
+    int param_6 = _73;
+    int param_7 = 3;
+    vec4 _153 = wgf_instance_texel(param_6, param_7);
+    int param_8 = _73;
+    int param_9 = 4;
+    vec4 _159 = wgf_instance_texel(param_8, param_9);
+    int param_10 = _73;
+    int param_11 = 5;
+    vec4 _165 = wgf_instance_texel(param_10, param_11);
+    vec3 param_12 = p;
+    vec3 param_13 = n;
+    wgf_vertex(param_12, param_13);
+    p = param_12;
+    n = param_13;
+    vec4 _217 = mat4(_143, _144, _145, vec4(_79.w, _84.w, _90.w, 1.0)) * vec4(param_12, 1.0);
+    gl_Position = mat4(wgf_object[0], wgf_object[1], wgf_object[2], wgf_object[3]) * _217;
+    wgf_world_pos = _217.xyz;
+    wgf_normal = mat3(vec3(_153.x, _159.x, _165.x), vec3(_153.y, _159.y, _165.y), vec3(_153.z, _159.z, _165.z)) * param_13;
+    int param_14 = _73;
+    int param_15 = 7;
+    vec4 _241 = wgf_instance_texel(param_14, param_15);
+    wgf_tangent = vec4(mat3(_143.xyz, _144.xyz, _145.xyz) * tangent.xyz, tangent.w * ((_241.y < 0.0) ? (-1.0) : 1.0));
+    vec2 _280 = vec2(_153.w, _159.w);
+    vec2 _283 = _241.zw;
+    wgf_uv0 = (texcoord0 * _280) + _283;
+    wgf_uv1 = (texcoord1 * _280) + _283;
+    wgf_color = color0;
+    int param_16 = _73;
+    int param_17 = 6;
+    wgf_tint = wgf_instance_texel(param_16, param_17);
+    int param_18 = _73;
+    int param_19 = 5;
+    wgf_instance_value = wgf_instance_texel(param_18, param_19).w;
+}
+
+
+source fs 19083
+#version 300 es
+precision mediump float;
+precision highp int;
+
+const vec2 _1110[14] = vec2[](vec2(0.0), vec2(-0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5), vec2(-1.0), vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 0.0), vec2(0.0), vec2(1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0));
+
+uniform highp vec4 wgf_frame[102];
+uniform highp vec4 params[3];
+uniform highp sampler2D color_tex_color_smp;
+uniform highp sampler2D surface_tex_surface_smp;
+uniform highp sampler2D noise_tex_noise_smp;
+uniform highp sampler2D normal_tex_normal_smp;
+uniform highp sampler2DArrayShadow wgf_shadow_tex_wgf_shadow_smp;
+uniform highp sampler2D wgf_brdf_tex_wgf_env_smp;
+uniform highp samplerCube wgf_env_tex_wgf_env_smp;
+
+in highp vec3 wgf_normal;
+in highp vec4 wgf_tangent;
+in highp vec3 wgf_world_pos;
+layout(location = 0) out highp vec4 wgf_frag_color;
+in highp float wgf_instance_value;
+in highp vec2 wgf_uv0;
+in highp vec4 wgf_color;
+in highp vec4 wgf_tint;
+in highp vec3 body_pos;
+in highp vec2 wgf_uv1;
+
+highp vec3 wgf_srgb_to_linear(highp vec3 c)
+{
+    return mix(c * vec3(0.077399380505084991455078125), pow((max(c, vec3(0.040449999272823333740234375)) + vec3(0.054999999701976776123046875)) * vec3(0.947867333889007568359375), vec3(2.400000095367431640625)), step(vec3(0.040449999272823333740234375), c));
+}
+
+highp vec3 wgf_normal_mapped(highp vec3 texel)
+{
+    highp vec3 _1151 = normalize(wgf_normal);
+    highp vec3 n = _1151;
+    highp vec3 _1163 = wgf_tangent.xyz - (_1151 * dot(_1151, wgf_tangent.xyz));
+    highp vec3 t = _1163;
+    if (dot(_1163, _1163) > 9.9999999392252902907785028219223e-09)
+    {
+        highp vec3 _1171 = t;
+        highp vec3 _1172 = normalize(_1171);
+        t = _1172;
+        n = normalize(mat3(_1172, cross(n, _1172) * wgf_tangent.w, n) * ((texel * 2.0) - vec3(1.0)));
+    }
+    return n * (gl_FrontFacing ? 1.0 : (-1.0));
+}
+
+highp vec3 wgf_camera_position()
+{
+    return wgf_frame[0].xyz;
+}
+
+highp vec3 wgf_ambient()
+{
+    return wgf_frame[1].xyz;
+}
+
+int wgf_light_count()
+{
+    return int(wgf_frame[1].w + 0.5);
+}
+
+highp vec3 wgf_light(int i, highp vec3 pos, out highp vec3 to_light)
+{
+    int _190 = int(wgf_frame[i * 1 + 11].w + 0.5);
+    if (_190 == 0)
+    {
+        to_light = -normalize(wgf_frame[i * 1 + 11].xyz);
+        return wgf_frame[i * 1 + 19].xyz;
+    }
+    highp vec3 _215 = pos - wgf_frame[i * 1 + 3].xyz;
+    highp float _218 = length(_215);
+    highp vec3 _223;
+    if (_218 > 9.9999999747524270787835121154785e-07)
+    {
+        _223 = _215 / vec3(_218);
+    }
+    else
+    {
+        _223 = vec3(0.0, -1.0, 0.0);
+    }
+    to_light = -_223;
+    highp float falloff = 1.0 / max(_218 * _218, 0.00999999977648258209228515625);
+    if (wgf_frame[i * 1 + 3].w > 0.0)
+    {
+        highp float _254 = _218 / wgf_frame[i * 1 + 3].w;
+        highp float _264 = clamp(1.0 - (((_254 * _254) * _254) * _254), 0.0, 1.0);
+        falloff *= (_264 * _264);
+    }
+    if (_190 == 2)
+    {
+        highp float _282 = dot(_223, normalize(wgf_frame[i * 1 + 11].xyz));
+        highp float _298;
+        if ((wgf_frame[i * 1 + 27].x - wgf_frame[i * 1 + 27].y) <= 9.9999999747524270787835121154785e-07)
+        {
+            _298 = float(_282 >= wgf_frame[i * 1 + 27].y);
+        }
+        else
+        {
+            _298 = smoothstep(wgf_frame[i * 1 + 27].y, wgf_frame[i * 1 + 27].x, _282);
+        }
+        falloff *= _298;
+    }
+    return wgf_frame[i * 1 + 19].xyz * falloff;
+}
+
+highp float wgf_shadow_point(int slot, highp vec3 pos, highp vec3 n, highp float slant)
+{
+    int _534 = int(wgf_frame[slot * 1 + 77].x + 0.5);
+    highp vec3 _547 = pos + wgf_frame[slot * 4 + 48].xyz;
+    highp vec3 _550 = abs(_547);
+    highp vec3 _573 = _547 + (n * (((wgf_frame[slot * 1 + 77].y * (1.0 + (2.0 * slant))) * max(_550.x, max(_550.y, _550.z))) / wgf_frame[slot * 1 + 93].z));
+    highp vec3 _575 = abs(_573);
+    highp float _581 = _575.y;
+    highp float _583 = _575.z;
+    bool _585 = _575.x >= max(_581, _583);
+    bool _588 = !_585;
+    bool _596;
+    if (_588)
+    {
+        _596 = _581 >= _583;
+    }
+    else
+    {
+        _596 = _588;
+    }
+    highp vec3 _599;
+    if (_585)
+    {
+        _599 = _573.zyx;
+    }
+    else
+    {
+        highp vec3 _606;
+        if (_596)
+        {
+            _606 = _573.xzy;
+        }
+        else
+        {
+            _606 = _573;
+        }
+        _599 = _606;
+    }
+    highp vec2 _618;
+    if (_585)
+    {
+        _618 = vec2(0.0);
+    }
+    else
+    {
+        bvec2 _627 = bvec2(_596);
+        _618 = vec2(_627.x ? vec2(2.0, 0.0).x : vec2(1.0).x, _627.y ? vec2(2.0, 0.0).y : vec2(1.0).y);
+    }
+    highp vec2 corner = _618;
+    if (_599.z < 0.0)
+    {
+        highp vec2 _636;
+        if (_585)
+        {
+            _636 = vec2(1.0, 0.0);
+        }
+        else
+        {
+            bvec2 _644 = bvec2(_596);
+            _636 = vec2(_644.x ? vec2(0.0, 1.0).x : vec2(2.0, 1.0).x, _644.y ? vec2(0.0, 1.0).y : vec2(2.0, 1.0).y);
+        }
+        corner = _636;
+    }
+    highp float _653 = max(abs(_599.z), wgf_frame[slot * 1 + 93].y);
+    highp vec2 uv = ((corner + (_599.xy * ((0.5 - ((2.0 * wgf_frame[101].y) / wgf_frame[slot * 1 + 85].w)) / _653))) + vec2(0.5)) * wgf_frame[slot * 1 + 85].w;
+    highp float _674;
+    if (wgf_frame[101].x > 0.5)
+    {
+        _674 = 1.0 - uv.y;
+    }
+    else
+    {
+        _674 = uv.y;
+    }
+    highp vec2 _1915 = uv;
+    highp vec2 _1916 = _1915;
+    _1916.y = _674;
+    uv = _1916;
+    highp vec4 _732 = vec4(_1915.x, _674, float(_534 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_653 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_653 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
+    highp vec4 _742 = vec4((0.5 * wgf_frame[101].y) * float(_534 % 4), 0.0, 0.0, 0.0);
+    highp vec4 _745 = _742.yxzw;
+    highp vec4 _759 = _732 - _742;
+    highp vec4 _761 = _759 - _745;
+    highp vec4 _769 = _732 + _742;
+    highp vec4 _771 = _769 - _745;
+    highp vec4 _782 = _759 + _745;
+    highp vec4 _793 = _769 + _745;
+    return mix(1.0, 0.25 * (((texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_761.xyz, _761.w)) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_771.xyz, _771.w))) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_782.xyz, _782.w))) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_793.xyz, _793.w))), wgf_frame[slot * 1 + 93].x);
+}
+
+highp float wgf_shadow(int i, highp vec3 pos, highp vec3 n)
+{
+    int _808 = int(wgf_frame[i * 1 + 27].z);
+    if (_808 < 0)
+    {
+        return 1.0;
+    }
+    highp vec3 _816 = normalize(n);
+    highp vec3 _822;
+    if (wgf_frame[i * 1 + 11].w > 0.5)
+    {
+        _822 = wgf_frame[i * 1 + 3].xyz - pos;
+    }
+    else
+    {
+        _822 = -wgf_frame[i * 1 + 11].xyz;
+    }
+    highp float _844 = 1.0 - clamp(dot(_816, normalize(_822)), 0.0, 1.0);
+    if (wgf_frame[_808 * 1 + 93].w > 1.5)
+    {
+        int param = _808;
+        highp vec3 param_1 = pos;
+        highp vec3 param_2 = _816;
+        highp float param_3 = _844;
+        return wgf_shadow_point(param, param_1, param_2, param_3);
+    }
+    highp vec4 _882 = mat4(wgf_frame[_808 * 4 + 45], wgf_frame[_808 * 4 + 46], wgf_frame[_808 * 4 + 47], wgf_frame[_808 * 4 + 48]) * vec4(pos + (_816 * (wgf_frame[_808 * 1 + 77].y * (1.0 + (2.0 * _844)))), 1.0);
+    highp float _887 = _882.w;
+    highp vec3 _895 = (_882.xyz / vec3(max(abs(_887), 9.9999999747524270787835121154785e-07))) * sign(_887);
+    highp vec2 _898 = _895.xy;
+    highp vec2 uv = (_898 * 0.5) + vec2(0.5);
+    if (wgf_frame[101].x > 0.5)
+    {
+        highp vec2 _1930 = uv;
+        _1930.y = 1.0 - _1930.y;
+        uv = _1930;
+    }
+    highp float _920 = wgf_frame[_808 * 1 + 77].z + (wgf_frame[_808 * 1 + 77].w * _844);
+    highp float _927 = _895.z;
+    highp float _940 = max(wgf_frame[_808 * 1 + 93].y, 9.9999997473787516355514526367188e-05);
+    highp float _947 = max(wgf_frame[_808 * 1 + 93].z, _940 + 0.001000000047497451305389404296875);
+    highp float _952 = (2.0 * _940) * _947;
+    highp float _955 = _947 + _940;
+    highp float _960 = _947 - _940;
+    highp float _964 = _952 / max(_955 - (_927 * _960), 9.9999999747524270787835121154785e-07);
+    highp float _1002 = mix(((_927 * 0.5) + 0.5) - (_920 * wgf_frame[_808 * 1 + 85].w), (((_955 - (_952 / max(_964 - ((_920 * wgf_frame[_808 * 1 + 77].y) * (_964 / _947)), _940))) / _960) * 0.5) + 0.5, step(0.5, wgf_frame[_808 * 1 + 93].w));
+    highp vec2 _1008 = vec2(1.0) - abs(_898);
+    highp float _1014 = min(_1008.x, _1008.y);
+    int _1042 = int(wgf_frame[_808 * 1 + 77].x + 0.5);
+    int _1053 = _1042 % 4;
+    bool _1056 = _1053 == 0;
+    int _1057;
+    if (_1056)
+    {
+        _1057 = 0;
+    }
+    else
+    {
+        _1057 = (_1053 == 1) ? 1 : 5;
+    }
+    int _1068;
+    if (_1056)
+    {
+        _1068 = 1;
+    }
+    else
+    {
+        _1068 = (_1053 == 1) ? 4 : 9;
+    }
+    highp vec4 _1085 = vec4(clamp(uv, vec2(wgf_frame[101].y), vec2(1.0 - wgf_frame[101].y)), float(_1042 / 4), clamp(_1002, 0.0, 1.0));
+    highp float lit = 0.0;
+    for (int k = 0; k < _1068; k++)
+    {
+        highp vec4 _1123 = _1085 + vec4(_1110[_1057 + k] * wgf_frame[101].y, 0.0, 0.0);
+        lit += texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_1123.xyz, _1123.w));
+    }
+    highp float _1136 = lit;
+    highp float _1137 = _1136 / float(_1068);
+    lit = _1137;
+    return mix(1.0, _1137, (clamp(_1014 * 10.0, 0.0, 1.0) * ((step(0.0, _1014) * step(_1002, 1.0)) * step(0.0, _887))) * wgf_frame[_808 * 1 + 93].x);
+}
+
+highp float wgf_light_specular(int i)
+{
+    return wgf_frame[i * 1 + 27].w;
+}
+
+highp float wgf_environment_intensity()
+{
+    return wgf_frame[35].x;
+}
+
+highp vec2 wgf_environment_brdf(highp float n_dot_v, highp float roughness)
+{
+    return texture(wgf_brdf_tex_wgf_env_smp, vec2(clamp(n_dot_v, 0.0, 1.0), clamp(roughness, 0.0, 1.0))).xy;
+}
+
+highp vec3 wgf_environment_dir(highp vec3 dir)
+{
+    return vec3((wgf_frame[35].z * dir.x) - (wgf_frame[35].w * dir.z), dir.y, (wgf_frame[35].w * dir.x) + (wgf_frame[35].z * dir.z));
+}
+
+highp vec3 wgf_environment_diffuse(highp vec3 n)
+{
+    highp vec3 param = n;
+    highp vec3 _362 = wgf_environment_dir(param);
+    highp float _375 = _362.y;
+    highp float _383 = _362.z;
+    highp float _391 = _362.x;
+    highp float _401 = 1.09254801273345947265625 * _391;
+    return max(((((((((wgf_frame[36].xyz * 0.2820949852466583251953125) + (wgf_frame[37].xyz * (0.48860299587249755859375 * _375))) + (wgf_frame[38].xyz * (0.48860299587249755859375 * _383))) + (wgf_frame[39].xyz * (0.48860299587249755859375 * _391))) + (wgf_frame[40].xyz * (_401 * _375))) + (wgf_frame[41].xyz * ((1.09254801273345947265625 * _375) * _383))) + (wgf_frame[42].xyz * (0.3153919875621795654296875 * (((3.0 * _383) * _383) - 1.0)))) + (wgf_frame[43].xyz * (_401 * _383))) + (wgf_frame[44].xyz * (0.546274006366729736328125 * ((_391 * _391) - (_375 * _375)))), vec3(0.0)) * wgf_frame[35].x;
+}
+
+highp vec3 wgf_environment_specular(highp vec3 n, highp vec3 v, highp float roughness)
+{
+    highp vec3 param = reflect(-v, n);
+    return textureLod(wgf_env_tex_wgf_env_smp, wgf_environment_dir(param), clamp(roughness, 0.0, 1.0) * wgf_frame[35].y).xyz * wgf_frame[35].x;
+}
+
+highp vec3 wgf_lit(highp vec3 albedo, highp float metallic, highp float roughness, highp vec3 normal)
+{
+    highp float _1214 = clamp(metallic, 0.0, 1.0);
+    highp float _1218 = clamp(roughness, 0.02999999932944774627685546875, 1.0);
+    highp float _1226 = ((_1218 * _1218) * _1218) * _1218;
+    highp vec3 _1233 = mix(vec3(0.039999999105930328369140625), albedo, vec3(_1214));
+    highp vec3 _1238 = albedo * (1.0 - _1214);
+    highp vec3 _1244 = normalize(wgf_camera_position() - wgf_world_pos);
+    highp float _1250 = clamp(abs(dot(normal, _1244)), 9.9999997473787516355514526367188e-05, 1.0);
+    highp vec3 color = wgf_ambient() * (_1238 + _1233);
+    int _1258 = wgf_light_count();
+    highp vec3 param_2;
+    for (int i = 0; i < 8; i++)
+    {
+        if (i >= _1258)
+        {
+            break;
+        }
+        int param = i;
+        highp vec3 param_1 = wgf_world_pos;
+        highp vec3 _1280 = wgf_light(param, param_1, param_2);
+        highp vec3 arriving = _1280;
+        highp float _1285 = dot(normal, param_2);
+        bool _1287 = _1285 <= 0.0;
+        bool _1300;
+        if (!_1287)
+        {
+            _1300 = max(arriving.x, max(arriving.y, arriving.z)) <= 0.0;
+        }
+        else
+        {
+            _1300 = _1287;
+        }
+        if (_1300)
+        {
+            continue;
+        }
+        int param_3 = i;
+        highp vec3 param_4 = wgf_world_pos;
+        highp vec3 param_5 = normal;
+        highp float _1311 = wgf_shadow(param_3, param_4, param_5);
+        int _1316 = int(wgf_frame[i * 1 + 27].z);
+        if (_1316 >= 0)
+        {
+            color += ((wgf_frame[_1316 * 1 + 85].xyz * (1.0 - _1311)) * _1238);
+        }
+        arriving *= (_1285 * _1311);
+        int param_6 = i;
+        highp float _1340 = wgf_light_specular(param_6);
+        if (_1340 <= 0.0)
+        {
+            color += ((arriving * _1238) * vec3(0.3183098733425140380859375));
+            continue;
+        }
+        highp vec3 _1358 = normalize(param_2 + _1244);
+        highp float _1363 = clamp(dot(normal, _1358), 0.0, 1.0);
+        highp vec3 _1379 = _1233 + ((vec3(1.0) - _1233) * pow(1.0 - clamp(dot(_1244, _1358), 0.0, 1.0), 5.0));
+        highp float _1387 = ((_1363 * _1363) * (_1226 - 1.0)) + 1.0;
+        highp float _1394 = 1.0 - _1226;
+        color += (arriving * ((((vec3(1.0) - _1379) * _1238) * vec3(0.3183098733425140380859375)) + (((_1379 * _1340) * (_1226 / ((3.1415927410125732421875 * _1387) * _1387))) * (0.5 / max((_1285 * sqrt(((_1250 * _1250) * _1394) + _1226)) + (_1250 * sqrt(((_1285 * _1285) * _1394) + _1226)), 9.9999999747524270787835121154785e-07)))));
+    }
+    if (wgf_environment_intensity() > 0.0)
+    {
+        highp float param_7 = _1250;
+        highp float param_8 = _1218;
+        highp vec2 _1449 = wgf_environment_brdf(param_7, param_8);
+        highp vec3 param_9 = normal;
+        highp vec3 param_10 = normal;
+        highp vec3 param_11 = _1244;
+        highp float param_12 = _1218;
+        color += ((wgf_environment_diffuse(param_9) * _1238) + (wgf_environment_specular(param_10, param_11, param_12) * ((_1233 * _1449.x) + vec3(_1449.y))));
+    }
+    return color;
+}
+
+highp vec3 wgf_tonemap_neutral(inout highp vec3 color)
+{
+    highp float _1485 = min(color.x, min(color.y, color.z));
+    highp float _1490;
+    if (_1485 < 0.07999999821186065673828125)
+    {
+        _1490 = _1485 - ((6.25 * _1485) * _1485);
+    }
+    else
+    {
+        _1490 = 0.039999999105930328369140625;
+    }
+    color -= vec3(_1490);
+    highp float _1508 = color.x;
+    highp float _1510 = color.y;
+    highp float _1512 = color.z;
+    highp float _1514 = max(_1508, max(_1510, _1512));
+    if (_1514 < 0.7599999904632568359375)
+    {
+        return color;
+    }
+    highp float _1529 = 1.0 - (0.057599999010562896728515625 / (_1514 + (-0.519999980926513671875)));
+    color *= (_1529 / _1514);
+    return mix(color, vec3(_1529), vec3(1.0 - (1.0 / ((0.1500000059604644775390625 * (_1514 - _1529)) + 1.0))));
+}
+
+highp vec3 wgf_tonemap_aces(inout highp vec3 color)
+{
+    color *= 0.60000002384185791015625;
+    return clamp((color * ((color * 2.5099999904632568359375) + vec3(0.02999999932944774627685546875))) / ((color * ((color * 2.4300000667572021484375) + vec3(0.589999973773956298828125))) + vec3(0.14000000059604644775390625)), vec3(0.0), vec3(1.0));
+}
+
+highp vec3 wgf_linear_to_srgb(inout highp vec3 c)
+{
+    c = clamp(c, vec3(0.0), vec3(1.0));
+    return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
+}
+
+void wgf_output_untinted(inout highp vec3 color, inout highp float alpha)
+{
+    if (alpha < wgf_frame[2].x)
+    {
+        discard;
+    }
+    color *= wgf_frame[2].z;
+    alpha = mix(alpha, 1.0 + max(color.x, max(color.y, color.z)), wgf_frame[2].w);
+    int _1607 = int(wgf_frame[2].y + 0.5);
+    if (_1607 == 1)
+    {
+        highp vec3 param = color;
+        highp vec3 _1614 = wgf_tonemap_neutral(param);
+        color = _1614;
+    }
+    else
+    {
+        if (_1607 == 2)
+        {
+            highp vec3 param_1 = color;
+            highp vec3 _1622 = wgf_tonemap_aces(param_1);
+            color = _1622;
+        }
+    }
+    highp vec3 param_2 = color;
+    highp vec3 _1627 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_1627, alpha);
+}
+
+void main()
+{
+    highp float _1637 = floor(wgf_instance_value + 0.00999999977648258209228515625);
+    highp float _1647 = floor(_1637 * 0.015625);
+    highp float _1652 = _1637 - (_1647 * 64.0);
+    highp float _1655 = floor(_1652 * 0.125);
+    highp float _1663 = _1652 - (_1655 * 8.0);
+    highp vec4 _1673 = texture(color_tex_color_smp, wgf_uv0);
+    highp vec3 param = _1673.xyz;
+    highp vec3 albedo = (wgf_srgb_to_linear(param) * wgf_color.xyz) * mix(vec3(1.0), wgf_tint.xyz, vec3(_1673.w));
+    highp vec4 _1698 = texture(surface_tex_surface_smp, wgf_uv0);
+    highp float metallic = _1698.z;
+    highp float rough = _1698.y;
+    if (_1663 > 0.5)
+    {
+        highp float _1713 = _1655 * 0.785398185253143310546875;
+        highp vec3 _1733 = body_pos - vec3(sin(_1713) * params[1].z, params[1].y, cos(_1713) * params[1].z);
+        highp float _1735 = _1733.y;
+        _1733.y = _1735 * ((_1735 < 0.0) ? 0.60000002384185791015625 : 1.10000002384185791015625);
+        highp float _1794 = (0.550000011920928955078125 - (length(_1733) / ((params[1].w * _1663) * 0.14285714924335479736328125))) + ((textureLod(noise_tex_noise_smp, (vec2(body_pos.x + (body_pos.z * 0.800000011920928955078125), (body_pos.y + (body_pos.z * 0.300000011920928955078125)) * 0.60000002384185791015625) / vec2(params[2].x)) + (vec2(0.37000000476837158203125, 0.61000001430511474609375) * _1647), 0.0).x - 0.5) * 1.10000002384185791015625);
+        highp float _1798 = smoothstep(0.0, 0.0599999986588954925537109375, _1794);
+        albedo = mix(albedo, params[0].xyz * mix(1.0, 0.550000011920928955078125, clamp(_1794 * 1.5, 0.0, 1.0)), vec3(_1798));
+        metallic *= (1.0 - _1798);
+        rough = mix(rough, params[1].x, _1798);
+    }
+    highp vec3 param_1 = texture(normal_tex_normal_smp, wgf_uv0).xyz;
+    highp vec3 param_2 = albedo;
+    highp float param_3 = metallic;
+    highp float param_4 = rough;
+    highp vec3 param_5 = wgf_normal_mapped(param_1);
+    highp vec3 color = wgf_lit(param_2, param_3, param_4, param_5);
+    highp vec3 _1856 = color;
+    highp vec3 _1857 = _1856 - ((wgf_ambient() * (1.0 - _1698.x)) * ((albedo * (1.0 - metallic)) + mix(vec3(0.039999999105930328369140625), albedo, vec3(metallic))));
+    color = _1857;
+    highp vec3 param_6 = mix(_1857, vec3(1.0), vec3(clamp(wgf_instance_value - _1637, 0.0, 0.5)));
+    highp float param_7 = 1.0;
+    wgf_output_untinted(param_6, param_7);
+}
+
+
+program model_skinned glsl300es
+attr 0 position
+attr 1 normal
+attr 2 texcoord0
+attr 3 texcoord1
+attr 4 tangent
+attr 5 color0
+attr 6 wgf_joints
+attr 7 wgf_weights
+ub 0 vertex 80 wgf_object 5
+ub 1 fragment 1632 wgf_frame 102
+ub 2 fragment 48 params 3
+view 0 fragment color_tex 2d float
+view 1 fragment normal_tex 2d float
+view 2 fragment surface_tex 2d float
+view 3 fragment noise_tex 2d float
+view 8 fragment wgf_env_tex cube float
+view 9 fragment wgf_brdf_tex 2d float
+view 10 fragment wgf_shadow_tex array depth
+view 11 vertex wgf_instance_tex 2d unfilterable_float
+view 12 vertex wgf_joint_tex 2d unfilterable_float
+sampler 10 vertex wgf_data_smp nonfiltering
+sampler 8 fragment wgf_env_smp filtering
+sampler 9 fragment wgf_shadow_smp comparison
+sampler 0 fragment color_smp filtering
+sampler 2 fragment surface_smp filtering
+sampler 3 fragment noise_smp filtering
+sampler 1 fragment normal_smp filtering
+pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
+pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
+pair 2 fragment 0 0 color_tex_color_smp
+pair 3 fragment 2 2 surface_tex_surface_smp
+pair 4 fragment 3 3 noise_tex_noise_smp
+pair 5 fragment 1 1 normal_tex_normal_smp
+pair 6 fragment 10 9 wgf_shadow_tex_wgf_shadow_smp
+pair 7 fragment 9 8 wgf_brdf_tex_wgf_env_smp
+pair 8 fragment 8 8 wgf_env_tex_wgf_env_smp
+source vs 4250
+#version 300 es
+
+uniform vec4 wgf_object[5];
+uniform highp sampler2D wgf_instance_tex_wgf_data_smp;
+uniform highp sampler2D wgf_joint_tex_wgf_data_smp;
+
+out vec3 body_pos;
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 6) in vec4 wgf_joints;
+layout(location = 7) in vec4 wgf_weights;
+out vec3 wgf_world_pos;
+out vec3 wgf_normal;
+out vec4 wgf_tangent;
+layout(location = 4) in vec4 tangent;
+out vec2 wgf_uv0;
+layout(location = 2) in vec2 texcoord0;
+out vec2 wgf_uv1;
+layout(location = 3) in vec2 texcoord1;
+out vec4 wgf_color;
+layout(location = 5) in vec4 color0;
+out vec4 wgf_tint;
+out float wgf_instance_value;
+
+vec4 wgf_instance_texel(int record, int texel)
+{
+    return texelFetch(wgf_instance_tex_wgf_data_smp, ivec2(((record % 128) * 8) + texel, record / 128), 0);
+}
+
+mat4 wgf_joint_at(int index)
+{
+    ivec2 _65 = ivec2((index % 256) * 3, index / 256);
+    vec4 _74 = texelFetch(wgf_joint_tex_wgf_data_smp, _65, 0);
+    vec4 _84 = texelFetch(wgf_joint_tex_wgf_data_smp, _65 + ivec2(1, 0), 0);
+    vec4 _94 = texelFetch(wgf_joint_tex_wgf_data_smp, _65 + ivec2(2, 0), 0);
+    return mat4(vec4(_74.x, _84.x, _94.x, 0.0), vec4(_74.y, _84.y, _94.y, 0.0), vec4(_74.z, _84.z, _94.z, 0.0), vec4(_74.w, _84.w, _94.w, 1.0));
+}
+
+void wgf_vertex(vec3 position_1, vec3 normal_1)
+{
+    body_pos = position_1;
+}
+
+void main()
+{
+    vec3 p = position;
+    vec3 n = normal;
+    int _172 = int(wgf_object[4].y) + gl_InstanceID;
+    int param = _172;
+    int param_1 = 0;
+    vec4 _177 = wgf_instance_texel(param, param_1);
+    int param_2 = _172;
+    int param_3 = 1;
+    vec4 _182 = wgf_instance_texel(param_2, param_3);
+    int param_4 = _172;
+    int param_5 = 2;
+    vec4 _187 = wgf_instance_texel(param_4, param_5);
+    vec4 _234 = vec4(_177.x, _182.x, _187.x, 0.0);
+    vec4 _235 = vec4(_177.y, _182.y, _187.y, 0.0);
+    vec4 _236 = vec4(_177.z, _182.z, _187.z, 0.0);
+    int param_6 = _172;
+    int param_7 = 3;
+    vec4 _243 = wgf_instance_texel(param_6, param_7);
+    int param_8 = _172;
+    int param_9 = 4;
+    vec4 _249 = wgf_instance_texel(param_8, param_9);
+    int param_10 = _172;
+    int param_11 = 5;
+    vec4 _255 = wgf_instance_texel(param_10, param_11);
+    int param_12 = _172;
+    int param_13 = 7;
+    vec4 _298 = wgf_instance_texel(param_12, param_13);
+    int _302 = int(_298.x);
+    ivec4 _314 = ivec4((wgf_joints * 65535.0) + vec4(0.5));
+    int param_14 = _302 + _314.x;
+    mat4 _326 = wgf_joint_at(param_14) * wgf_weights.x;
+    int param_15 = _302 + _314.y;
+    mat4 _335 = wgf_joint_at(param_15) * wgf_weights.y;
+    int param_16 = _302 + _314.z;
+    mat4 _357 = wgf_joint_at(param_16) * wgf_weights.z;
+    int param_17 = _302 + _314.w;
+    mat4 _379 = wgf_joint_at(param_17) * wgf_weights.w;
+    vec4 _382 = ((_326[0] + _335[0]) + _357[0]) + _379[0];
+    vec4 _385 = ((_326[1] + _335[1]) + _357[1]) + _379[1];
+    vec4 _388 = ((_326[2] + _335[2]) + _357[2]) + _379[2];
+    vec3 param_18 = p;
+    vec3 param_19 = n;
+    wgf_vertex(param_18, param_19);
+    p = param_18;
+    n = param_19;
+    vec4 _409 = mat4(_234, _235, _236, vec4(_177.w, _182.w, _187.w, 1.0)) * (mat4(_382, _385, _388, ((_326[3] + _335[3]) + _357[3]) + _379[3]) * vec4(param_18, 1.0));
+    gl_Position = mat4(wgf_object[0], wgf_object[1], wgf_object[2], wgf_object[3]) * _409;
+    wgf_world_pos = _409.xyz;
+    vec3 _427 = _382.xyz;
+    vec3 _431 = _385.xyz;
+    vec3 _435 = _388.xyz;
+    vec3 _439 = cross(_431, _435);
+    vec3 _444 = cross(_435, _427);
+    vec3 _447 = cross(_427, _431);
+    mat3 _468;
+    if (dot(_427, _439) < 0.0)
+    {
+        _468 = mat3(-_439, -_444, -_447);
+    }
+    else
+    {
+        _468 = mat3(_439, _444, _447);
+    }
+    wgf_normal = mat3(vec3(_243.x, _249.x, _255.x), vec3(_243.y, _249.y, _255.y), vec3(_243.z, _249.z, _255.z)) * (_468 * n);
+    wgf_tangent = vec4(mat3(_234.xyz, _235.xyz, _236.xyz) * (mat3(_427, _431, _435) * tangent.xyz), tangent.w * ((_298.y < 0.0) ? (-1.0) : 1.0));
+    wgf_uv0 = texcoord0;
+    wgf_uv1 = texcoord1;
+    wgf_color = color0;
+    int param_20 = _172;
+    int param_21 = 6;
+    wgf_tint = wgf_instance_texel(param_20, param_21);
+    int param_22 = _172;
+    int param_23 = 5;
+    wgf_instance_value = wgf_instance_texel(param_22, param_23).w;
+}
+
+
+source fs 19083
+#version 300 es
+precision mediump float;
+precision highp int;
+
+const vec2 _1110[14] = vec2[](vec2(0.0), vec2(-0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5), vec2(-1.0), vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 0.0), vec2(0.0), vec2(1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0));
+
+uniform highp vec4 wgf_frame[102];
+uniform highp vec4 params[3];
+uniform highp sampler2D color_tex_color_smp;
+uniform highp sampler2D surface_tex_surface_smp;
+uniform highp sampler2D noise_tex_noise_smp;
+uniform highp sampler2D normal_tex_normal_smp;
+uniform highp sampler2DArrayShadow wgf_shadow_tex_wgf_shadow_smp;
+uniform highp sampler2D wgf_brdf_tex_wgf_env_smp;
+uniform highp samplerCube wgf_env_tex_wgf_env_smp;
+
+in highp vec3 wgf_normal;
+in highp vec4 wgf_tangent;
+in highp vec3 wgf_world_pos;
+layout(location = 0) out highp vec4 wgf_frag_color;
+in highp float wgf_instance_value;
+in highp vec2 wgf_uv0;
+in highp vec4 wgf_color;
+in highp vec4 wgf_tint;
+in highp vec3 body_pos;
+in highp vec2 wgf_uv1;
+
+highp vec3 wgf_srgb_to_linear(highp vec3 c)
+{
+    return mix(c * vec3(0.077399380505084991455078125), pow((max(c, vec3(0.040449999272823333740234375)) + vec3(0.054999999701976776123046875)) * vec3(0.947867333889007568359375), vec3(2.400000095367431640625)), step(vec3(0.040449999272823333740234375), c));
+}
+
+highp vec3 wgf_normal_mapped(highp vec3 texel)
+{
+    highp vec3 _1151 = normalize(wgf_normal);
+    highp vec3 n = _1151;
+    highp vec3 _1163 = wgf_tangent.xyz - (_1151 * dot(_1151, wgf_tangent.xyz));
+    highp vec3 t = _1163;
+    if (dot(_1163, _1163) > 9.9999999392252902907785028219223e-09)
+    {
+        highp vec3 _1171 = t;
+        highp vec3 _1172 = normalize(_1171);
+        t = _1172;
+        n = normalize(mat3(_1172, cross(n, _1172) * wgf_tangent.w, n) * ((texel * 2.0) - vec3(1.0)));
+    }
+    return n * (gl_FrontFacing ? 1.0 : (-1.0));
+}
+
+highp vec3 wgf_camera_position()
+{
+    return wgf_frame[0].xyz;
+}
+
+highp vec3 wgf_ambient()
+{
+    return wgf_frame[1].xyz;
+}
+
+int wgf_light_count()
+{
+    return int(wgf_frame[1].w + 0.5);
+}
+
+highp vec3 wgf_light(int i, highp vec3 pos, out highp vec3 to_light)
+{
+    int _190 = int(wgf_frame[i * 1 + 11].w + 0.5);
+    if (_190 == 0)
+    {
+        to_light = -normalize(wgf_frame[i * 1 + 11].xyz);
+        return wgf_frame[i * 1 + 19].xyz;
+    }
+    highp vec3 _215 = pos - wgf_frame[i * 1 + 3].xyz;
+    highp float _218 = length(_215);
+    highp vec3 _223;
+    if (_218 > 9.9999999747524270787835121154785e-07)
+    {
+        _223 = _215 / vec3(_218);
+    }
+    else
+    {
+        _223 = vec3(0.0, -1.0, 0.0);
+    }
+    to_light = -_223;
+    highp float falloff = 1.0 / max(_218 * _218, 0.00999999977648258209228515625);
+    if (wgf_frame[i * 1 + 3].w > 0.0)
+    {
+        highp float _254 = _218 / wgf_frame[i * 1 + 3].w;
+        highp float _264 = clamp(1.0 - (((_254 * _254) * _254) * _254), 0.0, 1.0);
+        falloff *= (_264 * _264);
+    }
+    if (_190 == 2)
+    {
+        highp float _282 = dot(_223, normalize(wgf_frame[i * 1 + 11].xyz));
+        highp float _298;
+        if ((wgf_frame[i * 1 + 27].x - wgf_frame[i * 1 + 27].y) <= 9.9999999747524270787835121154785e-07)
+        {
+            _298 = float(_282 >= wgf_frame[i * 1 + 27].y);
+        }
+        else
+        {
+            _298 = smoothstep(wgf_frame[i * 1 + 27].y, wgf_frame[i * 1 + 27].x, _282);
+        }
+        falloff *= _298;
+    }
+    return wgf_frame[i * 1 + 19].xyz * falloff;
+}
+
+highp float wgf_shadow_point(int slot, highp vec3 pos, highp vec3 n, highp float slant)
+{
+    int _534 = int(wgf_frame[slot * 1 + 77].x + 0.5);
+    highp vec3 _547 = pos + wgf_frame[slot * 4 + 48].xyz;
+    highp vec3 _550 = abs(_547);
+    highp vec3 _573 = _547 + (n * (((wgf_frame[slot * 1 + 77].y * (1.0 + (2.0 * slant))) * max(_550.x, max(_550.y, _550.z))) / wgf_frame[slot * 1 + 93].z));
+    highp vec3 _575 = abs(_573);
+    highp float _581 = _575.y;
+    highp float _583 = _575.z;
+    bool _585 = _575.x >= max(_581, _583);
+    bool _588 = !_585;
+    bool _596;
+    if (_588)
+    {
+        _596 = _581 >= _583;
+    }
+    else
+    {
+        _596 = _588;
+    }
+    highp vec3 _599;
+    if (_585)
+    {
+        _599 = _573.zyx;
+    }
+    else
+    {
+        highp vec3 _606;
+        if (_596)
+        {
+            _606 = _573.xzy;
+        }
+        else
+        {
+            _606 = _573;
+        }
+        _599 = _606;
+    }
+    highp vec2 _618;
+    if (_585)
+    {
+        _618 = vec2(0.0);
+    }
+    else
+    {
+        bvec2 _627 = bvec2(_596);
+        _618 = vec2(_627.x ? vec2(2.0, 0.0).x : vec2(1.0).x, _627.y ? vec2(2.0, 0.0).y : vec2(1.0).y);
+    }
+    highp vec2 corner = _618;
+    if (_599.z < 0.0)
+    {
+        highp vec2 _636;
+        if (_585)
+        {
+            _636 = vec2(1.0, 0.0);
+        }
+        else
+        {
+            bvec2 _644 = bvec2(_596);
+            _636 = vec2(_644.x ? vec2(0.0, 1.0).x : vec2(2.0, 1.0).x, _644.y ? vec2(0.0, 1.0).y : vec2(2.0, 1.0).y);
+        }
+        corner = _636;
+    }
+    highp float _653 = max(abs(_599.z), wgf_frame[slot * 1 + 93].y);
+    highp vec2 uv = ((corner + (_599.xy * ((0.5 - ((2.0 * wgf_frame[101].y) / wgf_frame[slot * 1 + 85].w)) / _653))) + vec2(0.5)) * wgf_frame[slot * 1 + 85].w;
+    highp float _674;
+    if (wgf_frame[101].x > 0.5)
+    {
+        _674 = 1.0 - uv.y;
+    }
+    else
+    {
+        _674 = uv.y;
+    }
+    highp vec2 _1915 = uv;
+    highp vec2 _1916 = _1915;
+    _1916.y = _674;
+    uv = _1916;
+    highp vec4 _732 = vec4(_1915.x, _674, float(_534 / 4), clamp((wgf_frame[slot * 1 + 93].z - ((wgf_frame[slot * 1 + 93].y * wgf_frame[slot * 1 + 93].z) / max(_653 - (((wgf_frame[slot * 1 + 77].z + (wgf_frame[slot * 1 + 77].w * slant)) * wgf_frame[slot * 1 + 77].y) * (_653 / wgf_frame[slot * 1 + 93].z)), wgf_frame[slot * 1 + 93].y))) / (wgf_frame[slot * 1 + 93].z - wgf_frame[slot * 1 + 93].y), 0.0, 1.0));
+    highp vec4 _742 = vec4((0.5 * wgf_frame[101].y) * float(_534 % 4), 0.0, 0.0, 0.0);
+    highp vec4 _745 = _742.yxzw;
+    highp vec4 _759 = _732 - _742;
+    highp vec4 _761 = _759 - _745;
+    highp vec4 _769 = _732 + _742;
+    highp vec4 _771 = _769 - _745;
+    highp vec4 _782 = _759 + _745;
+    highp vec4 _793 = _769 + _745;
+    return mix(1.0, 0.25 * (((texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_761.xyz, _761.w)) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_771.xyz, _771.w))) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_782.xyz, _782.w))) + texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_793.xyz, _793.w))), wgf_frame[slot * 1 + 93].x);
+}
+
+highp float wgf_shadow(int i, highp vec3 pos, highp vec3 n)
+{
+    int _808 = int(wgf_frame[i * 1 + 27].z);
+    if (_808 < 0)
+    {
+        return 1.0;
+    }
+    highp vec3 _816 = normalize(n);
+    highp vec3 _822;
+    if (wgf_frame[i * 1 + 11].w > 0.5)
+    {
+        _822 = wgf_frame[i * 1 + 3].xyz - pos;
+    }
+    else
+    {
+        _822 = -wgf_frame[i * 1 + 11].xyz;
+    }
+    highp float _844 = 1.0 - clamp(dot(_816, normalize(_822)), 0.0, 1.0);
+    if (wgf_frame[_808 * 1 + 93].w > 1.5)
+    {
+        int param = _808;
+        highp vec3 param_1 = pos;
+        highp vec3 param_2 = _816;
+        highp float param_3 = _844;
+        return wgf_shadow_point(param, param_1, param_2, param_3);
+    }
+    highp vec4 _882 = mat4(wgf_frame[_808 * 4 + 45], wgf_frame[_808 * 4 + 46], wgf_frame[_808 * 4 + 47], wgf_frame[_808 * 4 + 48]) * vec4(pos + (_816 * (wgf_frame[_808 * 1 + 77].y * (1.0 + (2.0 * _844)))), 1.0);
+    highp float _887 = _882.w;
+    highp vec3 _895 = (_882.xyz / vec3(max(abs(_887), 9.9999999747524270787835121154785e-07))) * sign(_887);
+    highp vec2 _898 = _895.xy;
+    highp vec2 uv = (_898 * 0.5) + vec2(0.5);
+    if (wgf_frame[101].x > 0.5)
+    {
+        highp vec2 _1930 = uv;
+        _1930.y = 1.0 - _1930.y;
+        uv = _1930;
+    }
+    highp float _920 = wgf_frame[_808 * 1 + 77].z + (wgf_frame[_808 * 1 + 77].w * _844);
+    highp float _927 = _895.z;
+    highp float _940 = max(wgf_frame[_808 * 1 + 93].y, 9.9999997473787516355514526367188e-05);
+    highp float _947 = max(wgf_frame[_808 * 1 + 93].z, _940 + 0.001000000047497451305389404296875);
+    highp float _952 = (2.0 * _940) * _947;
+    highp float _955 = _947 + _940;
+    highp float _960 = _947 - _940;
+    highp float _964 = _952 / max(_955 - (_927 * _960), 9.9999999747524270787835121154785e-07);
+    highp float _1002 = mix(((_927 * 0.5) + 0.5) - (_920 * wgf_frame[_808 * 1 + 85].w), (((_955 - (_952 / max(_964 - ((_920 * wgf_frame[_808 * 1 + 77].y) * (_964 / _947)), _940))) / _960) * 0.5) + 0.5, step(0.5, wgf_frame[_808 * 1 + 93].w));
+    highp vec2 _1008 = vec2(1.0) - abs(_898);
+    highp float _1014 = min(_1008.x, _1008.y);
+    int _1042 = int(wgf_frame[_808 * 1 + 77].x + 0.5);
+    int _1053 = _1042 % 4;
+    bool _1056 = _1053 == 0;
+    int _1057;
+    if (_1056)
+    {
+        _1057 = 0;
+    }
+    else
+    {
+        _1057 = (_1053 == 1) ? 1 : 5;
+    }
+    int _1068;
+    if (_1056)
+    {
+        _1068 = 1;
+    }
+    else
+    {
+        _1068 = (_1053 == 1) ? 4 : 9;
+    }
+    highp vec4 _1085 = vec4(clamp(uv, vec2(wgf_frame[101].y), vec2(1.0 - wgf_frame[101].y)), float(_1042 / 4), clamp(_1002, 0.0, 1.0));
+    highp float lit = 0.0;
+    for (int k = 0; k < _1068; k++)
+    {
+        highp vec4 _1123 = _1085 + vec4(_1110[_1057 + k] * wgf_frame[101].y, 0.0, 0.0);
+        lit += texture(wgf_shadow_tex_wgf_shadow_smp, vec4(_1123.xyz, _1123.w));
+    }
+    highp float _1136 = lit;
+    highp float _1137 = _1136 / float(_1068);
+    lit = _1137;
+    return mix(1.0, _1137, (clamp(_1014 * 10.0, 0.0, 1.0) * ((step(0.0, _1014) * step(_1002, 1.0)) * step(0.0, _887))) * wgf_frame[_808 * 1 + 93].x);
+}
+
+highp float wgf_light_specular(int i)
+{
+    return wgf_frame[i * 1 + 27].w;
+}
+
+highp float wgf_environment_intensity()
+{
+    return wgf_frame[35].x;
+}
+
+highp vec2 wgf_environment_brdf(highp float n_dot_v, highp float roughness)
+{
+    return texture(wgf_brdf_tex_wgf_env_smp, vec2(clamp(n_dot_v, 0.0, 1.0), clamp(roughness, 0.0, 1.0))).xy;
+}
+
+highp vec3 wgf_environment_dir(highp vec3 dir)
+{
+    return vec3((wgf_frame[35].z * dir.x) - (wgf_frame[35].w * dir.z), dir.y, (wgf_frame[35].w * dir.x) + (wgf_frame[35].z * dir.z));
+}
+
+highp vec3 wgf_environment_diffuse(highp vec3 n)
+{
+    highp vec3 param = n;
+    highp vec3 _362 = wgf_environment_dir(param);
+    highp float _375 = _362.y;
+    highp float _383 = _362.z;
+    highp float _391 = _362.x;
+    highp float _401 = 1.09254801273345947265625 * _391;
+    return max(((((((((wgf_frame[36].xyz * 0.2820949852466583251953125) + (wgf_frame[37].xyz * (0.48860299587249755859375 * _375))) + (wgf_frame[38].xyz * (0.48860299587249755859375 * _383))) + (wgf_frame[39].xyz * (0.48860299587249755859375 * _391))) + (wgf_frame[40].xyz * (_401 * _375))) + (wgf_frame[41].xyz * ((1.09254801273345947265625 * _375) * _383))) + (wgf_frame[42].xyz * (0.3153919875621795654296875 * (((3.0 * _383) * _383) - 1.0)))) + (wgf_frame[43].xyz * (_401 * _383))) + (wgf_frame[44].xyz * (0.546274006366729736328125 * ((_391 * _391) - (_375 * _375)))), vec3(0.0)) * wgf_frame[35].x;
+}
+
+highp vec3 wgf_environment_specular(highp vec3 n, highp vec3 v, highp float roughness)
+{
+    highp vec3 param = reflect(-v, n);
+    return textureLod(wgf_env_tex_wgf_env_smp, wgf_environment_dir(param), clamp(roughness, 0.0, 1.0) * wgf_frame[35].y).xyz * wgf_frame[35].x;
+}
+
+highp vec3 wgf_lit(highp vec3 albedo, highp float metallic, highp float roughness, highp vec3 normal)
+{
+    highp float _1214 = clamp(metallic, 0.0, 1.0);
+    highp float _1218 = clamp(roughness, 0.02999999932944774627685546875, 1.0);
+    highp float _1226 = ((_1218 * _1218) * _1218) * _1218;
+    highp vec3 _1233 = mix(vec3(0.039999999105930328369140625), albedo, vec3(_1214));
+    highp vec3 _1238 = albedo * (1.0 - _1214);
+    highp vec3 _1244 = normalize(wgf_camera_position() - wgf_world_pos);
+    highp float _1250 = clamp(abs(dot(normal, _1244)), 9.9999997473787516355514526367188e-05, 1.0);
+    highp vec3 color = wgf_ambient() * (_1238 + _1233);
+    int _1258 = wgf_light_count();
+    highp vec3 param_2;
+    for (int i = 0; i < 8; i++)
+    {
+        if (i >= _1258)
+        {
+            break;
+        }
+        int param = i;
+        highp vec3 param_1 = wgf_world_pos;
+        highp vec3 _1280 = wgf_light(param, param_1, param_2);
+        highp vec3 arriving = _1280;
+        highp float _1285 = dot(normal, param_2);
+        bool _1287 = _1285 <= 0.0;
+        bool _1300;
+        if (!_1287)
+        {
+            _1300 = max(arriving.x, max(arriving.y, arriving.z)) <= 0.0;
+        }
+        else
+        {
+            _1300 = _1287;
+        }
+        if (_1300)
+        {
+            continue;
+        }
+        int param_3 = i;
+        highp vec3 param_4 = wgf_world_pos;
+        highp vec3 param_5 = normal;
+        highp float _1311 = wgf_shadow(param_3, param_4, param_5);
+        int _1316 = int(wgf_frame[i * 1 + 27].z);
+        if (_1316 >= 0)
+        {
+            color += ((wgf_frame[_1316 * 1 + 85].xyz * (1.0 - _1311)) * _1238);
+        }
+        arriving *= (_1285 * _1311);
+        int param_6 = i;
+        highp float _1340 = wgf_light_specular(param_6);
+        if (_1340 <= 0.0)
+        {
+            color += ((arriving * _1238) * vec3(0.3183098733425140380859375));
+            continue;
+        }
+        highp vec3 _1358 = normalize(param_2 + _1244);
+        highp float _1363 = clamp(dot(normal, _1358), 0.0, 1.0);
+        highp vec3 _1379 = _1233 + ((vec3(1.0) - _1233) * pow(1.0 - clamp(dot(_1244, _1358), 0.0, 1.0), 5.0));
+        highp float _1387 = ((_1363 * _1363) * (_1226 - 1.0)) + 1.0;
+        highp float _1394 = 1.0 - _1226;
+        color += (arriving * ((((vec3(1.0) - _1379) * _1238) * vec3(0.3183098733425140380859375)) + (((_1379 * _1340) * (_1226 / ((3.1415927410125732421875 * _1387) * _1387))) * (0.5 / max((_1285 * sqrt(((_1250 * _1250) * _1394) + _1226)) + (_1250 * sqrt(((_1285 * _1285) * _1394) + _1226)), 9.9999999747524270787835121154785e-07)))));
+    }
+    if (wgf_environment_intensity() > 0.0)
+    {
+        highp float param_7 = _1250;
+        highp float param_8 = _1218;
+        highp vec2 _1449 = wgf_environment_brdf(param_7, param_8);
+        highp vec3 param_9 = normal;
+        highp vec3 param_10 = normal;
+        highp vec3 param_11 = _1244;
+        highp float param_12 = _1218;
+        color += ((wgf_environment_diffuse(param_9) * _1238) + (wgf_environment_specular(param_10, param_11, param_12) * ((_1233 * _1449.x) + vec3(_1449.y))));
+    }
+    return color;
+}
+
+highp vec3 wgf_tonemap_neutral(inout highp vec3 color)
+{
+    highp float _1485 = min(color.x, min(color.y, color.z));
+    highp float _1490;
+    if (_1485 < 0.07999999821186065673828125)
+    {
+        _1490 = _1485 - ((6.25 * _1485) * _1485);
+    }
+    else
+    {
+        _1490 = 0.039999999105930328369140625;
+    }
+    color -= vec3(_1490);
+    highp float _1508 = color.x;
+    highp float _1510 = color.y;
+    highp float _1512 = color.z;
+    highp float _1514 = max(_1508, max(_1510, _1512));
+    if (_1514 < 0.7599999904632568359375)
+    {
+        return color;
+    }
+    highp float _1529 = 1.0 - (0.057599999010562896728515625 / (_1514 + (-0.519999980926513671875)));
+    color *= (_1529 / _1514);
+    return mix(color, vec3(_1529), vec3(1.0 - (1.0 / ((0.1500000059604644775390625 * (_1514 - _1529)) + 1.0))));
+}
+
+highp vec3 wgf_tonemap_aces(inout highp vec3 color)
+{
+    color *= 0.60000002384185791015625;
+    return clamp((color * ((color * 2.5099999904632568359375) + vec3(0.02999999932944774627685546875))) / ((color * ((color * 2.4300000667572021484375) + vec3(0.589999973773956298828125))) + vec3(0.14000000059604644775390625)), vec3(0.0), vec3(1.0));
+}
+
+highp vec3 wgf_linear_to_srgb(inout highp vec3 c)
+{
+    c = clamp(c, vec3(0.0), vec3(1.0));
+    return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
+}
+
+void wgf_output_untinted(inout highp vec3 color, inout highp float alpha)
+{
+    if (alpha < wgf_frame[2].x)
+    {
+        discard;
+    }
+    color *= wgf_frame[2].z;
+    alpha = mix(alpha, 1.0 + max(color.x, max(color.y, color.z)), wgf_frame[2].w);
+    int _1607 = int(wgf_frame[2].y + 0.5);
+    if (_1607 == 1)
+    {
+        highp vec3 param = color;
+        highp vec3 _1614 = wgf_tonemap_neutral(param);
+        color = _1614;
+    }
+    else
+    {
+        if (_1607 == 2)
+        {
+            highp vec3 param_1 = color;
+            highp vec3 _1622 = wgf_tonemap_aces(param_1);
+            color = _1622;
+        }
+    }
+    highp vec3 param_2 = color;
+    highp vec3 _1627 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_1627, alpha);
+}
+
+void main()
+{
+    highp float _1637 = floor(wgf_instance_value + 0.00999999977648258209228515625);
+    highp float _1647 = floor(_1637 * 0.015625);
+    highp float _1652 = _1637 - (_1647 * 64.0);
+    highp float _1655 = floor(_1652 * 0.125);
+    highp float _1663 = _1652 - (_1655 * 8.0);
+    highp vec4 _1673 = texture(color_tex_color_smp, wgf_uv0);
+    highp vec3 param = _1673.xyz;
+    highp vec3 albedo = (wgf_srgb_to_linear(param) * wgf_color.xyz) * mix(vec3(1.0), wgf_tint.xyz, vec3(_1673.w));
+    highp vec4 _1698 = texture(surface_tex_surface_smp, wgf_uv0);
+    highp float metallic = _1698.z;
+    highp float rough = _1698.y;
+    if (_1663 > 0.5)
+    {
+        highp float _1713 = _1655 * 0.785398185253143310546875;
+        highp vec3 _1733 = body_pos - vec3(sin(_1713) * params[1].z, params[1].y, cos(_1713) * params[1].z);
+        highp float _1735 = _1733.y;
+        _1733.y = _1735 * ((_1735 < 0.0) ? 0.60000002384185791015625 : 1.10000002384185791015625);
+        highp float _1794 = (0.550000011920928955078125 - (length(_1733) / ((params[1].w * _1663) * 0.14285714924335479736328125))) + ((textureLod(noise_tex_noise_smp, (vec2(body_pos.x + (body_pos.z * 0.800000011920928955078125), (body_pos.y + (body_pos.z * 0.300000011920928955078125)) * 0.60000002384185791015625) / vec2(params[2].x)) + (vec2(0.37000000476837158203125, 0.61000001430511474609375) * _1647), 0.0).x - 0.5) * 1.10000002384185791015625);
+        highp float _1798 = smoothstep(0.0, 0.0599999986588954925537109375, _1794);
+        albedo = mix(albedo, params[0].xyz * mix(1.0, 0.550000011920928955078125, clamp(_1794 * 1.5, 0.0, 1.0)), vec3(_1798));
+        metallic *= (1.0 - _1798);
+        rough = mix(rough, params[1].x, _1798);
+    }
+    highp vec3 param_1 = texture(normal_tex_normal_smp, wgf_uv0).xyz;
+    highp vec3 param_2 = albedo;
+    highp float param_3 = metallic;
+    highp float param_4 = rough;
+    highp vec3 param_5 = wgf_normal_mapped(param_1);
+    highp vec3 color = wgf_lit(param_2, param_3, param_4, param_5);
+    highp vec3 _1856 = color;
+    highp vec3 _1857 = _1856 - ((wgf_ambient() * (1.0 - _1698.x)) * ((albedo * (1.0 - metallic)) + mix(vec3(0.039999999105930328369140625), albedo, vec3(metallic))));
+    color = _1857;
+    highp vec3 param_6 = mix(_1857, vec3(1.0), vec3(clamp(wgf_instance_value - _1637, 0.0, 0.5)));
+    highp float param_7 = 1.0;
+    wgf_output_untinted(param_6, param_7);
+}
+
+
+end

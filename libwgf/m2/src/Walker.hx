@@ -28,6 +28,9 @@ class Walker {
 	/** The heading (radians about y, 0 along +z). **/
 	public var facing(default, null) = 0.0;
 
+	/** What stays on it from its blows, for a material that shows it: a whole number, to which the flash is added in the instance value. **/
+	public var marks(default, null) = 0.0;
+
 	final turnRate:Float;
 	var flash = 0.0;
 
@@ -80,7 +83,13 @@ class Walker {
 		if (flash <= 0)
 			return;
 		flash = Math.max(0, flash - delta / FLASHES);
-		body.setInstanceValue(flash * FLASH);
+		body.setInstanceValue(marks + flash * FLASH);
+	}
+
+	/** Sets what stays on it from its blows. **/
+	public function mark(value:Float) {
+		marks = value;
+		body.setInstanceValue(marks + flash * FLASH);
 	}
 
 	/** Reads where the walker is. **/
@@ -106,6 +115,7 @@ class Walker {
 		model.snap();
 		body.destroy(ActorDestroy.DESTROY_CHILDREN);
 		body = model;
+		body.setInstanceValue(marks + flash * FLASH);
 	}
 
 	/** Turns the character toward a heading, at its turn rate. **/

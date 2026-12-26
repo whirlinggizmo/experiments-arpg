@@ -15,7 +15,7 @@ typedef Lit = {
 	?path:{radius:Float, seconds:Float, phase:Float}
 };
 
-/** The pictures laid on the floor: a blow's blood and that of the dead, at most `most` at once, and the soot that stays. **/
+/** The pictures laid on the floor: a blow's blood and that of the dead, at most `most` at once, the soot that stays, and the blood on the zombies. **/
 typedef Stains = {
 	most:Int,
 	reach:Float,
@@ -25,6 +25,15 @@ typedef Stains = {
 	fade_seconds:Float,
 	hit:{pictures:Array<String>, size:Array<Float>, ahead:Float},
 	death:{pictures:Array<String>, size:Array<Float>, from:Float, grow_seconds:Float},
+	bodies:{
+		picture:String,
+		least:Int,
+		most:Int,
+		height:Float,
+		depth:Float,
+		reach:Float,
+		spots:Float
+	},
 	scorches:Array<{
 		picture:String,
 		at:Array<Float>,

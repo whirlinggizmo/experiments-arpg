@@ -9,7 +9,10 @@ class Zombie extends Monster {
 
 	final wardrobe:Wardrobe;
 	final wears:String;
-	final skin:Int;
+
+	/** Its skin's shade. **/
+	public final skin:Int;
+
 	final drawn:Model->Void;
 	final names:Array<String>;
 	// The part's place among its parts, and the one it changes for next.

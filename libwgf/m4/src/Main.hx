@@ -12,7 +12,7 @@ import wgf.*;
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`sided=2` draws the hero's back faces too;
-	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `marker=0` leaves out the marker under the hero;
+	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `marker=0` leaves out the marker under the hero;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
 
@@ -35,6 +35,7 @@ class Main {
 	static var lights:Lights;
 	static var flames:Flames;
 	static var blood:Blood;
+	static var gore:Gore;
 	static var marker:Null<Marker> = null;
 	static var hero:Hero;
 	static final monsters:Array<Monster> = [];
@@ -106,6 +107,7 @@ class Main {
 		lights = new Lights(layer, App.getOptionFloat("selflight", 1));
 		flames = new Flames(layer);
 		blood = new Blood(layer);
+		gore = new Gore(blood.roughness, blood.color);
 
 		room = new Room(layer);
 		final clips = ["female" => file("female", "Animations"), "male" => file("male", "Animations")];
@@ -123,6 +125,9 @@ class Main {
 				model -> {
 					Quality.dress(model, "others");
 					model.setDecalLayer(Blood.BODIES);
+					// A swap's is loaded by now; the first is dressed as the fight starts.
+					if (model.getChildCount() > 0)
+						gore.dress(model, Data.color(horde[i].tint));
 				});
 			monsters.push(zombie);
 			zombies.push(zombie);
@@ -160,7 +165,7 @@ class Main {
 	}
 
 	static function isLoaded():Bool {
-		if (!room.isReady() || !hero.isLoaded() || !wardrobe.isReady())
+		if (!room.isReady() || !hero.isLoaded() || !wardrobe.isReady() || !gore.isReady())
 			return false;
 		for (monster in monsters)
 			if (!monster.isLoaded())
@@ -176,7 +181,7 @@ class Main {
 		control(delta);
 		if (hero.striking) {
 			slashes++;
-			for (monster in monsters)
+			for (i => monster in monsters)
 				if (monster.isAlive() && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees)) {
 					final floor = monster.y - Walker.HEIGHT / 2;
 					if (monster.harm(swing.damage)) {
@@ -184,6 +189,7 @@ class Main {
 						blood.pool(monster.x, floor, monster.z);
 					} else
 						blood.splash(monster.x, floor, monster.z, hero.x, hero.z);
+					gore.strike(monster, i, hero.x, hero.z);
 				}
 		}
 		for (monster in monsters)
@@ -209,8 +215,11 @@ class Main {
 					heroes.getMaterial(i).setDoubleSided(false);
 			Resource.release(heroes);
 			room.start();
-			for (monster in monsters)
-				monster.start();
+			for (i => zombie in zombies) {
+				zombie.start();
+				gore.dress(zombie.body, zombie.skin);
+				gore.begin(zombie, i);
+			}
 			Probe.setValue("m4.ready", 1);
 		}
 		if (ready) {

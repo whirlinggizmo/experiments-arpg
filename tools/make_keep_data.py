@@ -29,6 +29,7 @@ OUTER = 2  # the first runs are the hall's outer walls; the others are inside it
 DECALS = {"most": 48, "reach": 0.5, "color": "#7a0c08", "roughness": 0.65, "stays_seconds": 20, "fade_seconds": 6,
           "hit": {"pictures": ["Blood_Splat_0", "Blood_Splat_1", "Blood_Splat_2", "Blood_Splat_3"], "size": [1.1, 1.7], "ahead": 0.7},
           "death": {"pictures": ["Blood_Pool_0", "Blood_Pool_1"], "size": [1.3, 1.9], "from": 0.35, "grow_seconds": 2.5},
+          "bodies": {"picture": "Blood_Noise", "least": 1, "most": 7, "height": 1.25, "depth": 0.2, "reach": 0.65, "spots": 0.5},
           "scorches": [{"picture": "Scorch", "at": [x, 0, z], "size": size, "yaw_degrees": yaw, "roughness": 0.95}
                        for x, z, size, yaw in ((-2.2, 3.9, 2.0, 0), (3.9, -2.6, 2.6, 70), (-6.4, -2.4, 1.7, 160), (7.0, 3.2, 2.2, 230), (11.5, 3.5, 2.4, 20))]}
 HOLE = {"inner": 1.4, "outer": 2.2}  # the hole's radius where it is whole, and where it ends

@@ -20,8 +20,8 @@ class Blood {
 
 	final layer:Layer3d;
 	// The options are for trying others.
-	final color = Data.color(App.hasOption("blood_color") ? "#" + App.getOption("blood_color") : data.color);
-	final roughness = App.getOptionFloat("blood_roughness", data.roughness);
+	public final color = Data.color(App.hasOption("blood_color") ? "#" + App.getOption("blood_color") : data.color);
+	public final roughness = App.getOptionFloat("blood_roughness", data.roughness);
 	final splashes:Array<Texture>;
 	final pools:Array<Texture>;
 	final stains:Array<Stain> = [];
