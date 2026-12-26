@@ -1,22 +1,33 @@
 import wgf.*;
 
-/** A stain in use: its decal, the seconds it has lain there, how wide it is, and whether it spreads. **/
+/** A stain in use: its decal, the seconds it has lain there, how wide it is, whether it spreads, its place, how far it reaches from there along x and z, and the seconds it has left once it makes room for others. **/
 private typedef Stain = {
 	decal:Decal3d,
 	age:Float,
 	size:Float,
-	spreads:Bool
+	spreads:Bool,
+	x:Float,
+	z:Float,
+	reach:Float,
+	leaves:Null<Float>
 }
 
 /**
 	The blood on the floor, and the soot, as assets/m4.json has them: a splash where a blow lands, thrown away from the hero, and a pool that spreads under the dead. They dry up after a while,
-	and past `most` the oldest is used again. They are laid on the hall alone, not on who walks over them.
+	past `most` the oldest is used again, and where many lie on one part of the floor the oldest there fades first. They are laid on the hall alone, not on who walks over them.
 **/
 class Blood {
 	/** The decal layer of the characters, which the floor's stains leave out. **/
 	public static inline final BODIES = 2;
 
 	static final data = Keep.shared.decals;
+
+	// A part of the floor (2 m square, from even places) shows MOST stains, libwgf's own most, the soot too, and cuts off any others at its edge. So past CROWDED, the oldest
+	// one there fades over LEAVES seconds, and past MOST it goes at once, whole.
+	static inline final PART = 2.0;
+	static inline final MOST = 8;
+	static inline final CROWDED = 6;
+	static inline final LEAVES = 0.8;
 
 	final layer:Layer3d;
 	// The options are for trying others.
@@ -61,14 +72,18 @@ class Blood {
 	/** Has the pools spread and the old stains fade. **/
 	public function show(delta:Float) {
 		for (one in stains) {
-			if (one.age > data.stays_seconds + data.fade_seconds)
+			if (!one.decal.isVisible())
 				continue;
 			one.age += delta;
 			if (one.spreads && one.age < data.death.grow_seconds + delta) {
 				final t = Math.min(1, one.age / data.death.grow_seconds), size = one.size * (data.death.from + (1 - data.death.from) * (1 - (1 - t) * (1 - t)));
 				one.decal.setSize(size, data.reach, size);
 			}
-			final left = 1 - (one.age - data.stays_seconds) / data.fade_seconds;
+			var left = Math.min(1, 1 - (one.age - data.stays_seconds) / data.fade_seconds);
+			if (one.leaves != null) {
+				one.leaves -= delta;
+				left = Math.min(left, one.leaves / LEAVES);
+			}
 			if (left <= 0)
 				one.decal.setVisible(false);
 			else if (left < 1)
@@ -95,13 +110,21 @@ class Blood {
 				decal: lay(picture, roughness),
 				age: 0,
 				size: 0,
-				spreads: false
+				spreads: false,
+				x: 0,
+				z: 0,
+				reach: 0,
+				leaves: null
 			});
 		final one = stains[next];
 		next = (next + 1) % data.most;
 		one.age = 0;
 		one.size = size;
 		one.spreads = spreads;
+		one.x = x;
+		one.z = z;
+		one.reach = size / 2 * (Math.abs(Math.cos(yaw)) + Math.abs(Math.sin(yaw)));
+		one.leaves = null;
 		one.decal.setTexture(picture);
 		one.decal.setTint(color);
 		one.decal.setVisible(true);
@@ -109,7 +132,30 @@ class Blood {
 		one.decal.setSize(now, data.reach, now);
 		one.decal.setPosition(x, y, z);
 		one.decal.setRotation(0, yaw, 0);
+		thin(one);
 	}
+
+	// Makes room on each part of the floor that a new stain reaches.
+	function thin(added:Stain) {
+		for (px in Math.floor((added.x - added.reach) / PART)...Math.floor((added.x + added.reach) / PART) + 1)
+			for (pz in Math.floor((added.z - added.reach) / PART)...Math.floor((added.z + added.reach) / PART) + 1) {
+				final here = stains.filter(one -> one.decal.isVisible() && isOn(one.x, one.z, one.reach, px, pz));
+				here.sort((a, b) -> a.age < b.age ? 1 : a.age > b.age ? -1 : 0);
+				var soot = 0;
+				for (one in data.scorches)
+					// As wide as it can be, turned.
+					if (isOn(one.at[0], one.at[2], one.size * 0.7072, px, pz))
+						soot++;
+				while (here.length + soot > MOST)
+					here.shift().decal.setVisible(false);
+				for (i in 0...here.length + soot - CROWDED)
+					if (here[i].leaves == null)
+						here[i].leaves = LEAVES;
+			}
+	}
+
+	static function isOn(x:Float, z:Float, reach:Float, px:Int, pz:Int):Bool
+		return x + reach > px * PART && x - reach < (px + 1) * PART && z + reach > pz * PART && z - reach < (pz + 1) * PART;
 
 	function lay(picture:Texture, roughness:Float):Decal3d {
 		final decal = Decal3d.create(picture);

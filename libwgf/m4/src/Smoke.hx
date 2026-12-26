@@ -4,18 +4,20 @@ import wgf.*;
 private typedef Plume = {emitter:Emitter3d, at:Array<Float>, yaw:Null<Float>}
 
 /**
-	What hangs in the hall's air, lit by its lights, as assets/m4.json's `smoke` and `dust` have it: smoke over each torch, and the dust a blow throws up around
+	What hangs in the hall's air, lit by its lights, as assets/m4.json's `smoke` and `dust` have it: smoke over each torch, and the dust some of the dead throw up as they land, and as they rise from
 	who it hit. Each place has an emitter of its own, as an emitter's particles share the lights that reach them most.
 **/
 class Smoke {
 	// Smoke farther from the hero than this isn't fed, as it is out of the camera's view.
 	static inline final NEAR = 17.0;
-	// The blows whose dust is in the air at once; the oldest one's emitter is used again.
-	static inline final BLOWS = 12;
+	// The falls and rises whose dust is in the air at once; the oldest one's emitter is used again.
+	static inline final PUFFS = 12;
 
 	final plumes:Array<Plume> = [];
 	final dusts:Array<Emitter3d>;
 	var next = 0;
+	// The option is for trying others.
+	final chance = App.getOptionFloat("dust_chance", Keep.shared.dust.chance);
 
 	/** Creates them; `torches` are where they burn. **/
 	public function new(layer:Layer3d, torches:Array<{at:Array<Float>, yaw:Null<Float>}>) {
@@ -34,7 +36,7 @@ class Smoke {
 				plumes.push({emitter: emitter, at: torch.at, yaw: torch.yaw});
 			}
 		dusts = [
-			for (i in 0...(App.getOptionInt("dust", 1) == 1 ? BLOWS : 0)) {
+			for (i in 0...(App.getOptionInt("dust", 1) == 1 ? PUFFS : 0)) {
 				final emitter = puffs(layer, picture, dust, 100 + i);
 				emitter.setMax(dust.count * 2);
 				emitter.setSpawnBox(dust.around, 0.02, dust.around);
@@ -65,11 +67,18 @@ class Smoke {
 		return e;
 	}
 
-	/** Throws up a blow's dust, at (`x`, `z`) on the floor at `y`. **/
-	public function puff(x:Float, y:Float, z:Float) {
-		if (dusts.length == 0)
+	/** Throws up the dust of a monster, the `index`th, whose body lands or which breaks out of the floor in this tick, for some of them. **/
+	public function tick(monster:Monster, index:Int, delta:Float) {
+		final dust = Keep.shared.dust;
+		final at = switch monster.doing {
+			case DEAD: dust.falls[index % dust.falls.length];
+			case RISING: dust.rises;
+			default: return;
+		}
+		if (dusts.length == 0 || monster.clock < at.seconds || monster.clock - delta >= at.seconds || Rng.GLOBAL.nextFloat() >= chance)
 			return;
-		dusts[next].burstAt(Keep.shared.dust.count, x, y + 0.08, z);
+		final x = monster.x + Math.sin(monster.facing) * at.ahead, z = monster.z + Math.cos(monster.facing) * at.ahead;
+		dusts[next].burstAt(dust.count, x, monster.y - Walker.HEIGHT / 2 + 0.08, z);
 		next = (next + 1) % dusts.length;
 	}
 

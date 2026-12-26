@@ -66,8 +66,10 @@ class Monster extends Walker {
 	var goesX = 0.0;
 	var goesZ = 0.0;
 	var health = data.health;
-	// The seconds in what it is doing, and the attack's heading.
-	var clock = 0.0;
+	/** The seconds in what it is doing. **/
+	public var clock(default, null) = 0.0;
+
+	// The attack's heading.
 	var heading = 0.0;
 
 	public function new(layer:Layer3d, mesh:Mesh, clips:Mesh, body:String, pack:Array<Monster>, index:Int, home:Array<Float>) {

@@ -293,6 +293,7 @@ shared by name:
   monster; one that dies leaves one of `death.pictures`, which spreads from the part `death.from` of its size to all of it over `death.grow_seconds`. The
   sizes are between the two given, the blood is tinted `color` and is as rough as `roughness`. A stain is whole for `stays_seconds` and gone `fade_seconds` later; at most `most` are
   down at once, the oldest used again. Which picture, size and turn are each engine's to vary, the same in every run. `scorches` lie from the start and stay.
+  Where more lie together than an engine can show, the oldest there fades sooner, whole and not cut off.
   By the level, they are lit in full, wet and rough, or simple: the floor's color changed alone.
 - **The blood on the zombies** is `decals.bodies`, the same at every level, in the stains' `color` and `roughness`, and never metallic. A blow bloodies a zombie
   on the side the first one came from. How much, of 7, goes evenly with the health it has lost, rounded: from `least` with none lost to `most` as it
@@ -306,8 +307,10 @@ shared by name:
   - deep = 0.55 - |off| / (`reach` × how much / 7) + 1.1 (n - 0.5). The blood covers smoothstep(0, 0.06, deep) of the surface, its color times
     1 at the edge and down to 0.55 where 1.5 deep is 1.
 - **The smoke and the dust** are particles that have the hall's light. Both, in meters and seconds:
-  - `smoke` rises from `above` each torch's flame, `rate` a second, and rises already as the scene starts. `dust` is thrown up from the floor by each blow, `count`
-    at once, from places up to `around` to each side of who it hit.
+  - `smoke` rises from `above` each torch's flame, `rate` a second, and rises already as the scene starts. `dust` is thrown up from the floor by some of
+    the monsters, `count` at once, from places up to `around` to each side: as a dead one's body lands, and as one breaks out of the floor.
+  - `falls` has, for each of the death's `clips` in turn, the `seconds` into it when the body lands, and how far `ahead` of the monster's place, the way it faces, the dust is; `rises` has the same for
+    the rise, in its seconds and not the clip's. The dust is there for the part `chance` of these; which ones is random, but the same in every run that plays itself.
   - A particle lives between the two of `life`, and grows evenly over its life from the first of `size` to the second. It starts at `speed`, up, turned by up to
     `spread` radians, and dust's speed goes down as exp(-`drag` × seconds).
   - Its picture is keep/Smoke.png, 16 of them, 4 across and 4 down from the top left: each particle plays all 16 once over its life. The picture is
@@ -322,8 +325,8 @@ shared by name:
   - Waiting: the cover fades, and "Click to start" is over the hall. The hero and the zombies stand in their idle clips, and the flames, the smoke and the lights go on, but the
     fight's clock and its physics stand still.
   - The fight starts at a click or a key, which isn't a stroke. A run that plays itself, as the timed run does, starts at once, and its clock counts from there.
-- **The spray** is the blood that flies from some of the monsters as they die, the part `chance` of them, in place of M2's burst, which M4 doesn't have. Which ones is each
-  engine's to vary, the same in every run: `count` drops at once, from places within `around` of
+- **The spray** is the blood that flies from some of the monsters as they die, the part `chance` of them, in place of M2's burst, which M4 doesn't have. Which ones is
+  random, but the same in every run that plays itself: `count` drops at once, from places within `around` of
   `height` above its feet.
   - Each starts away from the hero and `rise_degrees` up from the floor, turned by up to `spread` radians, at a speed between the two of `speed`, and falls by `gravity`.
     It lives between the two of `life`, and is gone below the floor before that where it reaches it.

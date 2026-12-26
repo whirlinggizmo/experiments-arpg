@@ -12,7 +12,7 @@ import wgf.*;
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`sided=2` draws the hero's back faces too;
-	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `smoke=0`, `dust=0` and `marker=0` leave out the torches' smoke, the blows' dust, and the marker under the hero;
+	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `smoke=0`, `dust=0` and `marker=0` leave out the torches' smoke, the dead's dust, and the marker under the hero;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
 
@@ -96,6 +96,9 @@ class Main {
 		final measured = App.getOptionInt("measure", 0) == 1;
 		final horde = Horde.shared.monsters, count = Std.int(Math.min(App.getOptionInt("monsters", 50), horde.length));
 		scripted = measured || Quality.trying != null || App.getOptionInt("script", 0) == 1;
+		// Chance is the same in every run that plays itself.
+		if (scripted)
+			Rng.GLOBAL.setSeed(1);
 		if (measured)
 			measurement = new Measurement("M4", App.hasOption("machine") ? App.getOption("machine") : "desk", {monsters: count}, Quality.named());
 		Debug.setFpsVisible(!measured);
@@ -195,11 +198,12 @@ class Main {
 					} else
 						blood.splash(monster.x, floor, monster.z, hero.x, hero.z);
 					gore.strike(monster, i, hero.x, hero.z);
-					smoke.puff(monster.x, floor, monster.z);
 				}
 		}
-		for (monster in monsters)
+		for (i => monster in monsters) {
 			monster.tick(room, hero, delta);
+			smoke.tick(monster, i, delta);
+		}
 		// The next one changes a part, every so many seconds of ticks.
 		ticks++;
 		while (zombies.length > 0 && ticks * delta >= (swaps + 1) * Horde.shared.swap_every_seconds - 1e-6)

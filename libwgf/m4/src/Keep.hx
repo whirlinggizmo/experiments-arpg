@@ -70,7 +70,14 @@ typedef KeepData = {
 	grading:{contrast:Float, saturation:Float, filter:String},
 	decals:Stains,
 	smoke:Puffs & {rate:Float, above:Float, wander:Float},
-	dust:Puffs & {count:Int, around:Float, drag:Float},
+	dust:Puffs & {
+		chance:Float,
+		count:Int,
+		around:Float,
+		drag:Float,
+		falls:Array<{seconds:Float, ahead:Float}>,
+		rises:{seconds:Float, ahead:Float}
+	},
 	spray:{
 		chance:Float,
 		count:Int,

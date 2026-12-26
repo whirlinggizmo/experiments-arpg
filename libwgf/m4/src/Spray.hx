@@ -13,8 +13,6 @@ class Spray {
 	// The option is for trying others.
 	final chance = App.getOptionFloat("spray_chance", Keep.shared.spray.chance);
 	var next = 0;
-	// The deaths so far, which who sprays goes by, so that every run has the same.
-	var deaths = 0;
 
 	public function new(layer:Layer3d) {
 		final picture = Loads.texture("keep/Spray.png");
@@ -45,7 +43,7 @@ class Spray {
 
 	/** Throws the blood, for some of the deaths, of one that died at (`x`, `z`), its feet at `y`, away from (`fromX`, `fromZ`). **/
 	public function burst(x:Float, y:Float, z:Float, fromX:Float, fromZ:Float) {
-		if (emitters.length == 0 || (deaths++ * 0.618034) % 1 >= chance)
+		if (emitters.length == 0 || Rng.GLOBAL.nextFloat() >= chance)
 			return;
 		final dx = x - fromX, dz = z - fromZ, far = Math.max(1e-6, Math.sqrt(dx * dx + dz * dz));
 		final speed = (look.speed[0] + look.speed[1]) / 2, rise = look.rise_degrees * Math.PI / 180, along = speed * Math.cos(rise) / far;

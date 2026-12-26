@@ -32,9 +32,11 @@ DECALS = {"most": 48, "reach": 0.5, "color": "#7a0c08", "roughness": 0.65, "stay
           "bodies": {"picture": "Blood_Noise", "least": 1, "most": 7, "height": 1.25, "depth": 0.2, "reach": 0.65, "spots": 0.5},
           "scorches": [{"picture": "Scorch", "at": [x, 0, z], "size": size, "yaw_degrees": yaw, "roughness": 0.95}
                        for x, z, size, yaw in ((-2.2, 3.9, 2.0, 0), (3.9, -2.6, 2.6, 70), (-6.4, -2.4, 1.7, 160), (7.0, 3.2, 2.2, 230), (11.5, 3.5, 2.4, 20))]}
-# The smoke over a torch, a steady `rate` a second from `above` its flame, and the dust of a blow, `count` at once from the floor `around` who it hit.
+# The smoke over a torch, a steady `rate` a second from `above` its flame, and the dust of a body, `count` at once from the floor `around` it,
+# for the part `chance` of the times one lands or breaks out of the floor. `falls` has when each of m2.json's death clips lands, and how far ahead of the feet.
 SMOKE = {"rate": 7, "above": 0.15, "life": [2, 3.2], "size": [0.2, 0.9], "speed": 0.6, "spread": 0.2, "wander": 0.15, "color": "#8c8680", "alpha": 0.4, "thickest": 0.2}
-DUST = {"count": 16, "around": 0.35, "life": [0.8, 1.5], "size": [0.35, 1.1], "speed": 1.4, "spread": 1.3, "drag": 2.5, "color": "#fff0d8", "alpha": 0.6, "thickest": 0.1}
+DUST = {"chance": 0.4, "falls": [{"seconds": 1.0, "ahead": -0.75}, {"seconds": 1.15, "ahead": 1.1}], "rises": {"seconds": 0.15, "ahead": 0.25},
+        "count": 16, "around": 0.35, "life": [0.8, 1.5], "size": [0.35, 1.1], "speed": 1.4, "spread": 1.3, "drag": 2.5, "color": "#fff0d8", "alpha": 0.6, "thickest": 0.1}
 # The blood that flies from one who dies, for the part `chance` of the deaths, `count` drops at once, away from the hero and `rise_degrees` up (tools/make_spray.py).
 SPRAY = {"chance": 0.35, "count": 40, "height": 1.25, "around": 0.12, "life": [0.6, 1.0], "size": 0.13, "size_varies": 0.5, "speed": [1, 5], "rise_degrees": 35, "spread": 0.7,
          "gravity": 9.8, "stretch_seconds": 0.035, "color": "#b0140c"}
