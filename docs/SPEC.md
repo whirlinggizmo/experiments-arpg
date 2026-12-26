@@ -295,13 +295,15 @@ shared by name:
   down at once, the oldest used again. Which picture, size and turn are each engine's to vary, the same in every run. `scorches` lie from the start and stay.
   By the level, they are lit in full, wet and rough, or simple: the floor's color changed alone.
 - **The blood on the zombies** is `decals.bodies`, the same at every level, in the stains' `color` and `roughness`, and never metallic. A blow bloodies a zombie
-  on the side the first one came from, to a level that goes evenly with the health it has lost, rounded: from `least` with none lost to `most` as it dies, of 7. It stays through a change of a part and is gone as the zombie
-  rises. The hero has none. It is placed by the body as it is modeled, in meters, its feet at 0 and facing +z, so the bones move it:
+  on the side the first one came from. How much, of 7, goes evenly with the health it has lost, rounded: from `least` with none lost to `most` as it
+  dies. It stays through a change of a part and is gone as the zombie rises. The hero has none. It is placed by the body as it is modeled (its bind pose), in
+  meters, its feet at 0 and facing +z, so the bones move it:
   - The side is one of 8, the nearest to the hero's: side s is at s × 45° from +z toward +x, so 0 is the front and 2 is +x.
   - The wound's middle is `height` up and `depth` out toward its side. `off` is a place's offset from it, its y × 0.6 below the middle and × 1.1 above.
-  - The noise n, 0 to 1, is `picture`, repeating, at ((x + 0.8 z) / `spots` + 0.37 k, 0.6 (y + 0.3 z) / `spots` + 0.61 k), where k is the zombie's place in
-    the file, modulo 16. So it repeats every `spots` meters across and every `spots` / 0.6 up.
-  - deep = 0.55 - |off| / (`reach` × level / 7) + 1.1 (n - 0.5). The blood covers smoothstep(0, 0.06, deep) of the surface, its color times
+  - The noise n, 0 to 1, is `picture` as it is stored, without sRGB decoding, repeating, filtered linearly and without mipmaps. It is read at
+    u = (x + 0.8 z) / `spots` + 0.37 k and v = 0.6 (y + 0.3 z) / `spots` + 0.61 k, v = 0 at its top row, where k is the zombie's place in the file, from 0,
+    modulo 16. So it repeats every `spots` meters across and every `spots` / 0.6 up.
+  - deep = 0.55 - |off| / (`reach` × how much / 7) + 1.1 (n - 0.5). The blood covers smoothstep(0, 0.06, deep) of the surface, its color times
     1 at the edge and down to 0.55 where 1.5 deep is 1.
 - **The marker** under the hero is the game's, not the comparison's.
 - **A shadow map** is one texture for each casting light, all of the level's size: a spot's view has all of it, and each of a point light's six a
