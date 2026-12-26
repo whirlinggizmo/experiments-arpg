@@ -1,0 +1,12 @@
+wgf-autopilot 1
+# The hall waits for the player: nobody chases until a click, which isn't a stroke; a second click is one.
+at 0 wait m4.ready == 1
+at 0 mouse move 900 300
+at 120 expect m4.chasing == 0
+at 120 expect m4.attacks == 0
+at 121 mouse click left
+at 180 expect m4.chasing > 20
+at 180 expect m4.slashes == 0
+at 181 mouse click left
+at 240 expect m4.slashes > 0
+at 240 end

@@ -15,7 +15,7 @@ class Gore {
 	final always = App.getOptionInt("bloodied", 0);
 
 	public function new(roughness:Float, color:Int) {
-		final shader = Shader.create("shaders/zombie.wgfshader"), look = data.bodies;
+		final shader = Loads.shader("shaders/zombie.wgfshader"), look = data.bodies;
 		material = Material.createCustom(shader);
 		Resource.release(shader);
 		for (name => file in [
@@ -24,7 +24,7 @@ class Gore {
 			"surface_tex" => "models/horde/ORM.jpg",
 			"noise_tex" => 'keep/${look.picture}.png'
 		]) {
-			final texture = Texture.create(file);
+			final texture = Loads.texture(file);
 			material.setTexture(name, texture);
 			material.setTextureSampling(name, TextureWrap.REPEAT, TextureWrap.REPEAT, TextureFilter.LINEAR);
 			Resource.release(texture);
@@ -36,10 +36,6 @@ class Gore {
 		material.setFloat("reach", look.reach);
 		material.setFloat("spots", look.spots);
 	}
-
-	/** Returns whether the shader is loaded. **/
-	public function isReady():Bool
-		return Resource.getStatus(material.getShader()) != ResourceStatus.PENDING;
 
 	/** Draws a zombie's model with the material, once its mesh is loaded, its skin in the shade `skin`. **/
 	public function dress(model:Model, skin:Int) {

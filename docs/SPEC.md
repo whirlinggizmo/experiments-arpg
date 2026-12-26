@@ -316,6 +316,12 @@ shared by name:
     the light's brightest channel is over 1, all three are divided by it, so a particle is never brighter than its `color`. No shadow falls on it. It is blended
     over what is behind it.
   - Which way each goes is each engine's to vary, as are `wander`, how far the smoke strays, and how sizes, speeds and turns differ.
+- **Before the fight** a cover hides the scene. Each step goes by what has happened, never by time; the cover's fade is the look alone.
+  - Loading: the cover has the title and a bar of how much has loaded. It lasts until every file, shader and the navmesh is loaded. If one fails, the cover names it, and the fight doesn't start.
+  - Warming up: the scene is drawn behind the cover until its shaders are compiled. An engine that can't tell when draws a fixed number of frames, and says so in its code.
+  - Waiting: the cover fades, and "Click to start" is over the hall. The hero and the zombies stand in their idle clips, and the flames, the smoke and the lights go on, but the
+    fight's clock and its physics stand still.
+  - The fight starts at a click or a key, which isn't a stroke. A run that plays itself, as the timed run does, starts at once, and its clock counts from there.
 - **The spray** is the blood that flies from some of the monsters as they die, the part `chance` of them, in place of M2's burst, which M4 doesn't have. Which ones is each
   engine's to vary, the same in every run: `count` drops at once, from places within `around` of
   `height` above its feet.

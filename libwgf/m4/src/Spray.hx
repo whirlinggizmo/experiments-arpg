@@ -17,7 +17,7 @@ class Spray {
 	var deaths = 0;
 
 	public function new(layer:Layer3d) {
-		final picture = Texture.create("keep/Spray.png");
+		final picture = Loads.texture("keep/Spray.png");
 		final color = Data.color(App.hasOption("spray_color") ? "#" + App.getOption("spray_color") : look.color);
 		emitters = [
 			// For looking at the scene without it.

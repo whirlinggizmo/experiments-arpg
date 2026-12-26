@@ -18,7 +18,8 @@ class Room {
 	/** The light layer of the walls' tops, which the hero's own light leaves out. What else is drawn is on layer 1. **/
 	public static inline final TOPS = 2;
 
-	final pieces:Array<Mesh> = [];
+	// The hole's shader, until `start` has given it to the pieces that open.
+	final shader = Loads.shader("shaders/wall.wgfshader");
 	// The props' files, whose metal is dulled where Quality says so.
 	final metals:Array<Mesh> = [];
 	final walls:Array<{model:Model, piece:String}> = [];
@@ -86,19 +87,12 @@ class Room {
 		final agent = Data.shared.agent;
 		nav.setAgent(agent.radius, agent.height, agent.step_height, agent.max_slope_degrees);
 		nav.addActor(level);
-	}
-
-	/** Returns whether every piece is loaded and the navmesh is built. **/
-	public function isReady():Bool {
-		for (mesh in pieces)
-			if (Resource.getStatus(mesh) == ResourceStatus.PENDING)
-				return false;
-		return Resource.getStatus(nav) == ResourceStatus.READY;
+		Loads.add("the navmesh", nav);
 	}
 
 	/** Gives the pieces that open the hole's material (shaders/wall.glsl), the walls' tops their light layer, and the props Quality's metalness, once their files are loaded. **/
 	public function start() {
-		final shader = Shader.create("shaders/wall.wgfshader"), made:Map<String, Material> = [];
+		final made:Map<String, Material> = [];
 		for (piece in opening)
 			dress(piece.model, shader, piece.holder ? Quality.metal : 0, piece.yaw, made);
 		Resource.release(shader);
@@ -208,13 +202,12 @@ class Room {
 	}
 
 	function piece(placed:Keep.Placed):Model {
-		final mesh = Mesh.create('keep/${placed.piece}.gltf');
+		final mesh = Loads.mesh('keep/${placed.piece}.gltf');
 		final model = Model.create(mesh);
 		model.setPosition(placed.at[0], placed.at[1], placed.at[2]);
 		model.setRotation(0, placed.yaw_degrees * Math.PI / 180, 0);
 		model.setMaxShadows(Std.int(Quality.number("max_shadows")));
 		model.setParent(layer);
-		pieces.push(mesh);
 		return model;
 	}
 

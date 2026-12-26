@@ -19,7 +19,7 @@ class Smoke {
 
 	/** Creates them; `torches` are where they burn. **/
 	public function new(layer:Layer3d, torches:Array<{at:Array<Float>, yaw:Null<Float>}>) {
-		final picture = Texture.create("keep/Smoke.png"), smoke = Keep.shared.smoke, dust = Keep.shared.dust;
+		final picture = Loads.texture("keep/Smoke.png"), smoke = Keep.shared.smoke, dust = Keep.shared.dust;
 		// For looking at the scene without them.
 		if (App.getOptionInt("smoke", 1) == 1)
 			for (i => torch in torches) {

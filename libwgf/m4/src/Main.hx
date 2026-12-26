@@ -16,7 +16,7 @@ import wgf.*;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
 
-	Probes: m4.ready, m4.chasing, m4.attacking, m4.alive, m4.attacks, m4.landed, m4.deaths (the attacks
+	Probes: m4.ready (1 once the hall is seen, and waits for a click or a key, but in a run that plays itself), m4.chasing, m4.attacking, m4.alive, m4.attacks, m4.landed, m4.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m4.slashes (the hero's strokes that reached their hit), m4.close (the pairs of monsters whose capsules overlap), m4.out (the monsters outside the
 	room's walls or under its floor).
 **/
@@ -43,7 +43,14 @@ class Main {
 	// The ticks of the fight, and the changes of a part so far.
 	static var ticks = 0;
 	static var swaps = 0;
-	static var ready = false;
+	static var stage:Cover.Stage = LOADING;
+	// The frames drawn behind the cover, and whether the press that started the fight still holds, which isn't a stroke.
+	static var warmed = 0;
+	static var pressing = false;
+	static final opened = haxe.Timer.stamp();
+	// The seconds the hall has waited for the player, by which its lights go on.
+	static var waited = 0.0;
+	static final cover = new Cover();
 	static var scripted = false;
 	static var seconds = 0.0;
 	static var heading = 0.0;
@@ -51,6 +58,12 @@ class Main {
 	static var frames = 0;
 	static var spray:Spray;
 	static var measurement:Null<Measurement> = null;
+
+	/**
+		A stopgap, by count and not by state: a page leaves a model out until libwgf's own shader for it is linked, and libwgf doesn't say yet when it left one
+		out. The rest, as the zombies' shader and the particles', is made in the first frame that draws it, which is one of these.
+	**/
+	static inline final WARMING_FRAMES = 10;
 
 	static final mouse = new Vec2();
 	static final from = new Vec3();
@@ -132,6 +145,7 @@ class Main {
 				});
 			monsters.push(zombie);
 			zombies.push(zombie);
+			Loads.add('a zombie of ${horde[i].parts.join(", ")}', zombie.body.getMesh());
 		}
 		heroes = dressed;
 		final follow:Follow = camera;
@@ -140,11 +154,13 @@ class Main {
 		final zoom = Math.max(0.25, App.getOptionFloat("zoom", 1));
 		follow.setOffset(-UP_X * 7 / zoom, 10 / zoom, -UP_Z * 7 / zoom);
 		follow.setSmoothing(0);
+		// The fight and its physics wait until it is PLAYING. What moves by itself, as the flames and the idle poses, goes on.
+		Loop.setTimeScale(0);
 		Probe.setValue("m4.ready", 0);
 	}
 
 	static function file(body:String, name:String):Mesh
-		return Mesh.create('models/universal/$body/$name.glb');
+		return Loads.mesh('models/universal/$body/$name.glb');
 
 	// Whether a zombie's middle is inside the camera's view.
 	static function isSeen(zombie:Zombie):Bool {
@@ -154,7 +170,7 @@ class Main {
 	}
 
 	static function isLoaded():Bool {
-		if (!room.isReady() || !hero.isLoaded() || !wardrobe.isReady() || !gore.isReady())
+		if (!Loads.isSettled() || !hero.isLoaded())
 			return false;
 		for (monster in monsters)
 			if (!monster.isLoaded())
@@ -163,8 +179,6 @@ class Main {
 	}
 
 	static function tick() {
-		if (!ready)
-			return;
 		final delta = Loop.getTickDeltaTime();
 		final swing = data.hero.swing;
 		control(delta);
@@ -192,30 +206,57 @@ class Main {
 			zombie.redress();
 	}
 
-	static function frame() {
-		if (!ready && isLoaded()) {
-			ready = true;
-			hero.start();
-			// The pack goes around the hero, which the keys move, not the crowd.
-			final agent:NavAgent = hero.actor;
-			agent.add(room.nav);
-			agent.setSteered(false);
-			if (App.getOptionInt("sided", 1) == 1)
-				for (i in 0...heroes.getMaterialCount())
-					heroes.getMaterial(i).setDoubleSided(false);
-			Resource.release(heroes);
-			room.start();
-			for (i => zombie in zombies) {
-				zombie.start();
-				gore.dress(zombie.body, zombie.skin);
-				gore.begin(zombie, i);
-			}
+	// Goes from loading to the fight, each step by what has happened.
+	static function advance() {
+		if (stage == LOADING && Loads.getFailed().length > 0 && Loads.isSettled())
+			stage = FAILED;
+		if (stage == LOADING && isLoaded()) {
+			prepare();
+			stage = WARMING;
+		} else if (stage == WARMING && ++warmed > WARMING_FRAMES) {
+			stage = WAITING;
 			Probe.setValue("m4.ready", 1);
+			Log.message(LogLevel.INFO, 'ready after ${Math.round((haxe.Timer.stamp() - opened) * 1000)} ms');
 		}
+		// A run that plays itself doesn't wait.
+		if (stage == WAITING && (scripted || isStarted())) {
+			stage = PLAYING;
+			Loop.setTimeScale(1);
+			pressing = !scripted;
+		}
+	}
+
+	static function isStarted():Bool
+		return Mouse.isPressed(MouseButton.LEFT) || Mouse.isPressed(MouseButton.RIGHT) || Keyboard.getLastPressed() != KeyboardKey.NONE;
+
+	// Finishes what needs the files.
+	static function prepare() {
+		hero.start();
+		// The pack goes around the hero, which the keys move, not the crowd.
+		final agent:NavAgent = hero.actor;
+		agent.add(room.nav);
+		agent.setSteered(false);
+		if (App.getOptionInt("sided", 1) == 1)
+			for (i in 0...heroes.getMaterialCount())
+				heroes.getMaterial(i).setDoubleSided(false);
+		Resource.release(heroes);
+		room.start();
+		for (i => zombie in zombies) {
+			zombie.start();
+			gore.dress(zombie.body, zombie.skin);
+			gore.begin(zombie, i);
+		}
+	}
+
+	static function frame() {
+		advance();
+		final ready = stage == WAITING || stage == PLAYING || stage == WARMING;
+		if (stage == WAITING)
+			waited += Loop.getFrameDeltaTime();
 		if (ready) {
 			final started = haxe.Timer.stamp();
 			hero.show(Loop.getFrameDeltaTime());
-			lights.show((ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime(), hero.x, hero.z, monsters);
+			lights.show(waited + (stage == PLAYING ? (ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime() : 0), hero.x, hero.z, monsters);
 			(camera : Actor).getWorldPosition(from);
 			room.show(Loop.getFrameDeltaTime(), from, hero.x, hero.y, hero.z);
 			if (marker != null)
@@ -223,7 +264,7 @@ class Main {
 			blood.show(Loop.getFrameDeltaTime());
 			smoke.show(hero.x, hero.z, room);
 			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
-			if (measurement != null) {
+			if (measurement != null && stage == PLAYING) {
 				measurement.posed(haxe.Timer.stamp() - started);
 				var alive = 0, attacking = 0, moving = 0, seen = 0;
 				for (zombie in zombies)
@@ -245,18 +286,21 @@ class Main {
 				measurement.counted("casting", lights.countCasting());
 				measurement.counted("decals", blood.countShown());
 				measurement.peaked("shadow_mb", lights.measureShadows());
-			} else
+			} else if (measurement == null)
 				report();
 		}
-		layer.draw();
-		if (ready && measurement == null) {
+		if (ready)
+			layer.draw();
+		if (stage == PLAYING && measurement == null) {
 			Draw.rectangle(20, 680, 300, 20, Color.make(40, 20, 20, 255));
 			Draw.rectangle(20, 680, 300 * hero.health / data.hero.health, 20, Color.make(200, 40, 40, 255));
 		}
+		if (stage != PLAYING || measurement == null)
+			cover.draw(stage, Loop.getFrameDeltaTime());
 		// The timed frames are the fight's: the warm-up starts once everything is loaded.
-		if (ready && measurement != null && measurement.record(++frames))
+		if (stage == PLAYING && measurement != null && measurement.record(++frames))
 			App.quit();
-		if (ready && Quality.trying != null && Quality.timed())
+		if (stage == PLAYING && Quality.trying != null && Quality.timed())
 			App.quit();
 	}
 
@@ -306,13 +350,17 @@ class Main {
 		final holding = Keyboard.isDown(KeyboardKey.LEFT_SHIFT) || Keyboard.isDown(KeyboardKey.RIGHT_SHIFT);
 		if (holding)
 			mx = mz = 0;
+		final pressed = Mouse.isPressed(MouseButton.LEFT) || Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE);
+		final held = Mouse.isDown(MouseButton.LEFT) || Mouse.isDown(MouseButton.RIGHT) || Keyboard.isDown(KeyboardKey.SPACE);
+		// The press that started the fight, whose edge its first tick may have.
+		if (!held && !pressed)
+			pressing = false;
 		Mouse.getPosition(mouse);
 		camera.screenToOrigin(mouse.x, mouse.y, from);
 		camera.screenToDirection(mouse.x, mouse.y, along);
 		final aimed = (layer : Collider).castRay(from.x, from.y, from.z, along.x, along.y, along.z, 200, Room.SOLID, rayActors, rayHits) > 0;
 		hero.tick(mx, mz, aimed ? rayHits[0] : hero.x + mx, aimed ? rayHits[2] : hero.z + mz,
-			Mouse.isPressed(MouseButton.LEFT) || Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE),
-			Mouse.isDown(MouseButton.LEFT) || Mouse.isDown(MouseButton.RIGHT) || Keyboard.isDown(KeyboardKey.SPACE), holding, delta);
+			!pressing && pressed, !pressing && held, holding, delta);
 	}
 
 	static function report() {

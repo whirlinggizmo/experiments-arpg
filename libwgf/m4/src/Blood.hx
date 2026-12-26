@@ -36,10 +36,10 @@ class Blood {
 			case "simple": DecalMode.SIMPLE;
 			default: DecalMode.NONE;
 		});
-		splashes = [for (name in data.hit.pictures) Texture.create('keep/$name.png')];
-		pools = [for (name in data.death.pictures) Texture.create('keep/$name.png')];
+		splashes = [for (name in data.hit.pictures) Loads.texture('keep/$name.png')];
+		pools = [for (name in data.death.pictures) Loads.texture('keep/$name.png')];
 		for (one in data.scorches) {
-			final picture = Texture.create('keep/${one.picture}.png'), decal = lay(picture, one.roughness);
+			final picture = Loads.texture('keep/${one.picture}.png'), decal = lay(picture, one.roughness);
 			Resource.release(picture);
 			decal.setSize(one.size, data.reach, one.size);
 			decal.setPosition(one.at[0], one.at[1], one.at[2]);

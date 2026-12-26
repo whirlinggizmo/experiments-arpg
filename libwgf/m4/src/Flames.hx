@@ -30,7 +30,7 @@ class Flames {
 				(torch ? torches : candles).push({at: at, yaw: p.opens == true ? p.yaw_degrees : null});
 			}
 		}
-		final glow = Texture.create("keep/Glow.png");
+		final glow = Loads.texture("keep/Glow.png");
 		fire = emitter(layer, glow, 0.35, 0.6, 0.34, 0.05, 1.1);
 		wicks = emitter(layer, glow, 0.18, 0.28, 0.085, 0.02, 0.28);
 		fire.setMax(torches.length * 40);

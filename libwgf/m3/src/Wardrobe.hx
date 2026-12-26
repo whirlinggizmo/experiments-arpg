@@ -7,9 +7,9 @@ import wgf.*;
 class Wardrobe {
 	final detail:String;
 	final parts:Map<String, Mesh> = [];
-	final color = Texture.create("models/horde/BaseColor.png");
-	final normal = Texture.create("models/horde/Normal.jpg");
-	final surface = Texture.create("models/horde/ORM.jpg");
+	final color = Loads.texture("models/horde/BaseColor.png");
+	final normal = Loads.texture("models/horde/Normal.jpg");
+	final surface = Loads.texture("models/horde/ORM.jpg");
 
 	/** Loads what the first `count` monsters of the file wear, at a detail: low or high. **/
 	public function new(count:Int, detail:String) {
@@ -51,7 +51,7 @@ class Wardrobe {
 	function part(body:String, name:String):Mesh {
 		final path = 'models/horde/$detail/$body/$name.glb';
 		if (!parts.exists(path))
-			parts[path] = Mesh.create(path);
+			parts[path] = Loads.mesh(path);
 		return parts[path];
 	}
 }

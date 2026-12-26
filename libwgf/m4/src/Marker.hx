@@ -59,7 +59,7 @@ class Marker {
 	function piece(name:String, rgb:Int, alpha:Int):Model {
 		final mesh = Mesh.createPlane(SIZE, SIZE, 1), model = Model.create(mesh);
 		Resource.release(mesh);
-		final material = Material.create(MaterialShading.UNLIT), texture = Texture.create('keep/Marker_$name.png');
+		final material = Material.create(MaterialShading.UNLIT), texture = Loads.texture('keep/Marker_$name.png');
 		material.setTexture("base_color_texture", texture);
 		material.setAlphaMode(AlphaMode.BLEND, 0);
 		Resource.release(texture);
