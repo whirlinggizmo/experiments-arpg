@@ -8,7 +8,9 @@ class Flames {
 	// Flames farther from the hero than this aren't fed, as they are out of the camera's view.
 	static inline final NEAR = 17.0;
 
-	final torches:Array<Flame> = [];
+	/** Where the torches burn. **/
+	public final torches:Array<Flame> = [];
+
 	final candles:Array<Flame> = [];
 	final fire:Emitter3d;
 	final wicks:Emitter3d;

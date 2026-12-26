@@ -12,7 +12,7 @@ import wgf.*;
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`sided=2` draws the hero's back faces too;
-	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `marker=0` leaves out the marker under the hero;
+	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `smoke=0`, `dust=0` and `marker=0` leave out the torches' smoke, the blows' dust, and the marker under the hero;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
 
@@ -36,6 +36,7 @@ class Main {
 	static var flames:Flames;
 	static var blood:Blood;
 	static var gore:Gore;
+	static var smoke:Smoke;
 	static var marker:Null<Marker> = null;
 	static var hero:Hero;
 	static final monsters:Array<Monster> = [];
@@ -106,6 +107,7 @@ class Main {
 		Render.set3dScale(Quality.number("scale"));
 		lights = new Lights(layer, App.getOptionFloat("selflight", 1));
 		flames = new Flames(layer);
+		smoke = new Smoke(layer, flames.torches);
 		blood = new Blood(layer);
 		gore = new Gore(blood.roughness, blood.color);
 
@@ -190,6 +192,7 @@ class Main {
 					} else
 						blood.splash(monster.x, floor, monster.z, hero.x, hero.z);
 					gore.strike(monster, i, hero.x, hero.z);
+					smoke.puff(monster.x, floor, monster.z);
 				}
 		}
 		for (monster in monsters)
@@ -231,6 +234,7 @@ class Main {
 			if (marker != null)
 				marker.show(Loop.getFrameDeltaTime());
 			blood.show(Loop.getFrameDeltaTime());
+			smoke.show(hero.x, hero.z, room);
 			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
 			if (measurement != null) {
 				measurement.posed(haxe.Timer.stamp() - started);

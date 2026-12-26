@@ -78,10 +78,10 @@ def pool(name, seed):
 def scorch(seed):
     rng = np.random.default_rng(seed)
     r, turn = np.hypot(x, y), np.arctan2(y, x)
-    rays = sum(np.cos(turn * k + rng.uniform(0, 6.28)) * a for k, a in ((5, 0.05), (9, 0.05), (17, 0.05), (31, 0.04)))
-    alpha = np.clip(1.05 - (r + rays * r + noise(rng, 8) * 0.13) / 0.86, 0, 1) ** 0.8
+    rays = sum(np.cos(turn * k + rng.uniform(0, 6.28)) * a for k, a in ((5, 0.06), (9, 0.07), (17, 0.07), (31, 0.05)))
+    alpha = np.clip(1.05 - (r + rays * r + noise(rng, 8) * 0.13) / 0.6, 0, 1) ** 0.8
     ash = np.clip(1 - r / 0.3 + noise(rng, 10) * 0.5, 0, 1)
-    save("Scorch", 0.06 + 0.16 * ash, np.clip(alpha * 1.15, 0, 0.94))
+    save("Scorch", 0.05 + 0.06 * ash, np.clip(alpha * 1.15, 0, 0.94))
 
 
 def spread(seed):

@@ -32,6 +32,9 @@ DECALS = {"most": 48, "reach": 0.5, "color": "#7a0c08", "roughness": 0.65, "stay
           "bodies": {"picture": "Blood_Noise", "least": 1, "most": 7, "height": 1.25, "depth": 0.2, "reach": 0.65, "spots": 0.5},
           "scorches": [{"picture": "Scorch", "at": [x, 0, z], "size": size, "yaw_degrees": yaw, "roughness": 0.95}
                        for x, z, size, yaw in ((-2.2, 3.9, 2.0, 0), (3.9, -2.6, 2.6, 70), (-6.4, -2.4, 1.7, 160), (7.0, 3.2, 2.2, 230), (11.5, 3.5, 2.4, 20))]}
+# The smoke over a torch, a steady `rate` a second from `above` its flame, and the dust of a blow, `count` at once from the floor `around` who it hit.
+SMOKE = {"rate": 7, "above": 0.15, "life": [2, 3.2], "size": [0.2, 0.9], "speed": 0.6, "spread": 0.2, "wander": 0.15, "color": "#8c8680", "alpha": 0.4, "thickest": 0.2}
+DUST = {"count": 16, "around": 0.35, "life": [0.8, 1.5], "size": [0.35, 1.1], "speed": 1.4, "spread": 1.3, "drag": 2.5, "color": "#fff0d8", "alpha": 0.6, "thickest": 0.1}
 HOLE = {"inner": 1.4, "outer": 2.2}  # the hole's radius where it is whole, and where it ends
 FIRE, CANDLE = "#ff9a45", "#ffb866"
 SPELL_LIGHTS = 12
@@ -199,7 +202,7 @@ def main():
         "walls": walls, "props": props, "hole": HOLE, "flames": FLAMES, "solids": solids, "unseen": unseen,
         "ambient": {"color": "#294299", "intensity": 0.05}, "exposure": 0, "background": "#04060c",
         "bloom": {"strength": 0.5, "threshold": 1, "radius": 0.5}, "grading": {"contrast": 1, "saturation": 1, "filter": "#ffffff"},
-        "decals": DECALS,
+        "decals": DECALS, "smoke": SMOKE, "dust": DUST,
         "hero_light": HERO, "lights": lit, "hero_start": START, "swap_every_seconds": 0.25, "monsters": monsters}
     with open(os.path.join(ROOT, "assets", "m4.json"), "w") as f:
         rows = [f'\t"{k}": ' + ("[\n" + ",\n".join("\t\t" + json.dumps(v) for v in value) + "\n\t]" if isinstance(value, list) and value and isinstance(value[0], dict)

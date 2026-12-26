@@ -305,6 +305,12 @@ shared by name:
     modulo 16. So it repeats every `spots` meters across and every `spots` / 0.6 up.
   - deep = 0.55 - |off| / (`reach` × how much / 7) + 1.1 (n - 0.5). The blood covers smoothstep(0, 0.06, deep) of the surface, its color times
     1 at the edge and down to 0.55 where 1.5 deep is 1.
+- **The smoke and the dust** are particles that have the hall's light, each lit as one at its middle, and darker in the dark; they are blended over what is behind
+  them, and no shadow falls on them. `smoke` rises from `above` each torch's flame, `rate` a second; `dust` is thrown up from the floor by each blow, `count` at once,
+  from places up to `around` to each side of who it hit. Both, in meters and seconds: a particle lives between the two of `life`, and grows from the first of `size` to the second.
+  It starts at `speed`, up, turned by up to `spread` radians, and dust is slowed by `drag` a second. Its `color` is what it has in full light, and its alpha goes
+  from 0 to `alpha` at the part `thickest` of its life, and back to 0. Its picture is keep/Smoke.png, 16 in turn, 4 across and 4 down from the
+  top left. Which way each goes is each engine's to vary, as are `wander`, how far the smoke strays, and how sizes, speeds and turns differ.
 - **The marker** under the hero is the game's, not the comparison's.
 - **A shadow map** is one texture for each casting light, all of the level's size: a spot's view has all of it, and each of a point light's six a
   third of its side, so at 2048 a torch's shadows have 682 texels a face.
@@ -312,8 +318,6 @@ shared by name:
   the timed frames, `decals`, the mean number of the fight's stains on the floor, `shadow_mb`, the most the shadow maps in use took, in MiB,
   `lights`, the mean number of lights whose range reaches the camera's view over the timed frames, and the
   GPU's time for each pass where the target can measure it.
-
-Lit particles have their numbers added to the file as they are built.
 
 Passes when, at 1920x1080 with 64 lights in view and 50 monsters: the high level, 16 lights casting shadows, holds 60 frames a second on the desk
 machine's page, and the medium level, the hero's light casting them, holds 30 on the laptop's.

@@ -43,6 +43,17 @@ typedef Stains = {
 	}>
 };
 
+/** Particles of smoke or dust: sizes and lives from the least to the most or the first to the last, `alpha` where they are thickest, that part of their lives in. **/
+typedef Puffs = {
+	life:Array<Float>,
+	size:Array<Float>,
+	speed:Float,
+	spread:Float,
+	color:String,
+	alpha:Float,
+	thickest:Float
+};
+
 /** What both engines' M4 read beside the monsters, assets/m4.json: the hall and its lights, in meters. **/
 typedef KeepData = {
 	floor:{piece:String, size:Float, from:Array<Float>, to:Array<Float>},
@@ -58,6 +69,8 @@ typedef KeepData = {
 	bloom:{strength:Float, threshold:Float, radius:Float},
 	grading:{contrast:Float, saturation:Float, filter:String},
 	decals:Stains,
+	smoke:Puffs & {rate:Float, above:Float, wander:Float},
+	dust:Puffs & {count:Int, around:Float, drag:Float},
 	hero_light:{offset:Array<Float>, color:String, intensity:Float, range:Float, cone:Array<Float>, casts:Bool},
 	lights:Array<Lit>
 };
