@@ -6,6 +6,7 @@
 
 <Set>_<Part>.gltf   a head, a body or feet of a set (Bare, Ranger, Knight), skinned to the female body's whole skeleton, so that any three
                     make a hero. The textures are 1024, beside them, each once. Every head goes with every body
+<Garment>.gltf      a hood, a helm or a body's clothes without anyone in them, not skinned, for the floor and the inventory's picture
 Animations.glb      the hero's clips of assets/models/universal/female/Animations.glb, and those of the bow, the spells and the throw
 <Weapon>.glb        the LowPoly Medieval Weapons in WEAPONS, each at its length, its grip at the origin; a shield's back is there
 Arrow.glb           to the bows' scale, its nock at the origin, pointing up
@@ -35,7 +36,13 @@ SETS = {
     "Knight": {"Head": ["Knight_Head_Armet"], "Feet": ["Knight_Feet_Armor"],
                "Body": ["Knight_Body_Armor", "Knight_Arms", "Knight_Legs_Armor", "Knight_Acc_Pauldrons_Round"]},
 }
+# What lies on the floor and is the inventory's picture: the garment without the head, the arms and the legs in it.
+ALONE = {
+    "Ranger_Hood": ["Ranger_Head_Hood"], "Ranger_Leathers": ["Ranger_Body", "Ranger_Body_Belts", "Ranger_Acc_Pauldrons"],
+    "Knight_Helm": ["Knight_Head_Armet"], "Knight_Plate": ["Knight_Body_Armor", "Knight_Acc_Pauldrons_Round"],
+}
 CLIPS = u.CLIPS["female"] + [
+    (u.UAL1, {"Hit_Chest": "Hit_Chest"}),
     (u.UAL2, {n: n for n in ("Bow_Aim_Neutral", "Bow_Notch", "Bow_Shoot", "OverhandThrow")}),
     (u.UAL1, {n: n for n in ("Spell_Simple_Enter", "Spell_Simple_Shoot", "Spell_Simple_Exit")}),
 ]
@@ -109,6 +116,33 @@ def adopt(own, path, moved=False):
     return meshes
 
 
+def shrink():
+    for image in bpy.data.images:
+        if max(image.size) > 1024:
+            image.scale(1024, 1024)
+
+
+def alone():
+    for name, pieces in ALONE.items():
+        fresh()
+        own = skeleton()
+        u.rested(own)
+        meshes = [o for piece in pieces for o in adopt(own, os.path.join(PARTS, f"Female_{piece}.gltf"))]
+        shrink()
+        mesh = u.join(meshes, name)
+        for m in list(mesh.modifiers):
+            mesh.modifiers.remove(m)
+        mesh.vertex_groups.clear()
+        place = mesh.matrix_world.copy()
+        mesh.parent = None
+        mesh.data.transform(place)
+        mesh.matrix_world = Matrix.Identity(4)
+        print("ALONE", name, u.triangles([mesh]), "triangles,", [m.name for m in mesh.data.materials])
+        u.select([mesh])
+        bpy.ops.export_scene.gltf(filepath=os.path.join(u.OUT, name + ".gltf"), export_format="GLTF_SEPARATE", use_selection=True,
+                                  export_yup=True, export_animations=False, export_image_format="JPEG", export_jpeg_quality=90)
+
+
 def parts(sockets):
     for name, wears in SETS.items():
         for part, pieces in wears.items():
@@ -124,9 +158,7 @@ def parts(sockets):
                 else:
                     head += adopt(own, HAIR, True)
                 meshes += head
-            for image in bpy.data.images:
-                if max(image.size) > 1024:
-                    image.scale(1024, 1024)
+            shrink()
             count, mesh = u.triangles(meshes), u.join(meshes, f"{name}_{part}")
             print("PART", mesh.name, count, "triangles,", [m.name for m in mesh.data.materials])
             u.select([own, mesh])
@@ -177,6 +209,7 @@ def main():
     u.write(os.path.join(u.OUT, "Animations.glb"), [own], export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=True,
             export_optimize_animation_size=True)
     parts(sockets)
+    alone()
     weapons()
 
 

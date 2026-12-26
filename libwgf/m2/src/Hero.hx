@@ -87,11 +87,7 @@ class Hero extends Walker {
 
 	override function start() {
 		super.start();
-		warp = new Warp(body, "thigh_l", "spine_01", [
-			{name: "spine_01", share: 0.3},
-			{name: "spine_02", share: 0.35},
-			{name: "spine_03", share: 0.35}
-		], [{name: "neck_01", share: 0.4}, {name: "Head", share: 0.6}]);
+		rig();
 		space = BlendSpace.create();
 		space.add(data.clips.idle, 0, 0);
 		space.add(data.clips.forward, 0, 1);
@@ -99,6 +95,17 @@ class Hero extends Walker {
 		body.setAnimationLoop(true);
 		body.playBlendSpace(space, 0);
 		body.setLayerTimeScale(0, 0);
+		wasX = x;
+		wasZ = z;
+	}
+
+	/** Finds the joints the body turns, and hangs the trail on it. **/
+	function rig() {
+		warp = new Warp(body, "thigh_l", "spine_01", [
+			{name: "spine_01", share: 0.3},
+			{name: "spine_02", share: 0.35},
+			{name: "spine_03", share: 0.35}
+		], [{name: "neck_01", share: 0.4}, {name: "Head", share: 0.6}]);
 		if (trailed) {
 			// From the blade's end at the hand, along it and 0.7 m past its point: about as far as a stroke hits.
 			trail = Trail3d.create();
@@ -107,8 +114,6 @@ class Hero extends Walker {
 			trail.setLife(0.2);
 			trail.setColor(Color.make(144, 192, 255, 112), Color.make(64, 112, 255, 0));
 		}
-		wasX = x;
-		wasZ = z;
 	}
 
 	/** Moves toward (`mx`, `mz`), a direction or 0, facing the aim, and swings, once a tick. **/

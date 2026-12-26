@@ -359,11 +359,13 @@ It is M4's hall and fight, with these. Its data is assets/items.json, and no ite
 - **Models.** `models` is the one place a file is named. An item, a thing's state and gold name a model by its key, so a look is
   swapped in the data alone. The file always exists: where the suite lacks the right model the closest stands in, and `wants` says
   what for. A key or a file that isn't there is an error at the load, never a silent gap. The same model lies on the floor, is held
-  or worn, and is the inventory's picture.
+  or worn, and is the inventory's picture, but what is worn with a head or limbs in it: `alone` is that one's garment by itself, for the floor and the
+  picture.
 - **Held and worn.** `hold` is the node of the hero's skeleton a model goes under, as it is: grip_r, grip_l or shield_l. `wear` is the part
   of the hero it replaces, skinned to the hero's skeleton; an empty slot has the part `bare` names. The hero's body is in parts for it, and the sword no longer part of the body. A weapon's trail follows
   its own length. A weapon's `kind` names its attack and its idle in `weapon_kinds`: every melee weapon has the sword's swings, and a
   bow takes both hands, so equipping it puts the shield back in the inventory. A shield doesn't go on beside a bow.
+- **Armor.** A hit on the hero does its damage times 50 / (50 + the armor of all that is worn).
 - **Drops.** A dead monster, an opened chest and a broken vase roll their table in `drops`: `chance` that anything falls, then `rolls`
   picks by weight, `gear` being any item with a slot, its rarity by weight, and an item with a `rarity` of its own only
   when that is rolled. What falls lands apart on the floor, where the hero can reach.

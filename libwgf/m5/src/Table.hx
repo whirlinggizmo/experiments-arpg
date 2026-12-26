@@ -1,0 +1,109 @@
+import haxe.DynamicAccess;
+import wgf.*;
+
+/** A model: its file in the suite's assets/, and the node it is held under or the part of the hero it is. **/
+typedef Look = {
+	file:String,
+	?hold:String,
+	?wear:String,
+	?alone:String,
+	?hinge:String,
+	?wants:String
+};
+
+/** An item's row. **/
+typedef Kind = {
+	name:String,
+	size:Array<Int>,
+	model:String,
+	?slot:String,
+	?kind:String,
+	?damage:Float,
+	?armor:Float,
+	?mana:Float,
+	?rarity:String,
+	?skill:String,
+	?restores:{?health:Float, ?mana:Float}
+};
+
+/** What falls: the chance that anything does, how many picks, the least and the most gold of one, and each pick's weight. **/
+typedef Fall = {
+	chance:Float,
+	rolls:Int,
+	gold:Array<Int>,
+	table:DynamicAccess<Float>
+};
+
+/** An item somebody has, or that lies on the floor. **/
+typedef Carried = {id:String, rarity:String};
+
+/** What both engines' M5 read, assets/items.json. **/
+typedef TableData = {
+	models:DynamicAccess<Look>,
+	rarities:DynamicAccess<{color:String, weight:Float}>,
+	gold:{color:String, model:String, many:{from:Int, model:String}},
+	items:DynamicAccess<Kind>,
+	hero:{clips:String, wears:DynamicAccess<String>, bare:DynamicAccess<String>},
+	weapon_kinds:DynamicAccess<{attack:String, idle:String, ?both_hands:Bool}>,
+	mana:{most:Float, per_second:Float},
+	drops:DynamicAccess<Fall>
+};
+
+/** The item table, built into the application, and its models. **/
+class Table {
+	public static final shared:TableData = haxe.Json.parse(haxe.Resource.getString("items"));
+
+	static final meshes:Map<String, Mesh> = [];
+
+	/** Begins to load every model, so that nothing is waited for in the fight, and logs an error for each name that isn't in the table. **/
+	public static function load() {
+		for (name in shared.models.keys()) {
+			mesh(name);
+			alone(name);
+		}
+		for (id => item in shared.items)
+			known('item $id', item.model);
+		known("gold", shared.gold.model);
+		known("gold", shared.gold.many.model);
+		for (part => model in shared.hero.bare)
+			known('bare $part', model);
+	}
+
+	/** Returns a model's mesh, which the table keeps. **/
+	public static function mesh(model:String):Mesh
+		return file(shared.models[model].file);
+
+	/** Returns the mesh of a model that isn't worn, for the floor and the inventory: a garment's without anyone in it. **/
+	public static function alone(model:String):Mesh
+		return file(shared.models[model].alone ?? shared.models[model].file);
+
+	static function file(path:String):Mesh {
+		if (!meshes.exists(path))
+			meshes[path] = Loads.mesh(path);
+		return meshes[path];
+	}
+
+	/** Returns the hero's clips. **/
+	public static function clips():Mesh
+		return clipped ??= Loads.mesh(shared.hero.clips);
+
+	static var clipped:Null<Mesh> = null;
+
+	public static inline function item(carried:Carried):Kind
+		return shared.items[carried.id];
+
+	/** Returns the model of an item. **/
+	public static inline function look(carried:Carried):Look
+		return shared.models[item(carried).model];
+
+	/** Returns a row's names in one order, the same in every build. **/
+	public static function names(row:DynamicAccess<Dynamic>):Array<String> {
+		final all = row.keys();
+		all.sort(Reflect.compare);
+		return all;
+	}
+
+	static function known(who:String, model:String)
+		if (!shared.models.exists(model))
+			Log.message(LogLevel.ERROR, 'items.json: $who names the model $model, which isn\'t there');
+}

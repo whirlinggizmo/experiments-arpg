@@ -51,6 +51,8 @@ node tools/run_web.cjs libwgf/m1/bin/web --machine desk --out libwgf/results.jso
 - [m4](m4/): the look of a dungeon, from assets/m4.json: M3's zombies in a hall lit by torches, candles and spells. Its walls' shader,
   shaders/wall.glsl, is packed by libwgf's tool, and again when libwgf's wgf.glsl changes:
   `$WGF_HOME/bin/<os>-<cpu>/wgf-pack-shader shaders/wall.glsl -o shaders/wall.wgfshader`.
+- [m5](m5/): loot, from assets/items.json, in M4's hall: what the dead drop, its labels, the inventory, and the hero dressed from it. Under way: the
+  skills, the chest and the vase, and the pause menu aren't there yet.
 - [shared](shared/): what the milestones share: the measurement line, the assets' copier, the orientation warp.
 
 M3 is accepted on the desk machine by its means, not by its 95th percentiles, which docs/SPEC.md also asks for (libwgf 56023fd5; the ranges

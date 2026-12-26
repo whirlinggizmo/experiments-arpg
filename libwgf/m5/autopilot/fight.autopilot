@@ -1,0 +1,10 @@
+wgf-autopilot 1
+# The scripted fight in the hall: the pack finds the hero, attacks and dies, and none leaves the hall or falls.
+at 0 wait m5.ready == 1
+at 120 expect m5.chasing > 20
+at 300 expect m5.out == 0
+at 900 expect m5.out == 0
+at 900 expect m5.attacks > 10
+at 900 expect m5.landed > 0
+at 900 expect m5.deaths > 0
+at 900 end

@@ -135,6 +135,9 @@ spells' and the throw's added, and the LowPoly Medieval Weapons, each at its siz
 The hero's skeleton has three nodes more, grip_r, grip_l and shield_l, under which a held model is put as it is. Not used: the pack's spear, which
 needs a thrust, and its plain round shields, small axe, second dagger and second wooden bow.
 
+What is worn has the head or the limbs in it. A hood, a helm and a body's clothes are there without them too, for the floor and the inventory's
+picture, which assets/items.json names as `alone`.
+
 ## The horde's parts
 
 assets/models/horde/ holds M3's zombies in parts, for each detail (low, high) and body (female, male), each on its body's whole skeleton, and
