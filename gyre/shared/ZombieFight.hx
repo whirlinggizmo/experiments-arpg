@@ -1,6 +1,7 @@
 import helix.gyre.Model3d;
 import helix.gyre.Resources;
 import helix.services.config.Config;
+import helix.services.shaders.Shader;
 import Wardrobe.ZombieData;
 
 /** A fight with zombies, each dressed in parts of its own, one of them changed at a time as the fight goes (docs/SPEC.md, M3). A
@@ -34,8 +35,11 @@ abstract class ZombieFight extends Fight {
 		Wardrobe.load(resources, detail, zombies.slice(0, monsterCount));
 	}
 
+	// The zombies' surface shader, whose instance uniform `skin` colors the skin.
+	abstract function createShader():Shader;
+
 	function createMonsters(resources:Resources):Void {
-		wardrobe = new Wardrobe(resources, detail);
+		wardrobe = new Wardrobe(resources, detail, createShader());
 		for (one in zombies.slice(0, monsterCount)) {
 			var model = new Model3d(wardrobe.outfit(one.body, one.parts));
 			model.materialHandle = wardrobe.materialHandle;

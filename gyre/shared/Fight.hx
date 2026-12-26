@@ -43,6 +43,8 @@ abstract class Fight extends Scene {
 	var way = 0.;
 	// Whether the attack was pressed since the last tick, as a frame may not have one.
 	var pressed = false;
+	// Whether the attack's button may strike: not the press that started the fight, until it is let go.
+	var strikes = true;
 	// The cursor's place on the level, while it is over it.
 	var aimed = false;
 	final ray = new Ray3d();
@@ -99,6 +101,13 @@ abstract class Fight extends Scene {
 		monster.group = FIGHTER_GROUP;
 		monsters.push(monster);
 	}
+
+	// What flies from a monster that dies, over the floor at a height: M2's burst.
+	function burstFrom(x:Float, floor:Float, z:Float):Void
+		burst.burst(data.burst.count, x, floor + data.burst.height, z);
+
+	// What the milestone does as a blow lands on a monster, on the floor at a height, which may have died of it.
+	function struck(monster:Monster, floor:Float, died:Bool):Void {}
 
 	// What the milestone does in a tick of the fight, before the monsters'.
 	function tickMore(step:Float):Void {}
@@ -182,9 +191,12 @@ abstract class Fight extends Scene {
 		var swing = data.hero.swing;
 		if (hero.swing.hits)
 			for (monster in monsters)
-				if (monster.isAlive && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees) && monster.harm(swing.damage)) {
-					var p = monster.transform.position;
-					burst.burst(data.burst.count, p.x, p.y - data.agent.height / 2 + data.burst.height, p.z);
+				if (monster.isAlive && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees)) {
+					var p = monster.transform.position, floor = p.y - data.agent.height / 2;
+					var died = monster.harm(swing.damage);
+					if (died)
+						burstFrom(p.x, floor, p.z);
+					struck(monster, floor, died);
 				}
 		tickMore(step);
 		crowd.begin();
@@ -208,7 +220,7 @@ abstract class Fight extends Scene {
 		}
 		var p = hero.transform.position;
 		var toward = aimed ? Math.atan2(aim.point.x - p.x, aim.point.z - p.z) : hero.facing;
-		hero.tick(x, z, toward, pressed, actions.isDown("attack"), standing, step);
+		hero.tick(x, z, toward, pressed, strikes && actions.isDown("attack"), standing, step);
 		pressed = false;
 	}
 
@@ -239,7 +251,8 @@ abstract class Fight extends Scene {
 		if (world.camera.target == null)
 			// 10 m up and 7 m back, turned by CAMERA_YAW.
 			world.camera.follow(hero, 7 * Math.sin(CAMERA_YAW), 10, 7 * Math.cos(CAMERA_YAW));
-		pressed = pressed || application.actions.isPressed("attack");
+		strikes = strikes || !application.actions.isDown("attack");
+		pressed = pressed || strikes && application.actions.isPressed("attack");
 		findAim();
 		hero.show(delta);
 		if (bar != null)

@@ -1,6 +1,8 @@
 import helix.gyre.Application;
 import helix.gyre.Resources;
+import helix.gyre.Material3d;
 import helix.services.config.Config;
+import helix.services.shaders.Shader;
 
 /** The suite's third milestone in Gyre (docs/SPEC.md, M3): the horde. M2's fight with 300 to 600 zombies in a larger room, each dressed in
 	parts of its own, one of them changed every quarter second. What both engines share is assets/m2.json and assets/m3.json.
@@ -32,4 +34,7 @@ class HordeScene extends ZombieFight {
 
 	function heroStart():Array<Float>
 		return horde.hero_start;
+
+	function createShader():Shader
+		return Material3d.compileSurface("../shared/skin.glsl");
 }

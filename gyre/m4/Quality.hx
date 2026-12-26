@@ -85,6 +85,11 @@ class Quality {
 			case "softer": Softer;
 			default: Soft;
 		}
+		graphics.decalQuality = switch word("decals") {
+			case "none": None;
+			case "simple": Simple;
+			default: Full;
+		}
 	}
 
 	/** Returns the settings for the timed run's line, the level's name with them.

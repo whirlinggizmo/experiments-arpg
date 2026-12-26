@@ -23,7 +23,9 @@ class Lamps {
 	final quality:Quality;
 	final own = new SpotLight3d();
 	final lamps:Array<Lamp> = [];
-	var chosen:Array<Lamp> = [];
+	// The lights by their worth, sorted in choose, and the first of them.
+	final ranked:Array<Lamp> = [];
+	final chosen:Array<Lamp> = [];
 	// How many of the hall's lights cast at once.
 	final casting:Int;
 	var waited = CHOICE;
@@ -62,6 +64,13 @@ class Lamps {
 			light.castsShadows = others == "shadows" && one.casts;
 			lamps.push(new Lamp(one, light));
 		}
+	}
+
+	/** Lights a wall that opens with the hero's light, so what its shadow is drawn with is compiled before the hero comes near one. */
+	public function warm():Void {
+		var wall = Lambda.find(data.walls, wall -> wall.opens == true), from = data.hero_light.offset;
+		if (wall != null)
+			own.transform.position.set(wall.at[0], wall.at[1] + from[1], wall.at[2]);
 	}
 
 	/** Moves and flickers the lights in a tick of the fight, and chooses those that cast.
@@ -155,10 +164,14 @@ class Lamps {
 		for (lamp in lamps)
 			if (lamp.shade > 0)
 				lamp.worth *= KEPT;
-		var best = lamps.copy();
+		ranked.resize(0);
+		for (lamp in lamps)
+			ranked.push(lamp);
 		// The sort is stable, so of two worth the same the earlier in the file is first.
-		haxe.ds.ArraySort.sort(best, (a, b) -> a.worth > b.worth ? -1 : a.worth < b.worth ? 1 : 0);
-		chosen = best.slice(0, casting);
+		haxe.ds.ArraySort.sort(ranked, (a, b) -> a.worth > b.worth ? -1 : a.worth < b.worth ? 1 : 0);
+		chosen.resize(0);
+		for (i in 0...(ranked.length < casting ? ranked.length : casting))
+			chosen.push(ranked[i]);
 	}
 
 	// Each light's share of the light at a place added to its worth, times a count.

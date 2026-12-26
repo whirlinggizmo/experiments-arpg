@@ -73,7 +73,21 @@ class Monster extends Fighter {
 	public var hitCount(default, null) = 0;
 	public var deathCount(default, null) = 0;
 
-	final index:Int;
+	/** Its place in the file, from 0. */
+	public final index:Int;
+
+	/** Gets how much of its health it has lost, 0 to 1. */
+	public var lost(get, never):Float;
+
+	function get_lost():Float
+		return 1 - Math.max(health, 0) / data.health;
+
+	/** Gets the seconds it has been at what it does. */
+	public var since(get, never):Float;
+
+	inline function get_since():Float
+		return clock;
+
 	final navigation:NavigationMesh3d;
 	final room:Level;
 	final crowd:Crowd;

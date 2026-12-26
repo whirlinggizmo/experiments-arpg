@@ -3,6 +3,7 @@ import helix.gyre.Model3d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Resources;
 import helix.services.models.ModelData;
+import helix.services.shaders.Shader;
 
 /** The zombies' outfits: each set of parts merged into one model the first time it is worn, and shared by every zombie that wears the
 	same. Every part has its textures in one atlas, so an outfit is one draw, however many wear it. */
@@ -23,14 +24,15 @@ class Wardrobe {
 	/** Creates a wardrobe.
 
 		@param resources  The application's, the parts and the atlas loaded.
-		@param detail  The parts' detail: `low` or `high`. */
-	public function new(resources:Resources, detail:String) {
+		@param detail  The parts' detail: `low` or `high`.
+		@param shader  The zombies' surface shader, whose instance uniform `skin` colors the skin. */
+	public function new(resources:Resources, detail:String, shader:Shader) {
 		this.resources = resources;
 		this.detail = detail;
 		// The atlas's images are a model file's, as its base color has colors where its alpha is 0, which an image loaded by itself loses in
 		// a page.
 		var atlas = new Model3d(resources.loadModelData(ATLAS));
-		materialHandle = resources.cloneMaterial3d(atlas.meshes[0].materialHandle, resources.createShader(Material3d.compileSurface("../shared/skin.glsl")));
+		materialHandle = resources.cloneMaterial3d(atlas.meshes[0].materialHandle, resources.createShader(shader));
 		atlas.dispose();
 	}
 

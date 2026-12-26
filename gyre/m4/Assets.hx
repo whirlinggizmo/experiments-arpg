@@ -6,6 +6,8 @@ import sys.io.File;
 class Assets {
 	static final FILES = [
 		"graphics.json",
+		"keep/Smoke.png",
+		"keep/Spray.png",
 		"models/universal/female/Animations.glb",
 		"models/universal/female/Ranger.glb",
 		"models/universal/male/Animations.glb",
@@ -24,6 +26,7 @@ class Assets {
 			floor:{piece:String},
 			walls:Array<{piece:String}>,
 			props:Array<{piece:String}>,
+			decals:{hit:{pictures:Array<String>}, death:{pictures:Array<String>}, scorches:Array<{picture:String}>, bodies:{picture:String}},
 			monsters:Array<{body:String, parts:Array<String>, swap:String}>
 		} = Json.parse(File.getContent("../../assets/m4.json"));
 		for (piece in [keep.floor.piece].concat([for (placed in keep.walls.concat(keep.props)) placed.piece])) {
@@ -35,6 +38,9 @@ class Assets {
 			for (part in gltf.buffers.concat(gltf.images))
 				add('keep/${part.uri}');
 		}
+		for (picture in keep.decals.hit.pictures.concat(keep.decals.death.pictures).concat([for (one in keep.decals.scorches) one.picture])
+			.concat([keep.decals.bodies.picture]))
+			add('keep/$picture.png');
 		for (one in keep.monsters)
 			for (part in one.parts.concat([one.swap]))
 				for (detail in ["low", "high"])
