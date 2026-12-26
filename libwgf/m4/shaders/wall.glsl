@@ -37,51 +37,7 @@ void main() {
 
     vec3 albedo = wgf_srgb_to_linear(texture(sampler2D(color_tex, color_smp), wgf_uv0).rgb) * wgf_color.rgb;
     vec3 surface = texture(sampler2D(surface_tex, surface_smp), wgf_uv0).rgb;
-    float roughness = clamp(surface.g, 0.05, 1.0);
-    float metallic = surface.b * metal;
-
-    /* The normal map, in a frame worked out from the pixel's neighbours, so the mesh needs no tangents. */
-    vec3 n = normalize(wgf_normal) * (gl_FrontFacing ? 1.0 : -1.0);
-    vec3 dp1 = dFdx(wgf_world_pos), dp2 = dFdy(wgf_world_pos);
-    vec2 duv1 = dFdx(wgf_uv0), duv2 = dFdy(wgf_uv0);
-    vec3 dp2perp = cross(dp2, n), dp1perp = cross(n, dp1);
-    vec3 t = dp2perp * duv1.x + dp1perp * duv2.x;
-    vec3 b = dp2perp * duv1.y + dp1perp * duv2.y;
-    float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
-    vec3 mapped = texture(sampler2D(normal_tex, normal_smp), wgf_uv0).xyz * 2.0 - 1.0;
-    n = normalize(t * scale * mapped.x + b * scale * mapped.y + n * mapped.z);
-
-    vec3 v = normalize(eye - wgf_world_pos);
-    vec3 f0 = mix(vec3(0.04), albedo, metallic);
-    vec3 diffuse = albedo * (1.0 - metallic);
-    float a = roughness * roughness, a2 = a * a;
-    float n_v = max(dot(n, v), 1e-4);
-    vec3 lit = diffuse * wgf_ambient();
-    for (int i = 0; i < 8; i++) {
-        if (i >= wgf_light_count()) {
-            break;
-        }
-        vec3 l;
-        vec3 radiance = wgf_light(i, wgf_world_pos, l);
-        float n_l = dot(n, l);
-        if (n_l <= 0.0) {
-            continue;
-        }
-        float shows = wgf_light_specular(i);
-        vec3 arriving = radiance * (n_l * wgf_shadow(i, wgf_world_pos, n));
-        if (shows <= 0.0) {
-            // A light without a highlight: the diffuse term alone, as libwgf's own materials have it.
-            lit += arriving * diffuse / 3.14159265;
-            continue;
-        }
-        vec3 h = normalize(v + l);
-        float n_h = max(dot(n, h), 0.0), v_h = max(dot(v, h), 0.0);
-        float d = n_h * n_h * (a2 - 1.0) + 1.0;
-        float ggx = a2 / (3.14159265 * d * d);
-        float vis = 0.5 / max(n_l * sqrt(n_v * n_v * (1.0 - a2) + a2) + n_v * sqrt(n_l * n_l * (1.0 - a2) + a2), 1e-4);
-        vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - v_h, 5.0);
-        lit += arriving * (diffuse * (1.0 - fresnel) / 3.14159265 + shows * fresnel * (ggx * vis));
-    }
-    wgf_output(lit, 1.0);
+    vec3 normal = wgf_normal_mapped(texture(sampler2D(normal_tex, normal_smp), wgf_uv0).xyz);
+    wgf_output(wgf_lit(albedo, surface.b * metal, surface.g, normal), 1.0);
 }
 @end

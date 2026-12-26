@@ -12,7 +12,7 @@ import wgf.*;
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`sided=2` draws the hero's back faces too;
-	`hero` is the strength of the hero's own light (1); `marker=0` leaves out the marker under the hero;
+	`selflight` is the strength of the hero's own light (1); `marker=0` leaves out the marker under the hero;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
 
@@ -101,7 +101,7 @@ class Main {
 		final ambient = Keep.shared.ambient;
 		layer.setAmbient(Data.color(ambient.color), ambient.intensity * App.getOptionFloat("ambient", 1));
 		Render.set3dScale(Quality.number("scale"));
-		lights = new Lights(layer, App.getOptionFloat("hero", 1));
+		lights = new Lights(layer, App.getOptionFloat("selflight", 1));
 		flames = new Flames(layer);
 
 		room = new Room(layer);

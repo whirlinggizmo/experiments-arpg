@@ -15,9 +15,13 @@ class Room {
 	static final WALL_TO = [1.0, 3.11, 0.02];
 	static inline final OPENING = 0.15;
 
+	/** The light layer of the walls' tops, which the hero's own light leaves out. What else is drawn is on layer 1. **/
+	public static inline final TOPS = 2;
+
 	final pieces:Array<Mesh> = [];
 	// The props' files, whose metal is dulled where Quality says so.
 	final metals:Array<Mesh> = [];
+	final walls:Array<{model:Model, piece:String}> = [];
 	final layer:Layer3d;
 	// The pieces that open where they hide the hero, each with whether it is a torch's holder, and the hole's materials.
 	final opening:Array<{model:Model, holder:Bool, yaw:Float}> = [];
@@ -43,6 +47,7 @@ class Room {
 		}
 		for (p in data.walls) {
 			final model = piece(p);
+			walls.push({model: model, piece: p.piece});
 			if (p.opens == true)
 				opening.push({model: model, holder: false, yaw: p.yaw_degrees});
 			else
@@ -91,12 +96,18 @@ class Room {
 		return Resource.getStatus(nav) == ResourceStatus.READY;
 	}
 
-	/** Gives the pieces that open the hole's material (shaders/wall.glsl), and the props Quality's metalness, once their files are loaded. **/
+	/** Gives the pieces that open the hole's material (shaders/wall.glsl), the walls' tops their light layer, and the props Quality's metalness, once their files are loaded. **/
 	public function start() {
 		final shader = Shader.create("shaders/wall.wgfshader"), made:Map<String, Material> = [];
 		for (piece in opening)
 			dress(piece.model, shader, piece.holder ? Quality.metal : 0, piece.yaw, made);
 		Resource.release(shader);
+		// The low walls have no top of their own.
+		for (wall in walls) {
+			final top = wall.model.findNode(wall.piece + "_Top");
+			if (!top.isNone())
+				(top : Model).setLightLayer(TOPS);
+		}
 		if (Quality.metal < 1)
 			for (mesh in metals)
 				for (slot in 0...mesh.getMaterialCount())

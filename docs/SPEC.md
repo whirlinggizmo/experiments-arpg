@@ -260,7 +260,7 @@ shared by name:
 - **Bloom**, where the level has it, is on a color's brightest channel `B`, linear, after the exposure and before the tone mapping, 1 being white:
   what glows is `c * max(B - bloom.threshold, 0) / B`, and 0 where `B` is 0. It is spread as each engine likes, by
   `bloom.radius`: 0 is a thin rim and 1 a wide haze, a share of the view and not of its pixels. After the tone mapping, whose picture is at most 1 a
-  channel, it is added to each linear channel as `c + (1 - c) * (1 - exp(-glow * strength))`.
+  channel, it is added to each linear channel as `c + (1 - c) * g / (1 + g)`, where `g = glow * strength`.
 - **The grading** is the same at every level, and is of the finished picture, in linear light, its glow with it, in this order. `c` is multiplied by
   `grading.filter`. Then the contrast is on the brightness `Y = 0.2126 r + 0.7152 g + 0.0722 b`, about a middle gray of 0.18:
   `Y2 = 0.18 * (Y / 0.18)^contrast`, and `c` is multiplied by `Y2 / Y`. Then the saturation: `c = Y2 + (c - Y2) * saturation`. Then `c` is cut to
@@ -272,6 +272,7 @@ shared by name:
   `a = 2 pi (t / seconds + phase)` of its `path`. A negative `seconds` goes the other way.
 - **The seconds** `t` are the fight's ticks, over 60, from its first, and the part of a tick a frame is drawn at.
 - **The hero's light** is a spot straight down, `offset` from the hero's feet, whose `cone` is its inner and outer angles from its direction, in radians.
+  It lights everything but the walls' tops, the nodes named for their piece and `_Top`, which the other lights do light. They still block its light.
 - **Shadows** are cast by the hero's light, and at the high level by up to 15 more at once, chosen every 0.1 s of the fight. A light's worth is the
   sum, over the hero (counted 3 times) and each living monster within 14 m of the hero along x and along z, of its share of all the hall's lights'
   light there, a meter over the floor: `intensity * (1 - (d / range)^4) / max(d^2, 0.25)`, and 0 past its `range`, its flicker left out. The hero's own light isn't among

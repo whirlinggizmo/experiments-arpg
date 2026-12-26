@@ -319,7 +319,7 @@
 	"background": "#04060c",
 	"bloom": {"strength": 0.5, "threshold": 1, "radius": 0.5},
 	"grading": {"contrast": 1, "saturation": 1, "filter": "#ffffff"},
-	"hero_light": {"offset": [0.4, 3.6, 0.4], "color": "#ffe2bd", "intensity": 11, "range": 9, "cone": [0.5, 1.15], "casts": true},
+	"hero_light": {"offset": [0.4, 4.5, 0.4], "color": "#ffd09a", "intensity": 54, "range": 12, "cone": [0.35, 0.85], "casts": true},
 	"lights": [
 		{"kind": "candle", "at": [-0.8, 0.32, 2.9], "color": "#ffb866", "intensity": 1.6, "range": 3, "flicker": {"depth": 0.2, "rate": 3.28, "phase": 0.128}, "casts": false},
 		{"kind": "spell", "at": [2.5, 0.9, 1.0], "color": "#5a8cff", "intensity": 4, "range": 4.5, "flicker": null, "path": {"radius": 1.15, "seconds": -3.01, "phase": 0.013}, "casts": false},

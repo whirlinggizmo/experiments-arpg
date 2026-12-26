@@ -45,6 +45,8 @@ class Lights {
 		own.setRange(hero.range);
 		// Among the 8 that light a thing wherever it reaches, however many others do.
 		own.setPriority(1);
+		// It is over the walls, whose tops stay dark.
+		own.setLightMask(~Room.TOPS);
 		own.setSpecular(highlights == "none" ? 0 : 1);
 		own.setParent(layer);
 		for (one in Keep.shared.lights) {

@@ -3,7 +3,7 @@
     python3 tools/build_keep.py --village <Medieval Village MegaKit> --props <Fantasy Props MegaKit> [--floor <Retro Textures Fantasy>]
 
 - A piece is a .gltf and its .bin, its textures beside it as 1024 JPEGs that the pieces share by name. Front faces alone are drawn.
-  The walls' plaster side is left out, as the camera never sees it, and so is a color of the vertices that its material doesn't use.
+  A wall's top is a node of its own, named for it and _Top. The walls' plaster side is left out, as the camera never sees it, and so is a color of the vertices that its material doesn't use.
 - The floor (--floor) is 8 by 8 m that tiles, in 2 m parts, as an engine may light each part by its nearest lights. Its slabs are laid
   out where Kenney's flagstone textures (64 by 64) have their seams, and the rest is drawn here at 2048: each slab's shade and slight tilt,
   its wear, dirt, and shallow seams that are worn away in places.
@@ -86,8 +86,15 @@ def piece(folder, name):
                 accessors[-1].update(min=[min(values[i::3]) for i in range(3)], max=[max(values[i::3]) for i in range(3)])
             views.append({"buffer": 0, "byteOffset": len(out), "byteLength": len(raw), "target": target})
             out += raw + b"\0" * (-len(raw) % 4)
-        index = at.pop("INDEX")
-        data["meshes"][0]["primitives"].append({"attributes": at, "indices": index, "material": stone})
+        top, rest = at.pop("TOP"), at.pop("INDEX")
+        body = data["meshes"][0]["primitives"]
+        body.append({"attributes": at, "indices": rest, "material": stone})
+        # The top is a part of its own, the wood along it and the stone between, so that a light can leave it out.
+        trim = [p for p in body if names[used[p["material"]]] == "MI_WoodTrim"]
+        data["meshes"][0]["primitives"] = [p for p in body if p not in trim]
+        data["nodes"][0].setdefault("children", []).append(len(data["nodes"]))
+        data["nodes"].append({"name": name + "_Top", "mesh": len(data["meshes"])})
+        data["meshes"].append({"name": name + "_Top", "primitives": trim + [{"attributes": at, "indices": top, "material": stone}]})
     data["accessors"], data["bufferViews"] = accessors, views
     data["materials"] = [data["materials"][i] for i in used]
     images, textures = [], []
@@ -130,7 +137,8 @@ def capped(doorway):
             uvs += (x / 2, z / 2) if normal[1] else (z / 2, -y / 2) if normal[0] else (-x / 2, -y / 2)
         index += [n * 4 + i for i in (0, 1, 2, 0, 2, 3)]
     return (("POSITION", places, "VEC3", "f", 5126, 34962), ("NORMAL", normals, "VEC3", "f", 5126, 34962),
-            ("TEXCOORD_0", uvs, "VEC2", "f", 5126, 34962), ("INDEX", index, "SCALAR", "H", 5123, 34963))
+            ("TEXCOORD_0", uvs, "VEC2", "f", 5126, 34962), ("TOP", index[:6], "SCALAR", "H", 5123, 34963),
+            ("INDEX", index[6:], "SCALAR", "H", 5123, 34963))
 
 
 def low_wall():

@@ -44,7 +44,7 @@ FLOOR_CANDLES = [(-1.2, -6.3), (1.3, -6.4), (-8.3, 5.4), (-8.4, 7.6), (9.7, 2.4)
                  (-0.8, 2.9), (4.6, 2.2), (-1.9, -4.9), (8.2, 7.1), (-7.2, 9.6)]
 # The hero's own light, which goes with it: a spot straight down from over the hero, a little toward the camera, that casts shadows. Its cone
 # is in radians from its direction: whole inside the first, none past the second.
-HERO = {"offset": [0.4, 3.6, 0.4], "color": "#ffe2bd", "intensity": 11, "range": 9, "cone": [0.5, 1.15], "casts": True}
+HERO = {"offset": [0.4, 4.5, 0.4], "color": "#ffd09a", "intensity": 54, "range": 12, "cone": [0.35, 0.85], "casts": True}
 # Where a piece burns, on it: the torch's bowl, and each wick.
 FLAMES = {"Torch_Metal": [[0, 0.3, 0.29]], "Candle_1": [[0, 0.15, 0]],
           "CandleStick_Stand": [[-0.29, 1.32, 0.01], [-0.22, 1.32, 0.2], [0.32, 1.32, -0.02], [0.21, 1.32, -0.2],
