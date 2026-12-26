@@ -8,6 +8,7 @@ typedef Look = {
 	?wear:String,
 	?alone:String,
 	?hinge:String,
+	?lid:String,
 	?wants:String
 };
 
@@ -34,8 +35,61 @@ typedef Fall = {
 	table:DynamicAccess<Float>
 };
 
+/** One of a thing's states: how it looks, what is entered from it by what is done to it, and what falls as it is entered. **/
+typedef State = {
+	model:String,
+	?on:DynamicAccess<String>,
+	?solid:Array<Float>,
+	?lid_degrees:Float,
+	?seconds:Float,
+	?drops:String
+};
+
 /** An item somebody has, or that lies on the floor. **/
 typedef Carried = {id:String, rarity:String};
+
+/** A way to attack. Its times are its clip's seconds. **/
+typedef Skill = {
+	name:String,
+	aim:String,
+	?needs:String,
+	?cost:{?mana:Float, ?item:String},
+	?clip:String,
+	?moment:Float,
+	?ends:Float,
+	?every:Float,
+	?range:Float,
+	?strikes:{damage_times:Float},
+	?launches:String,
+	?damage_times:Float
+};
+
+typedef Shine = {color:String, candelas:Float, range:Float};
+
+/** What a skill launches, and what it does where it lands. **/
+typedef Launch = {
+	path:String,
+	?model:String,
+	?color:String,
+	?glow:Float,
+	?light:Shine,
+	?speed:Float,
+	?gravity:Float,
+	?life:Float,
+	?sticks:Float,
+	?seconds:Float,
+	?height:Float,
+	?lands:{damage:Float, ?radius:Float, ?leaves:String}
+};
+
+/** What a landing leaves on the floor. **/
+typedef Ground = {
+	color:String,
+	light:Shine,
+	seconds:Float,
+	every:Float,
+	damage:Float
+};
 
 /** What both engines' M5 read, assets/items.json. **/
 typedef TableData = {
@@ -46,6 +100,12 @@ typedef TableData = {
 	hero:{clips:String, wears:DynamicAccess<String>, bare:DynamicAccess<String>},
 	weapon_kinds:DynamicAccess<{attack:String, idle:String, ?both_hands:Bool}>,
 	mana:{most:Float, per_second:Float},
+	bar:Array<String>,
+	skills:DynamicAccess<Skill>,
+	launches:DynamicAccess<Launch>,
+	grounds:DynamicAccess<Ground>,
+	things:DynamicAccess<{name:String, start:String, states:DynamicAccess<State>}>,
+	places:Array<{thing:String, at:Array<Float>, yaw_degrees:Float}>,
 	drops:DynamicAccess<Fall>
 };
 
@@ -63,6 +123,15 @@ class Table {
 		}
 		for (id => item in shared.items)
 			known('item $id', item.model);
+		for (name in shared.bar)
+			if (!shared.skills.exists(name))
+				Log.message(LogLevel.ERROR, 'items.json: the bar names the skill $name, which isn\'t there');
+		for (name => launch in shared.launches)
+			if (launch.model != null)
+				known('launch $name', launch.model);
+		for (name => thing in shared.things)
+			for (state in thing.states)
+				known('thing $name', state.model);
 		known("gold", shared.gold.model);
 		known("gold", shared.gold.many.model);
 		for (part => model in shared.hero.bare)

@@ -377,13 +377,18 @@ It is M4's hall and fight, with these. Its data is assets/items.json, and no ite
 - **Things.** What stays in the room and has states, as a chest: `start` is its first, and `on` says which state a `use` (a click, the
   hero walking up to it) or a `hit` leads to. A state may have its own model, a lid's angle, the `seconds` it takes, and `drops`,
   rolled once on entering it. A thing is outlined and labelled only while its state has an `on` that a click can cause. A thing's
-  state is its name alone, for M6's save. Locks, doors and levers wait for M6.
+  state is its name alone, for M6's save. Locks, doors and levers wait for M6. `places` puts the things in the hall, in place of a prop of
+  M4's at the same spot. What drops falls in front of a thing, the way its yaw faces. A `lid` is the node of its model that turns, about
+  the place of its `hinge`. `solid` is the box, in meters, that bodies stop at while it is in that state, and shots and blasts don't;
+  one without it either is as solid as its prop was, or isn't. The hero's strokes, a shot's hit and a blast are each a `hit`; a line
+  shot ends at it, however low it is. The hero walks up to a thing to use it.
 - **Outlines.** Whatever the mouse is over is outlined: a monster in red, an item in its rarity's color, a thing in white. The same at
   every graphics level.
 - **Skills.** Every attack is a skill, a row in `skills`: the weapon's own is on the left button, the others on the skill bar. A skill has
   what it `needs` (a kind of weapon), its `cost` (mana, or an item), its clip, and at the clip's moment it `strikes` M2's arc or
   `launches` a row of `launches`. `damage_times` multiplies the weapon's damage; a launch with a damage of its own ignores the
-  weapon. One that can't be paid for doesn't start. M5 has the swing, a heavy swing, a bow's shot, a bolt and a thrown fire potion.
+  weapon. One that can't be paid for doesn't start. `moment` is when in its clip
+    it strikes or launches, `ends` when the hero is free again, and `every` the least time between two, `ends` without it. `bar` is the skill bar's, in its order. M5 has the swing, a heavy swing, a bow's shot, a bolt and a thrown fire potion.
   - **Aim:** `direction` is toward the mouse. `ground` is a spot on the floor, a circle of the landing's radius drawn there; past
     `range`, it is the farthest spot in that direction. The hero stands to attack, as with the swing in place.
   - **Flight** is worked out in the fixed steps, swept, so that nothing is passed through: `line` flies at `speed`, falls by `gravity`

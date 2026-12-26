@@ -41,7 +41,7 @@
 		"ring": {"file": "keep/Coin.gltf", "wants": "a ring"},
 		"coins_few": {"file": "keep/Coin_Pile.gltf"},
 		"coins_many": {"file": "keep/Coin_Pile_2.gltf"},
-		"chest_wood": {"file": "keep/Chest_Wood.gltf", "hinge": "Chest_Top"},
+		"chest_wood": {"file": "keep/Chest_Wood.gltf", "hinge": "Chest_Top", "lid": "Chest_Wood_Lid"},
 		"vase": {"file": "keep/Vase_2.gltf"},
 		"vase_broken": {"file": "keep/Vase_Rubble_Medium.gltf"}
 	},
@@ -97,12 +97,13 @@
 		"bow": {"attack": "shoot", "idle": "Bow_Aim_Neutral", "both_hands": true}
 	},
 	"mana": {"most": 100, "per_second": 4},
+	"bar": ["heavy", "bolt", "throw_fire"],
 	"skills": {
 		"swing": {"name": "Swing", "needs": "melee", "aim": "direction", "strikes": {"damage_times": 1}},
-		"heavy": {"name": "Heavy Swing", "needs": "melee", "aim": "direction", "cost": {"mana": 15}, "clip": "Sword_C", "strikes": {"damage_times": 2.5}},
-		"shoot": {"name": "Shoot", "needs": "bow", "aim": "direction", "clip": "Bow_Shoot", "launches": "arrow", "damage_times": 1},
-		"bolt": {"name": "Bolt", "aim": "direction", "cost": {"mana": 12}, "clip": "Spell_Simple_Shoot", "launches": "bolt"},
-		"throw_fire": {"name": "Fire Potion", "aim": "ground", "range": 9, "cost": {"item": "fire_potion"}, "clip": "OverhandThrow", "launches": "flask"}
+		"heavy": {"name": "Heavy Swing", "needs": "melee", "aim": "direction", "cost": {"mana": 15}, "clip": "Sword_C", "moment": 0.66, "ends": 1.0, "strikes": {"damage_times": 2.5}},
+		"shoot": {"name": "Shoot", "needs": "bow", "aim": "direction", "clip": "Bow_Shoot", "moment": 0.04, "ends": 0.3, "every": 0.65, "launches": "arrow", "damage_times": 1},
+		"bolt": {"name": "Bolt", "aim": "direction", "cost": {"mana": 12}, "clip": "Spell_Simple_Shoot", "moment": 0.12, "ends": 0.4, "launches": "bolt"},
+		"throw_fire": {"name": "Fire Potion", "aim": "ground", "range": 9, "cost": {"item": "fire_potion"}, "clip": "OverhandThrow", "moment": 0.36, "ends": 0.75, "launches": "flask"}
 	},
 	"launches": {
 		"arrow": {"model": "arrow", "path": "line", "speed": 24, "gravity": 2, "life": 1.2, "sticks": 3},
@@ -125,11 +126,17 @@
 			"name": "Vase",
 			"start": "whole",
 			"states": {
-				"whole": {"model": "vase", "on": {"hit": "broken"}},
+				"whole": {"model": "vase", "solid": [0.5, 0.5, 0.5], "on": {"hit": "broken"}},
 				"broken": {"model": "vase_broken", "drops": "vase"}
 			}
 		}
 	},
+	"places": [
+		{"thing": "chest", "at": [0, 0, -6.2], "yaw_degrees": 0},
+		{"thing": "vase", "at": [-8.35, 0, 0.75], "yaw_degrees": 90},
+		{"thing": "vase", "at": [-3.6, 0, 9.6], "yaw_degrees": 0},
+		{"thing": "vase", "at": [12.2, 0, -6.3], "yaw_degrees": 0}
+	],
 	"drops": {
 		"monster": {"chance": 0.35, "rolls": 1, "gold": [3, 20], "table": {"gold": 50, "health_potion": 14, "mana_potion": 10, "fire_potion": 6, "gear": 20}},
 		"chest": {"chance": 1, "rolls": 5, "gold": [40, 120], "table": {"gold": 30, "health_potion": 10, "mana_potion": 10, "fire_potion": 10, "gear": 40}},

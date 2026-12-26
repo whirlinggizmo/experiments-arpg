@@ -1,0 +1,31 @@
+wgf-autopilot 1
+# The bar's skills are paid for and harm the horde: a bolt, a thrown potion, which is used up, and a heavy swing. With the bow in hand Space shoots,
+# and the heavy swing, which is for a blade, doesn't begin. Run with --seed=5 --carry=sun_bow,fire_potion
+at 0 wait m5.ready == 1
+at 0 mouse move 900 300
+at 10 mouse click left
+at 60 key tap 2
+at 90 expect m5.casts == 1
+at 90 expect m5.mana < 92
+at 90 expect m5.held == 2
+at 200 mouse move 660 330
+at 201 key tap 3
+at 290 expect m5.casts == 2
+at 290 expect m5.held == 1
+at 290 expect m5.shots > 0
+at 290 expect m5.harmed > 0
+at 300 key tap 1
+at 380 expect m5.casts == 3
+at 380 expect m5.slashes > 0
+at 381 key tap i
+at 385 mouse move 796 384
+at 390 mouse click right
+at 400 expect m5.casts == 3
+at 401 key tap i
+at 430 mouse move 660 330
+at 431 key tap 1
+at 470 expect m5.casts == 3
+at 471 key down space
+at 570 key up space
+at 570 expect m5.casts > 4
+at 570 end

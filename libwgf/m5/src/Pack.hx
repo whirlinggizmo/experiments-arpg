@@ -70,6 +70,16 @@ class Pack {
 		return {done: true, out: out == null ? null : out.item};
 	}
 
+	/** Returns how many of an item are in the grid. **/
+	public function count(id:String):Int
+		return Lambda.count(placed, one -> one.item.id == id);
+
+	/** Uses one of an item up. Returns false where there isn't any. **/
+	public function spend(id:String):Bool {
+		final one = Lambda.find(placed, one -> one.item.id == id);
+		return one != null && placed.remove(one);
+	}
+
 	public function take(one:Stowed):Carried {
 		placed.remove(one);
 		return one.item;

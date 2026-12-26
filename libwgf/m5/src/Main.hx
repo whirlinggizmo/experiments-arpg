@@ -1,5 +1,6 @@
 import Floor.Lying;
 import Label.Labels;
+import Things.Thing;
 import wgf.*;
 
 /**
@@ -9,13 +10,14 @@ import wgf.*;
 	WASD moves the hero relative to the camera, facing the cursor; a mouse button or Space attacks, again and again while held. Shift held,
 	the hero stands where it is, and attacks in place. A click on what lies on the floor, or on its label, sends the hero to it, to pick it up. I or Tab
 	opens the inventory, where items are dragged, and a right click wears or drinks one. L hides the labels.
+	1, 2 and 3 use the skill bar's skills toward the mouse, and the right button the one used last. With a bow the left button shoots.
 
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
 	frames, prints the suite's measurement line (docs/MEASUREMENTS.md) and quits, `machine` naming the machine; `monsters` is how many
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `smoke=0`, `dust=0` and `marker=0` leave out the torches' smoke, the dead's dust, and the marker under the hero;
-	`loot` scatters that many items around the hero at the start; `lay` puts the items it names, by commas, by the hero; `bag=1` starts with the inventory open;
+	`loot` scatters that many items around the hero at the start; `lay` puts the items it names, by commas, by the hero; `carry` has the hero carry those it names; `bag=1` starts with the inventory open;
 	`seed` has chance go the same way in each run;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
@@ -23,7 +25,8 @@ import wgf.*;
 	Probes: m5.ready (1 once the hall is seen, and waits for a click or a key, but in a run that plays itself), m5.chasing, m5.attacking, m5.alive, m5.attacks, m5.landed, m5.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m5.slashes (the hero's strokes that reached their hit), m5.close (the pairs of monsters whose capsules overlap), m5.out (the monsters outside the
 	room's walls or under its floor), m5.lying (what is on the floor), m5.labels (those on the screen), m5.overlaps (the pairs of them that cover each other), m5.picked
-	(what was picked up), m5.held (the items in the grid), m5.gold and m5.armor (of what is worn).
+	(what was picked up), m5.held (the items in the grid), m5.gold m5.armor (of what is worn), m5.casts (the skills begun), m5.shots (what flies or burns)
+	m5.mana m5.harmed (the damage done to monsters) and m5.changes (what became of the chest and the vases, counted).
 **/
 class Main {
 	static final UP_X = -Math.sin(Math.PI / 4);
@@ -45,13 +48,21 @@ class Main {
 	static var floor:Floor;
 	static final labels = new Labels();
 	static var labelled = true;
+	static final KEYS = [KeyboardKey.KEY_1, KeyboardKey.KEY_2, KeyboardKey.KEY_3, KeyboardKey.KEY_4];
 	static var bag:Bag;
+	static var shots:Shots;
+	static var things:Things;
+	// The skill of the bar that the right button uses, and where one for the ground would land.
+	static var chosen = 0;
+	static var circle:Model;
 	// What the mouse is over in this frame.
 	static var pointed:Null<Lying> = null;
+	static var thing:Null<Thing> = null;
 	static var aimed:Null<Zombie> = null;
-	// What the hero goes to pick up, its way there, how near it must be, and how many it has picked up.
+	// What the hero goes to pick up or to use, its way there, how near it must be, and how many it has picked up.
 	static inline final REACH = 1.1;
 	static var wanted:Null<Lying> = null;
+	static var used:Null<Thing> = null;
 	static var route:Null<Route> = null;
 	static var picked = 0;
 	static final monsters:Array<Monster> = [];
@@ -74,6 +85,8 @@ class Main {
 	static var seconds = 0.0;
 	static var heading = 0.0;
 	static var slashes = 0;
+	// The damage done to monsters so far.
+	static var harmed = 0.0;
 	static var frames = 0;
 	static var spray:Spray;
 	static var measurement:Null<Measurement> = null;
@@ -145,16 +158,20 @@ class Main {
 		spray = new Spray(layer);
 		gore = new Gore(blood.roughness, blood.color);
 
+		Table.load();
+		floor = new Floor(layer);
+		things = new Things(layer, floor);
 		room = new Room(layer);
 		final clips = ["female" => file("female", "Animations"), "male" => file("male", "Animations")];
 		final start = Horde.shared.hero_start;
-		Table.load();
 		hero = new Fighter(layer, pack, model -> {
 			Quality.dress(model, "self");
 			model.setDecalLayer(Blood.BODIES);
 		}, App.getOptionFloat("hx", start[0]), start[1], App.getOptionFloat("hz", start[2]));
 		hero.unhurt = scripted;
-		floor = new Floor(layer);
+		shots = new Shots(layer, monsters, things, hurt);
+		hero.launch = (skill, x, z) -> shots.launch(skill, hero, x, z);
+		circle = ring();
 		bag = new Bag(pack, item -> floor.drop(item, 0, hero.x, hero.z), item -> hero.drink(item));
 		bag.open = App.getOptionInt("bag", 0) == 1;
 		if (App.getOptionInt("marker", 1) == 1)
@@ -208,20 +225,16 @@ class Main {
 		final delta = Loop.getTickDeltaTime();
 		final swing = data.hero.swing;
 		control(delta);
-		if (hero.striking) {
+		if (hero.blow > 0) {
 			slashes++;
 			for (i => monster in monsters)
 				if (monster.isAlive() && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees)) {
-					final foot = monster.y - Walker.HEIGHT / 2;
-					if (monster.harm(hero.damage())) {
-						spray.burst(monster.x, foot, monster.z, hero.x, hero.z);
-						blood.pool(monster.x, foot, monster.z);
-						floor.roll("monster", monster.x, monster.z);
-					} else
-						blood.splash(monster.x, foot, monster.z, hero.x, hero.z);
-					gore.strike(monster, i, hero.x, hero.z);
+					hurt(i, hero.damage() * hero.blow, hero.x, hero.z);
 				}
 		}
+		if (hero.blow > 0)
+			things.strike(hero.x, hero.z, swing.reach, hero.facing, swing.arc_degrees);
+		shots.tick(delta);
 		for (i => monster in monsters) {
 			monster.tick(room, hero, delta);
 			smoke.tick(monster, i, delta);
@@ -232,6 +245,19 @@ class Main {
 			zombies[swaps++ % zombies.length].swap();
 		for (zombie in zombies)
 			zombie.redress();
+	}
+
+	// Harms a monster from a side, with its blood and what it drops.
+	static function hurt(i:Int, damage:Float, fromX:Float, fromZ:Float) {
+		harmed += damage;
+		final monster = monsters[i], foot = monster.y - Walker.HEIGHT / 2;
+		if (monster.harm(damage)) {
+			spray.burst(monster.x, foot, monster.z, fromX, fromZ);
+			blood.pool(monster.x, foot, monster.z);
+			floor.roll("monster", monster.x, monster.z);
+		} else
+			blood.splash(monster.x, foot, monster.z, fromX, fromZ);
+		gore.strike(monster, i, fromX, fromZ);
 	}
 
 	// Goes from loading to the fight, each step by what has happened.
@@ -275,8 +301,11 @@ class Main {
 		agent.add(room.nav);
 		agent.setSteered(false);
 		room.start();
+		things.start();
+		hero.actor.setSolidMask(Room.SOLID | Things.SOLID);
 		for (i => zombie in zombies) {
 			zombie.start();
+			zombie.actor.setSolidMask(Room.SOLID | Things.SOLID);
 			gore.dress(zombie.body, zombie.skin);
 			gore.begin(zombie, i);
 		}
@@ -285,6 +314,10 @@ class Main {
 
 	// Lays out what the options ask for.
 	static function scatter() {
+		if (App.hasOption("carry"))
+			for (id in App.getOption("carry").split(","))
+				if (!Table.shared.items.exists(id) || !pack.add({id: id, rarity: Table.shared.items[id].rarity ?? "common"}))
+					Log.message(LogLevel.ERROR, 'carry: there is no item $id, or no place for it');
 		if (App.hasOption("lay"))
 			for (id in App.getOption("lay").split(","))
 				if (id == "gold")
@@ -311,19 +344,23 @@ class Main {
 			bag.toggle();
 		if (bag.follow(mouse.x, mouse.y))
 			pressing = true;
-		final was = pointed, before = aimed;
+		final was = pointed, before = aimed, other = thing;
 		pointed = null;
+		thing = null;
 		aimed = null;
 		if (!bag.has(mouse.x, mouse.y) && bag.hand == null && !scripted) {
 			final label = labelled ? labels.find(mouse.x, mouse.y) : null;
 			camera.screenToOrigin(mouse.x, mouse.y, from);
 			camera.screenToDirection(mouse.x, mouse.y, along);
-			if (label != null)
+			if (label != null) {
 				pointed = Lambda.find(floor.all, one -> one.label == label);
-			else {
+				thing = Lambda.find(things.all, one -> one.label == label);
+			} else {
 				pointed = floor.point(from, along);
 				if (pointed == null)
 					aimed = under();
+				if (pointed == null && aimed == null)
+					thing = things.point(from, along);
 			}
 		}
 		if (was != pointed) {
@@ -333,6 +370,10 @@ class Main {
 			if (pointed != null)
 				outline(pointed.model, pointed.label.color);
 		}
+		if (other != null && other != thing)
+			other.model.setOutline(Outline.NONE);
+		if (thing != null)
+			outline(thing.model, Color.WHITE);
 		// Each frame, as a monster's model is another one once it changes a part.
 		if (before != null && before != aimed)
 			before.body.setOutline(Outline.NONE);
@@ -373,8 +414,49 @@ class Main {
 		floor.remove(one);
 	}
 
+	// The circle on the floor where a skill for the ground would land.
+	static function ring():Model {
+		final mesh = Mesh.createPlane(2, 2, 1), model = Model.create(mesh), material = Material.create(MaterialShading.UNLIT);
+		final texture = Loads.texture("keep/Marker_Ring.png");
+		Resource.release(mesh);
+		material.setTexture("base_color_texture", texture);
+		material.setAlphaMode(AlphaMode.BLEND, 0);
+		Resource.release(texture);
+		model.setMaterial(-1, material);
+		Resource.release(material);
+		model.setTint(Color.make(255, 150, 80, 230));
+		model.setShadowCasting(false);
+		model.setParent(layer);
+		model.setVisible(false);
+		return model;
+	}
+
+	static function showCircle() {
+		final skill = Table.shared.skills[Table.shared.bar[chosen]];
+		final shows = stage == PLAYING && !scripted && skill.aim == "ground" && hero.canPay(skill) && !bag.has(mouse.x, mouse.y);
+		circle.setVisible(shows);
+		if (!shows)
+			return;
+		final to = aim(), dx = to.x - hero.x, dz = to.z - hero.z, far = Math.max(1e-6, Math.sqrt(dx * dx + dz * dz)), part = Math.min(1, skill.range / far);
+		final radius = Table.shared.launches[skill.launches].lands.radius;
+		circle.setPosition(hero.x + dx * part, 0.03, hero.z + dz * part);
+		circle.setScale(radius, 1, radius);
+	}
+
+	// Returns where the mouse points in the hall: at the monster it is over, or on what is solid.
+	static function aim():{x:Float, z:Float} {
+		if (aimed != null)
+			return {x: aimed.x, z: aimed.z};
+		Mouse.getPosition(mouse);
+		camera.screenToOrigin(mouse.x, mouse.y, from);
+		camera.screenToDirection(mouse.x, mouse.y, along);
+		final met = (layer : Collider).castRay(from.x, from.y, from.z, along.x, along.y, along.z, 200, Room.SOLID, rayActors, rayHits) > 0;
+		return met ? {x: rayHits[0], z: rayHits[2]} : {x: hero.x + Math.sin(hero.facing), z: hero.z + Math.cos(hero.facing)};
+	}
+
 	static function stay() {
 		wanted = null;
+		used = null;
 		route = null;
 	}
 
@@ -397,11 +479,18 @@ class Main {
 				marker.show(Loop.getFrameDeltaTime());
 			blood.show(Loop.getFrameDeltaTime());
 			smoke.show(hero.x, hero.z, room);
+			shots.show(Loop.getTickFraction());
+			showCircle();
+			things.show(Loop.getFrameDeltaTime() * Loop.getTimeScale());
 			floor.show(stage == PLAYING ? Math.min(Loop.getFrameDeltaTime(), 0.1) : 0);
 			labels.begin();
-			if (labelled)
+			if (labelled) {
+				for (one in things.all)
+					if (one.after("use") != null)
+						labels.add(one.label, camera, one.x, one.height + 0.15, one.z);
 				for (one in floor.all)
 					labels.add(one.label, camera, one.x, 0.35, one.z);
+			}
 			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
 			if (measurement != null && stage == PLAYING) {
 				measurement.posed(haxe.Timer.stamp() - started);
@@ -435,8 +524,8 @@ class Main {
 		if (stage == WARMING && warmed == 1)
 			Pictures.make();
 		if (stage == PLAYING) {
-			labels.draw(pointed == null ? null : pointed.label);
-			Hud.draw(hero);
+			labels.draw(pointed != null ? pointed.label : thing != null ? thing.label : null);
+			Hud.draw(hero, chosen);
 			bag.draw();
 		}
 		if (stage != PLAYING || measurement == null)
@@ -498,6 +587,9 @@ class Main {
 			mx = mz = 0;
 		final pressed = Mouse.isPressed(MouseButton.LEFT) || Mouse.isPressed(MouseButton.RIGHT) || Keyboard.isPressed(KeyboardKey.SPACE);
 		final held = Mouse.isDown(MouseButton.LEFT) || Mouse.isDown(MouseButton.RIGHT) || Keyboard.isDown(KeyboardKey.SPACE);
+		// The weapon's own attack is on the left button and Space, the chosen skill on the right one.
+		final strikes = Mouse.isPressed(MouseButton.LEFT) || Keyboard.isPressed(KeyboardKey.SPACE);
+		final striking = Mouse.isDown(MouseButton.LEFT) || Keyboard.isDown(KeyboardKey.SPACE);
 		// The press that started the fight, whose edge its first tick may have.
 		if (!held && !pressed)
 			pressing = false;
@@ -508,18 +600,35 @@ class Main {
 		// A press on what lies there sends the hero to it, and isn't a stroke. What the player does next calls it off.
 		if (pressed && !pressing) {
 			stay();
-			if (pointed != null && !Keyboard.isPressed(KeyboardKey.SPACE)) {
+			if (pointed != null && Mouse.isPressed(MouseButton.LEFT)) {
 				pressing = true;
 				wanted = pointed;
 				route = new Route(room.nav, hero, wanted.x, wanted.z, REACH);
+			} else if (thing != null && Mouse.isPressed(MouseButton.LEFT)) {
+				pressing = true;
+				used = thing;
+				route = new Route(room.nav, hero, used.x, used.z, REACH + used.radius);
 			}
 		}
 		if (length > 0 || holding)
 			stay();
+		final to = aim(), kind = pack.kind(), own = kind == null ? null : Table.shared.skills[Table.shared.weapon_kinds[kind].attack];
+		if (own != null && own.launches != null && !pressing && striking)
+			hero.use(own, to.x, to.z);
+		if (!pressing && Mouse.isDown(MouseButton.RIGHT))
+			hero.use(Table.shared.skills[Table.shared.bar[chosen]], to.x, to.z);
+		for (i in 0...Table.shared.bar.length)
+			if (Keyboard.isPressed(KEYS[i])) {
+				chosen = i;
+				stay();
+				hero.use(Table.shared.skills[Table.shared.bar[i]], to.x, to.z);
+			}
 		if (route != null) {
 			route.step(hero, delta);
-			if (route.arrived)
+			if (route.arrived && wanted != null)
 				pickUp(wanted);
+			if (route.arrived && used != null)
+				things.act(used, "use");
 			if (route.arrived || route.stuck)
 				stay();
 			else {
@@ -527,11 +636,7 @@ class Main {
 				return;
 			}
 		}
-		camera.screenToOrigin(mouse.x, mouse.y, from);
-		camera.screenToDirection(mouse.x, mouse.y, along);
-		final met = (layer : Collider).castRay(from.x, from.y, from.z, along.x, along.y, along.z, 200, Room.SOLID, rayActors, rayHits) > 0;
-		hero.tick(mx, mz, met ? rayHits[0] : hero.x + mx, met ? rayHits[2] : hero.z + mz,
-			!pressing && pressed, !pressing && held, holding, delta);
+		hero.tick(mx, mz, to.x, to.z, !pressing && strikes, !pressing && striking, holding, delta);
 	}
 
 	static function report() {
@@ -542,6 +647,11 @@ class Main {
 		Probe.setValue("m5.held", pack.placed.length);
 		Probe.setValue("m5.gold", pack.gold);
 		Probe.setValue("m5.armor", pack.sum("armor"));
+		Probe.setValue("m5.casts", hero.casts);
+		Probe.setValue("m5.shots", shots.count);
+		Probe.setValue("m5.mana", hero.mana);
+		Probe.setValue("m5.harmed", harmed);
+		Probe.setValue("m5.changes", things.changes);
 		var attacks = 0, landed = 0, deaths = 0, alive = 0;
 		for (monster in monsters) {
 			attacks += monster.attacks;

@@ -1,11 +1,11 @@
 wgf-autopilot 1
-# What lies on the floor is labelled, each label apart from the others; a click on a label picks its thing up; and a right click in the
+# What lies on the floor is labelled, as the chest is, each label apart from the others; a click on a label picks its thing up; and a right click in the
 # inventory wears an item, without a stroke. Run with --monsters=0 --seed=5 --bag=1 --lay=plate,war_axe,health_potion,gold,sun_bow,great_helm,round_shield,gold_ring,hood
 at 0 wait m5.ready == 1
 at 0 mouse move 640 16
 at 10 mouse click left
 at 70 expect m5.lying == 9
-at 70 expect m5.labels == 9
+at 70 expect m5.labels == 10
 at 70 expect m5.overlaps == 0
 at 70 expect m5.armor == 10
 at 71 mouse move 638 403
