@@ -1,0 +1,13 @@
+wgf-autopilot 1
+# More clicks at the same place on the screen, which the view moves from under the mouse, don't stop the hero's way to an item across the hall, nor are they
+# strokes. Run with --monsters=0 --seed=5 --loot=20
+at 0 wait m5.ready == 1
+at 0 mouse move 640 30
+at 10 mouse click left
+at 60 mouse move 343 575
+at 65 mouse click left
+at 75 mouse click left
+at 90 mouse click left
+at 320 expect m5.picked >= 1
+at 320 expect m5.slashes == 0
+at 320 end

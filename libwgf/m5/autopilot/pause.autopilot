@@ -1,0 +1,15 @@
+wgf-autopilot 1
+# Escape stops the game, and stops it no more: nothing attacks meanwhile, and the hero doesn't strike as the menu closes. With the inventory open, it closes that first.
+at 0 wait m5.ready == 1
+at 10 mouse click left
+at 60 key tap i
+at 70 key tap escape
+at 75 expect m5.paused == 0
+at 80 key tap escape
+at 85 expect m5.paused == 1
+at 400 expect m5.attacks == 0
+at 401 key tap escape
+at 405 expect m5.paused == 0
+at 405 expect m5.slashes == 0
+at 900 expect m5.attacks > 0
+at 900 end

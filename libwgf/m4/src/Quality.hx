@@ -1,7 +1,8 @@
 import wgf.*;
 
-/** What is saved for a machine: the level found best for it, on what, and the last mix. **/
+/** What is saved for a machine: the level chosen, the level found best for it, on what, and the last mix. **/
 private typedef Saved = {
+	?level:String,
 	?recommended:{level:String, machine:String, tried:Dynamic},
 	?custom:Dynamic
 }
@@ -10,7 +11,7 @@ private typedef Saved = {
 	How much the hall's picture costs. The levels are those of assets/graphics.json, read as the game starts, so an edit shows at the next start
 	without a build.
 
-	- `quality=<level>` picks one of the file's; without it, the file's `default`.
+	- `quality=<level>` picks one of the file's; without it, the one last chosen in the game, or the file's `default`. A timed run doesn't go by a choice.
 	- `quality=recommended` (or `auto`) is the level found best for this machine, which is saved. The first time, or on another GPU or screen, the
 	  file's `try` levels play the timed run's fight in turn until one holds `fps`, with a part of the frame to `spare`; the last one is taken as it is.
 	  `again=1` tries them anew.
@@ -71,6 +72,19 @@ class Quality {
 	/** The props' metalness, as a part of their files'. **/
 	public static var metal(get, never):Float;
 
+	/** The levels a player can choose. **/
+	public static final LEVELS = ["recommended", "low", "medium", "high", "custom"];
+
+	// Those that are as they were when the game started until it starts again: the window's, and the files loaded.
+	static final STARTS = ["msaa", "detail"];
+	static final STEPS:Map<String, Array<Float>> = [
+		"scale" => [0.5, 0.75, 1, 1.25, 1.5, 2],
+		"msaa" => [0, 4],
+		"casting" => [1, 2, 4, 8, 16],
+		"max_shadows" => [0, 2, 4, 6, 8],
+		"shadowmap" => [512, 1024, 2048, 4096]
+	];
+	static var opened:Map<String, Dynamic>;
 	static var file:Dynamic;
 	static var saved:Saved;
 	static var frames = 0;
@@ -96,6 +110,49 @@ class Quality {
 		model.setShadowShape(shadow == "blob" ? ShadowShape.BLOB : ShadowShape.MESH);
 	}
 
+	/** Returns what a setting can be, the number it is now among them. **/
+	public static function offers(name:String):Array<Dynamic> {
+		if (CHOICES.exists(name))
+			return cast CHOICES[name];
+		final steps = STEPS[name].copy();
+		if (!steps.contains(number(name))) {
+			steps.push(number(name));
+			steps.sort(Reflect.compare);
+		}
+		return cast steps;
+	}
+
+	/** Sets a setting, which makes the mix custom, and saves it. **/
+	public static function change(name:String, value:Dynamic) {
+		now[name] = value;
+		saved.custom = tree(now);
+		keep("custom");
+	}
+
+	/** Goes to a level and saves the choice. Returns false for the recommended one where it hasn't been found on this machine yet, which a start does. **/
+	public static function choose(name:String):Bool {
+		if (name == "recommended" && !isFound()) {
+			saved.level = name;
+			Store.save(haxe.Json.stringify(saved));
+			return false;
+		}
+		if (name == "custom")
+			saved.custom ??= tree(now);
+		now = checked(name == "custom" ? saved.custom : Reflect.field(file.levels, name == "recommended" ? saved.recommended.level : name));
+		keep(name);
+		return true;
+	}
+
+	/** Returns whether a setting waits for the next start. **/
+	public static function isWaiting():Bool
+		return Lambda.exists(STARTS, name -> now[name] != opened[name]);
+
+	static function keep(name:String) {
+		level = name;
+		saved.level = name;
+		Store.save(haxe.Json.stringify(saved));
+	}
+
 	/** Reads the file, what is saved and the options, before the window opens. Returns false when the page loads again instead, to try the levels. **/
 	public static function load():Bool {
 		file = parse(Store.file());
@@ -104,7 +161,7 @@ class Quality {
 			file = haxe.Json.parse(haxe.Resource.getString("graphics"));
 		}
 		saved = parse(Store.saved()) ?? {};
-		level = App.hasOption("quality") ? App.getOption("quality") : Reflect.field(file, "default");
+		level = App.hasOption("quality") ? App.getOption("quality") : (App.getOptionInt("measure", 0) == 1 ? null : saved.level) ?? Reflect.field(file, "default");
 		if (level == "auto")
 			level = "recommended";
 		var from:Dynamic = null;
@@ -137,6 +194,7 @@ class Quality {
 		now = checked(from);
 		if (trying == null)
 			mix();
+		opened = now.copy();
 		return true;
 	}
 

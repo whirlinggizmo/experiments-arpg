@@ -52,7 +52,7 @@ node tools/run_web.cjs libwgf/m1/bin/web --machine desk --out libwgf/results.jso
   shaders/wall.glsl, is packed by libwgf's tool, and again when libwgf's wgf.glsl changes:
   `$WGF_HOME/bin/<os>-<cpu>/wgf-pack-shader shaders/wall.glsl -o shaders/wall.wgfshader`.
 - [m5](m5/): loot, from assets/items.json, in M4's hall: what the dead drop, its labels, the inventory, the hero dressed from it, the
-  skills on their bar, and a chest and vases. Under way: the pause menu isn't there yet. What each autopilot is run with is in its comment.
+  skills on their bar, and a chest and vases. Escape opens the pause menu, with the graphics settings. What each autopilot is run with is in its comment.
 - [shared](shared/): what the milestones share: the measurement line, the assets' copier, the orientation warp.
 
 M3 is accepted on the desk machine by its means, not by its 95th percentiles, which docs/SPEC.md also asks for (libwgf 56023fd5; the ranges

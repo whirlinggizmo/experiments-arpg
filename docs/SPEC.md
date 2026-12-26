@@ -356,6 +356,9 @@ Passes when: 200 labels on the screen cost no frame over budget, and every text 
 
 It is M4's hall and fight, with these. Its data is assets/items.json, and no item, thing or model is named in an engine's code.
 
+- **Keys.** The left button and Space use the weapon's attack; 1, 2 and 3 the bar's skills, toward the mouse; the right button the bar's skill used
+  last, the first one to begin with. I or Tab opens the inventory, L hides the labels and shows them again, Shift held stands still, and Escape
+  puts the inventory away, or else opens the pause menu. A press on what lies there, on a thing or on a label isn't an attack.
 - **Models.** `models` is the one place a file is named. An item, a thing's state and gold name a model by its key, so a look is
   swapped in the data alone. The file always exists: where the suite lacks the right model the closest stands in, and `wants` says
   what for. A key or a file that isn't there is an error at the load, never a silent gap. The same model lies on the floor, is held
@@ -368,18 +371,21 @@ It is M4's hall and fight, with these. Its data is assets/items.json, and no ite
 - **Armor.** A hit on the hero does its damage times 50 / (50 + the armor of all that is worn).
 - **Drops.** A dead monster, an opened chest and a broken vase roll their table in `drops`: `chance` that anything falls, then `rolls`
   picks by weight, `gear` being any item with a slot, its rarity by weight, and an item with a `rarity` of its own only
-  when that is rolled. What falls lands apart on the floor, where the hero can reach.
+  when that is rolled: the rarity is rolled first, and then one is picked evenly among the items with a slot that have no `rarity`, or have that one. What falls lands apart on the floor, where the hero can reach.
 - **Labels.** Each item on the floor has its name in its rarity's color, always shown, kept apart from the others. A key hides them.
 - **Picking up.** A click on an item or its label sends the hero to it, and it is picked up in reach. Gold is picked up the same
-  way, its label its amount ("37 gold"), and is added to a total, without a cell in the inventory. An item that doesn't fit stays.
+  way, its label its amount ("37 gold"), and is added to a total, without a cell in the inventory. An item that doesn't fit stays, and the
+  player is told. On the way there, a left press that isn't on a monster, an item or a thing
+  doesn't do anything, as the view moves from under the mouse. The keys that move the hero, an attack on a monster and a skill call the walk off.
 - **The inventory** is a grid, 12 cells by 5, an item covering its `size`. Items are dragged within it, onto the hero's slots, and
-  out onto the floor.
+  out onto the floor. A right click in the grid wears an item, or uses up one that `restores`: it adds to health or mana, neither past its most, and isn't used where nothing
+  would be added. `mana` on what is worn adds to the most there can be.
 - **Things.** What stays in the room and has states, as a chest: `start` is its first, and `on` says which state a `use` (a click, the
   hero walking up to it) or a `hit` leads to. A state may have its own model, a lid's angle, the `seconds` it takes, and `drops`,
   rolled once on entering it. A thing is outlined and labelled only while its state has an `on` that a click can cause. A thing's
   state is its name alone, for M6's save. Locks, doors and levers wait for M6. `places` puts the things in the hall, in place of a prop of
-  M4's at the same spot. What drops falls in front of a thing, the way its yaw faces. A `lid` is the node of its model that turns, about
-  the place of its `hinge`. `solid` is the box, in meters, that bodies stop at while it is in that state, and shots and blasts don't;
+  M4's at the same spot. What drops falls in front of a thing, the way its yaw faces: +z at 0, +x at 90. A `lid` is the node of its model that turns, about
+  the place of its `hinge`, on the model's x axis, so that its front, on +z, goes up by `lid_degrees`. `solid` is the box, in meters, that bodies stop at while it is in that state, and shots and blasts don't;
   one without it either is as solid as its prop was, or isn't. The hero's strokes, a shot's hit and a blast are each a `hit`; a line
   shot ends at it, however low it is. The hero walks up to a thing to use it.
 - **Outlines.** Whatever the mouse is over is outlined: a monster in red, an item in its rarity's color, a thing in white. The same at
@@ -392,12 +398,17 @@ It is M4's hall and fight, with these. Its data is assets/items.json, and no ite
   - **Aim:** `direction` is toward the mouse. `ground` is a spot on the floor, a circle of the landing's radius drawn there; past
     `range`, it is the farthest spot in that direction. The hero stands to attack, as with the swing in place.
   - **Flight** is worked out in the fixed steps, swept, so that nothing is passed through: `line` flies at `speed`, falls by `gravity`
-    and ends at the first monster or wall, or after `life`; an arrow `sticks` in a wall for its seconds. `arc` takes its `seconds`
+    and ends at the first monster or wall, or after `life`, its model turned so that what is up (+y) in the file goes ahead; an arrow `sticks` in a wall for its seconds. `arc` takes its `seconds`
     to the spot, over `height`.
-  - **Landing** damages the one hit, or with a `radius` every monster within it that no wall is in front of. `leaves` puts a row of
+  - **Landing** damages the one hit, or with a `radius` every monster within it that no wall is in front of. That is seen from above: the monster's middle within the radius
+    and its own, and no wall on the level line to it, 0.3 m over the floor or as high as it landed if that is higher. `leaves` puts a row of
     `grounds` there, which damages the monsters on it `every` so often until its `seconds` are over. The hero is never hurt by it.
   - A bolt and burning ground carry a light and are brighter than white, so bloom shows on them where a level has it on.
-- **The pause menu** stops the whole game, and has the graphics settings: low, medium, high and custom, each setting under "advanced".
+- **The pause menu** stops the whole game, and has the graphics settings: recommended, low, medium, high and custom, each setting under "advanced". A
+  change shows at once and is kept for the next start, but where an engine needs a start for it, which the menu then says.
+- **The timed run** is M4's, with 200 items on the floor and their labels shown. Item i, from 0, is the item whose id is number i modulo their count, in the order of
+  the characters' codes, and its rarity likewise. It lies exactly at the hero's start plus 5 sqrt((i + 0.5) / 200) m, at the angle 2.399963 i radians from +x toward +z. The dead
+  drop nothing in it. The line has `labels`, how many were on the screen.
 
 ### M6. A level, not a room
 

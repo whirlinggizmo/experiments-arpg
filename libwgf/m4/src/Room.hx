@@ -27,6 +27,10 @@ class Room {
 	// The pieces that open where they hide the hero, each with whether it is a torch's holder, and the hole's materials.
 	final opening:Array<{model:Model, holder:Bool, yaw:Float}> = [];
 	final holes:Array<Material> = [];
+	// Those of the torches' holders, which are metal.
+	final holders:Array<Material> = [];
+	final pieces:Array<Model> = [];
+	var started = false;
 	// The camera and the hero's middle, as of the last frame shown.
 	// How open the hole is, 0 to 1.
 	var shown = 0.0;
@@ -102,11 +106,29 @@ class Room {
 			if (!top.isNone())
 				(top : Model).setLightLayer(TOPS);
 		}
-		if (Quality.metal < 1)
-			for (mesh in metals)
-				for (slot in 0...mesh.getMaterialCount())
-					mesh.getMaterial(slot).setFloat("metallic", Quality.metal);
+		started = true;
+		apply();
 	}
+
+	/** Draws the hall as Quality has it. **/
+	public function apply() {
+		for (model in pieces)
+			model.setMaxShadows(Std.int(Quality.number("max_shadows")));
+		if (!started)
+			return;
+		for (material in holders)
+			material.setFloat("metal", Quality.metal);
+		for (mesh in metals)
+			dull(mesh);
+	}
+
+	/** Gives a file's metal the metalness Quality has. **/
+	public static function dull(mesh:Mesh)
+		for (slot in 0...mesh.getMaterialCount()) {
+			final material = mesh.getMaterial(slot);
+			if (material.getFloat("metallic") > 0)
+				material.setFloat("metallic", Quality.metal);
+		}
 
 	// Draws every part of a file's tree with the hole's shader, with that part's own textures.
 	function dress(actor:Actor, shader:Shader, metal:Float, yaw:Float, made:Map<String, Material>) {
@@ -131,6 +153,8 @@ class Room {
 					material.setVec2("across", acrossX(yaw), acrossZ(yaw));
 					made[key] = material;
 					holes.push(material);
+					if (metal > 0)
+						holders.push(material);
 				}
 				model.setMaterial(slot, made[key]);
 			}
@@ -207,6 +231,7 @@ class Room {
 		model.setPosition(placed.at[0], placed.at[1], placed.at[2]);
 		model.setRotation(0, placed.yaw_degrees * Math.PI / 180, 0);
 		model.setMaxShadows(Std.int(Quality.number("max_shadows")));
+		pieces.push(model);
 		model.setParent(layer);
 		return model;
 	}

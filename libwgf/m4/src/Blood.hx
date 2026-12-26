@@ -42,11 +42,7 @@ class Blood {
 
 	public function new(layer:Layer3d) {
 		this.layer = layer;
-		layer.setDecalMode(switch Quality.text("decals") {
-			case "full": DecalMode.FULL;
-			case "simple": DecalMode.SIMPLE;
-			default: DecalMode.NONE;
-		});
+		apply();
 		splashes = [for (name in data.hit.pictures) Loads.texture('keep/$name.png')];
 		pools = [for (name in data.death.pictures) Loads.texture('keep/$name.png')];
 		for (one in data.scorches) {
@@ -57,6 +53,14 @@ class Blood {
 			decal.setRotation(0, one.yaw_degrees * Math.PI / 180, 0);
 		}
 	}
+
+	/** Draws the decals as Quality has them. **/
+	public function apply()
+		layer.setDecalMode(switch Quality.text("decals") {
+			case "full": DecalMode.FULL;
+			case "simple": DecalMode.SIMPLE;
+			default: DecalMode.NONE;
+		});
 
 	/** Lays a blow's blood behind who it hit, at (`x`, `z`) on the floor at `y`, away from (`fromX`, `fromZ`). **/
 	public function splash(x:Float, y:Float, z:Float, fromX:Float, fromZ:Float) {

@@ -28,6 +28,13 @@ class Hud {
 			Data.color(Table.shared.gold.color), TextHalign.RIGHT, TextValign.MIDDLE);
 	}
 
+	/** Shows a line over the skill bar. **/
+	public static function notice(says:String) {
+		Presentation.getVisible(view);
+		Draw.textAligned(Font.getDefault(), says, view.x + view.z / 2, view.y + view.w - BOX - 44, text(18), Color.make(255, 150, 120, 255), TextHalign.CENTER,
+			TextValign.MIDDLE);
+	}
+
 	// The skill bar: each skill's key, its name, and what it costs or how many there are; dark where it can't be paid for.
 	static function bar(hero:Fighter, chosen:Int, middle:Float, bottom:Float) {
 		final names = Table.shared.bar, font = Font.getDefault(), left = middle - (names.length * (BOX + 8) - 8) / 2, y = bottom - BOX - 14;

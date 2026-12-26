@@ -20,4 +20,6 @@ at 135 mouse click right
 at 170 expect m5.armor == 18
 at 170 expect m5.held == 1
 at 170 expect m5.slashes == 0
-at 170 end
+at 171 key tap i
+at 180 expect m5.lying == 7
+at 180 end

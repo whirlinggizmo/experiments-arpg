@@ -59,14 +59,14 @@ class Labels {
 		Presentation.getVisible(view);
 	}
 
-	/** Places a label over a place in the hall. **/
+	/** Places a label over a place in the hall, all of it on the screen. **/
 	public function add(label:Label, camera:Camera3d, x:Float, y:Float, z:Float) {
 		label.measure(Font.getDefault(), Hud.text(15), Hud.measured);
 		camera.worldToScreen(x, y, z, at);
 		label.shown = at.z >= 0 && at.z <= 1 && at.x > view.x && at.x < view.x + view.z && at.y > view.y && at.y < view.y + view.w;
 		if (!label.shown)
 			return;
-		label.x = at.x - label.width / 2;
+		label.x = Math.max(view.x, Math.min(view.x + view.z - label.width, at.x - label.width / 2));
 		var top = at.y - label.height;
 		// It only goes up, past one after another from the lowest, so once over them is enough.
 		for (other in placed)

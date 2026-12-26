@@ -10,6 +10,7 @@ import wgf.*;
 	WASD moves the hero relative to the camera, facing the cursor; a mouse button or Space attacks, again and again while held. Shift held,
 	the hero stands where it is, and attacks in place. A click on what lies on the floor, or on its label, sends the hero to it, to pick it up. I or Tab
 	opens the inventory, where items are dragged, and a right click wears or drinks one. L hides the labels.
+	Escape stops the game, for its menu with the graphics settings.
 	1, 2 and 3 use the skill bar's skills toward the mouse, and the right button the one used last. With a bow the left button shoots.
 
 	Options (`--name=value` natively, `?name=value` in a page): `script=1` plays the hero as the timed run does; `measure=1` does too, times 600
@@ -26,7 +27,7 @@ import wgf.*;
 	begun, the blows that hit, and the deaths so far), m5.slashes (the hero's strokes that reached their hit), m5.close (the pairs of monsters whose capsules overlap), m5.out (the monsters outside the
 	room's walls or under its floor), m5.lying (what is on the floor), m5.labels (those on the screen), m5.overlaps (the pairs of them that cover each other), m5.picked
 	(what was picked up), m5.held (the items in the grid), m5.gold m5.armor (of what is worn), m5.casts (the skills begun), m5.shots (what flies or burns)
-	m5.mana m5.harmed (the damage done to monsters) and m5.changes (what became of the chest and the vases, counted).
+	m5.mana m5.harmed (the damage done to monsters) and m5.changes (what became of the chest and the vases, counted), m5.paused and m5.quality (the graphics level's name).
 **/
 class Main {
 	static final UP_X = -Math.sin(Math.PI / 4);
@@ -52,6 +53,7 @@ class Main {
 	static var bag:Bag;
 	static var shots:Shots;
 	static var things:Things;
+	static final menu = new Menu(apply);
 	// The skill of the bar that the right button uses, and where one for the ground would land.
 	static var chosen = 0;
 	static var circle:Model;
@@ -65,6 +67,8 @@ class Main {
 	static var used:Null<Thing> = null;
 	static var route:Null<Route> = null;
 	static var picked = 0;
+	// The seconds a notice is still shown.
+	static var noticed = 0.0;
 	static final monsters:Array<Monster> = [];
 	// The same ones, as what they wear.
 	static final zombies:Array<Zombie> = [];
@@ -80,6 +84,7 @@ class Main {
 	static final opened = haxe.Timer.stamp();
 	// The seconds the hall has waited for the player, by which its lights go on.
 	static var waited = 0.0;
+	static var shownAt = 0.0;
 	static final cover = new Cover();
 	static var scripted = false;
 	static var seconds = 0.0;
@@ -96,6 +101,10 @@ class Main {
 		out. The rest, as the zombies' shader and the particles', is made in the first frame that draws it, which is one of these.
 	**/
 	static inline final WARMING_FRAMES = 10;
+
+	// The items a timed run lays out, and how far from the hero (docs/SPEC.md).
+	static inline final TIMED_ITEMS = 200;
+	static inline final SPREAD = 5.0;
 
 	static final mouse = new Vec2();
 	static final from = new Vec3();
@@ -141,8 +150,8 @@ class Main {
 		layer.setCamera(camera);
 		layer.setTonemap(Layer3dTonemap.NEUTRAL, Keep.shared.exposure);
 		// Options replace the look's numbers, to try others.
+		glow();
 		final bloom = Keep.shared.bloom, grading = Keep.shared.grading;
-		layer.setBloom(Quality.text("bloom") == "on" ? App.getOptionFloat("bloom_strength", bloom.strength) : 0);
 		layer.setBloomThreshold(App.getOptionFloat("bloom_threshold", bloom.threshold));
 		layer.setBloomRadius(App.getOptionFloat("bloom_radius", bloom.radius));
 		layer.setContrast(App.getOptionFloat("contrast", grading.contrast));
@@ -150,7 +159,6 @@ class Main {
 		layer.setColorFilter(Data.color(App.hasOption("filter") ? "#" + App.getOption("filter") : grading.filter));
 		final ambient = Keep.shared.ambient;
 		layer.setAmbient(Data.color(ambient.color), ambient.intensity * App.getOptionFloat("ambient", 1));
-		Render.set3dScale(Quality.number("scale"));
 		lights = new Lights(layer, App.getOptionFloat("selflight", 1));
 		flames = new Flames(layer);
 		smoke = new Smoke(layer, flames.torches);
@@ -200,6 +208,23 @@ class Main {
 		// The fight and its physics wait until it is PLAYING. What moves by itself, as the flames and the idle poses, goes on.
 		Loop.setTimeScale(0);
 		Probe.setValue("m5.ready", 0);
+	}
+
+	static function glow() {
+		Render.set3dScale(Quality.number("scale"));
+		layer.setBloom(Quality.text("bloom") == "on" ? App.getOptionFloat("bloom_strength", Keep.shared.bloom.strength) : 0);
+	}
+
+	// Draws everything by the settings as they are now.
+	static function apply() {
+		glow();
+		lights.apply();
+		room.apply();
+		things.apply();
+		blood.apply();
+		hero.apply();
+		for (zombie in zombies)
+			Quality.dress(zombie.body, "others");
 	}
 
 	static function file(body:String, name:String):Mesh
@@ -254,7 +279,9 @@ class Main {
 		if (monster.harm(damage)) {
 			spray.burst(monster.x, foot, monster.z, fromX, fromZ);
 			blood.pool(monster.x, foot, monster.z);
-			floor.roll("monster", monster.x, monster.z);
+			// A timed run has the labels it began with.
+			if (measurement == null)
+				floor.roll("monster", monster.x, monster.z);
 		} else
 			blood.splash(monster.x, foot, monster.z, fromX, fromZ);
 		gore.strike(monster, i, fromX, fromZ);
@@ -326,12 +353,12 @@ class Main {
 					floor.drop({id: id, rarity: Table.shared.items[id].rarity ?? "common"}, 0, hero.x, hero.z);
 				else
 					Log.message(LogLevel.ERROR, 'lay: there is no item $id');
-		final all = Table.names(Table.shared.items), rarities = Table.names(Table.shared.rarities), count = App.getOptionInt("loot", 0);
+		final all = Table.names(Table.shared.items), rarities = Table.names(Table.shared.rarities), count = App.getOptionInt("loot", measurement != null ? TIMED_ITEMS : 0);
 		for (i in 0...count) {
-			// Around the hero, about as far as the camera sees.
-			final angle = i * 2.399963, far = 9 * Math.sqrt((i + 0.5) / count);
+			// Around the hero, within what the camera sees.
+			final angle = i * 2.399963, far = SPREAD * Math.sqrt((i + 0.5) / count);
 			final x = hero.x + Math.cos(angle) * far, z = hero.z + Math.sin(angle) * far;
-			floor.drop({id: all[i % all.length], rarity: rarities[i % rarities.length]}, 0, x, z);
+			floor.drop({id: all[i % all.length], rarity: rarities[i % rarities.length]}, 0, x, z, measurement != null);
 		}
 	}
 
@@ -408,8 +435,10 @@ class Main {
 	static function pickUp(one:Lying) {
 		if (one.item == null)
 			pack.gold += one.gold;
-		else if (!pack.add(one.item))
+		else if (!pack.add(one.item)) {
+			noticed = 2;
 			return;
+		}
 		picked++;
 		floor.remove(one);
 	}
@@ -462,8 +491,19 @@ class Main {
 
 	static function frame() {
 		advance();
-		if (stage == PLAYING)
-			point();
+		if (stage == PLAYING) {
+			if (!menu.open)
+				point();
+			// Escape puts the inventory away first. The menu closes itself by it.
+			if (Keyboard.isPressed(KeyboardKey.ESCAPE) && !menu.open && !scripted) {
+				if (bag.open)
+					bag.toggle();
+				else {
+					menu.toggle();
+					pressing = true;
+				}
+			}
+		}
 		final ready = stage == WAITING || stage == PLAYING || stage == WARMING;
 		if (streak != null)
 			streak.setPosition(hero.x + warmed * 0.1, hero.y, hero.z);
@@ -471,18 +511,12 @@ class Main {
 			waited += Loop.getFrameDeltaTime();
 		if (ready) {
 			final started = haxe.Timer.stamp();
-			hero.show(Loop.getFrameDeltaTime());
-			lights.show(waited + (stage == PLAYING ? (ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime() : 0), hero.x, hero.z, monsters);
-			(camera : Actor).getWorldPosition(from);
-			room.show(Loop.getFrameDeltaTime(), from, hero.x, hero.y, hero.z);
-			if (marker != null)
-				marker.show(Loop.getFrameDeltaTime());
-			blood.show(Loop.getFrameDeltaTime());
-			smoke.show(hero.x, hero.z, room);
-			shots.show(Loop.getTickFraction());
-			showCircle();
-			things.show(Loop.getFrameDeltaTime() * Loop.getTimeScale());
-			floor.show(stage == PLAYING ? Math.min(Loop.getFrameDeltaTime(), 0.1) : 0);
+			// Behind the menu nothing moves. The lights go by the settings, which it changes.
+			if (!menu.open)
+				shownAt = waited + (stage == PLAYING ? (ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime() : 0);
+			lights.show(shownAt, hero.x, hero.z, monsters);
+			if (!menu.open)
+				showHall(Loop.getFrameDeltaTime());
 			labels.begin();
 			if (labelled) {
 				for (one in things.all)
@@ -491,7 +525,6 @@ class Main {
 				for (one in floor.all)
 					labels.add(one.label, camera, one.x, 0.35, one.z);
 			}
-			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
 			if (measurement != null && stage == PLAYING) {
 				measurement.posed(haxe.Timer.stamp() - started);
 				var alive = 0, attacking = 0, moving = 0, seen = 0;
@@ -526,7 +559,10 @@ class Main {
 		if (stage == PLAYING) {
 			labels.draw(pointed != null ? pointed.label : thing != null ? thing.label : null);
 			Hud.draw(hero, chosen);
+			if (noticed > 0)
+				Hud.notice("No room in the inventory");
 			bag.draw();
+			menu.draw();
 		}
 		if (stage != PLAYING || measurement == null)
 			cover.draw(stage, Loop.getFrameDeltaTime());
@@ -535,6 +571,22 @@ class Main {
 			App.quit();
 		if (stage == PLAYING && Quality.trying != null && Quality.timed())
 			App.quit();
+	}
+
+	// Goes on for a frame with what moves by frames.
+	static function showHall(delta:Float) {
+		hero.show(delta);
+		(camera : Actor).getWorldPosition(from);
+		room.show(delta, from, hero.x, hero.y, hero.z);
+		if (marker != null)
+			marker.show(delta);
+		blood.show(delta);
+		smoke.show(hero.x, hero.z, room);
+		shots.show(Loop.getTickFraction());
+		showCircle();
+		things.show(stage == PLAYING ? delta : 0);
+		floor.show(stage == PLAYING ? delta : 0);
+		flames.show(delta, hero.x, hero.z, room);
 	}
 
 	// Whether any of a sphere is inside the camera's view, by its middle and its radius there on the screen.
@@ -597,6 +649,10 @@ class Main {
 		// The tick has a press before the frame that gives it to the inventory.
 		if (pressed && !Keyboard.isPressed(KeyboardKey.SPACE) && (bag.hand != null || bag.has(mouse.x, mouse.y)))
 			pressing = true;
+		noticed -= delta;
+		// On the way there, a left press on the floor is one more for the same thing, which the view has moved from under the mouse.
+		if (Mouse.isPressed(MouseButton.LEFT) && route != null && pointed == null && thing == null && aimed == null)
+			pressing = true;
 		// A press on what lies there sends the hero to it, and isn't a stroke. What the player does next calls it off.
 		if (pressed && !pressing) {
 			stay();
@@ -652,6 +708,8 @@ class Main {
 		Probe.setValue("m5.mana", hero.mana);
 		Probe.setValue("m5.harmed", harmed);
 		Probe.setValue("m5.changes", things.changes);
+		Probe.setValue("m5.paused", menu.open ? 1 : 0);
+		Probe.setText("m5.quality", Quality.level);
 		var attacks = 0, landed = 0, deaths = 0, alive = 0;
 		for (monster in monsters) {
 			attacks += monster.attacks;

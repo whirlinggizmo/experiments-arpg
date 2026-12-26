@@ -23,46 +23,63 @@ class Lights {
 	static inline final NEAR = 14.0;
 
 	final all:Array<Lamp> = [];
-	final nearest = Quality.text("lights.others") == "nearest";
+	var nearest = false;
+	final strength:Float;
 	// How many of the hall's lights cast at once where the nearest do: the setting's, but the hero's own.
-	final casting = Std.int(Quality.number("casting")) - (Quality.text("lights.self") == "shadows" ? 1 : 0);
+	var casting = 0;
 	var chosen:Array<Lamp> = [];
 	var waited = CHOICE;
+	// Whether the settings are new: the first shadows chosen don't fade in.
+	var fresh = true;
 	var last = 0.0;
 
 	/** Creates them, the hero's own at `strength` times the file's intensity, and the rest as Quality has it. **/
 	public function new(layer:Layer3d, strength:Float) {
-		final highlights = Quality.text("highlights");
+		this.strength = strength;
 		final hero = Keep.shared.hero_light;
 		own = Light.create(LightType.SPOT);
 		own.setSpotCone(hero.cone[0], hero.cone[1]);
 		own.lookAt(0, -1, 0, 0, 0, -1);
-		own.setShadowCasting(hero.casts && Quality.text("lights.self") == "shadows");
-		own.setShadowMapSize(Std.int(Quality.number("shadowmap")));
-		own.setShadowFilter(Quality.filter());
 		own.setColor(Data.color(hero.color));
-		own.setIntensity(Quality.text("lights.self") == "none" ? 0 : hero.intensity * strength);
 		own.setRange(hero.range);
 		// Among the 8 that light a thing wherever it reaches, however many others do.
 		own.setPriority(1);
 		// It is over the walls, whose tops stay dark.
 		own.setLightMask(~Room.TOPS);
-		own.setSpecular(highlights == "none" ? 0 : 1);
 		own.setParent(layer);
 		for (one in Keep.shared.lights) {
 			final light = Light.create(LightType.POINT);
 			light.setColor(Data.color(one.color));
 			light.setRange(one.range);
-			light.setSpecular(highlights == "all" || highlights != "none" && (one.kind == "spell" || highlights == "torches" && one.kind == "torch") ? 1 : 0);
 			light.setParent(layer);
-			if (one.casts && Quality.text("lights.others") == "shadows") {
-				light.setShadowCasting(true);
-				light.setShadowMapSize(Std.int(Quality.number("shadowmap")));
-				light.setShadowFilter(Quality.filter());
-			}
 			all.push({data: one, light: light, x: one.at[0], y: one.at[1], z: one.at[2], shade: 0.0, worth: 0.0});
 		}
+		apply();
 		show(0, Horde.shared.hero_start[0], Horde.shared.hero_start[2], []);
+	}
+
+	/** Lights the hall as Quality has it. Where the nearest cast, they are chosen anew. **/
+	public function apply() {
+		final highlights = Quality.text("highlights"), hero = Keep.shared.hero_light, size = Std.int(Quality.number("shadowmap"));
+		nearest = Quality.text("lights.others") == "nearest";
+		casting = Std.int(Quality.number("casting")) - (Quality.text("lights.self") == "shadows" ? 1 : 0);
+		own.setShadowCasting(hero.casts && Quality.text("lights.self") == "shadows");
+		own.setShadowMapSize(size);
+		own.setShadowFilter(Quality.filter());
+		own.setIntensity(Quality.text("lights.self") == "none" ? 0 : hero.intensity * strength);
+		own.setSpecular(highlights == "none" ? 0 : 1);
+		for (one in all) {
+			final light = one.light, kind = one.data.kind;
+			light.setSpecular(highlights == "all" || highlights != "none" && (kind == "spell" || highlights == "torches" && kind == "torch") ? 1 : 0);
+			light.setShadowCasting(one.data.casts && Quality.text("lights.others") == "shadows");
+			light.setShadowMapSize(size);
+			light.setShadowFilter(Quality.filter());
+			light.setShadowStrength(1);
+			one.shade = 0;
+		}
+		chosen = [];
+		waited = CHOICE;
+		fresh = true;
 	}
 
 	/** Moves and flickers the lights as of the fight's seconds, the hero's own to the hero, who is at (`x`, `z`), among the monsters. **/
@@ -142,9 +159,10 @@ class Lights {
 				one.light.setShadowFilter(Quality.filter());
 				one.light.setShadowCasting(true);
 			}
-			one.shade = Math.min(1, one.shade + Math.max(delta, 0.001) / FADE);
+			one.shade = fresh ? 1 : Math.min(1, one.shade + Math.max(delta, 0.001) / FADE);
 			one.light.setShadowStrength(one.shade);
 		}
+		fresh = false;
 	}
 
 	// Chooses the lights that make up the most of what lights the hero and each monster in view, and then those nearest the hero.

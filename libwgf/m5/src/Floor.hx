@@ -70,8 +70,8 @@ class Floor {
 			}
 	}
 
-	/** Has an item, or gold where it is null, fall around a place. **/
-	public function drop(item:Null<Carried>, gold:Int, x:Float, z:Float):Lying {
+	/** Has an item, or gold where it is null, fall around a place, or exactly there. **/
+	public function drop(item:Null<Carried>, gold:Int, x:Float, z:Float, exactly = false):Lying {
 		final piles = Table.shared.gold, name = item != null ? Table.item(item).model : gold >= piles.many.from ? piles.many.model : piles.model;
 		final look = Table.shared.models[name], model = Model.create(Table.alone(name)), actor = Actor.create();
 		// What is held, and a body's clothes, lie on their flat side, the rest stands. It is drawn around its place, on the floor.
@@ -94,7 +94,7 @@ class Floor {
 		model.setParent(actor);
 		actor.setRotation(0, Rng.GLOBAL.nextRange(0, 2 * Math.PI), 0);
 		actor.setParent(layer);
-		final spot = clear(x, z), one = new Lying(item, gold, model, actor, Math.max(0.25, Math.min(radius, 0.5)), spot.x, spot.z, x, z);
+		final spot = exactly ? {x: x, z: z} : clear(x, z), one = new Lying(item, gold, model, actor, Math.max(0.25, Math.min(radius, 0.5)), spot.x, spot.z, x, z);
 		all.push(one);
 		place(one);
 		return one;

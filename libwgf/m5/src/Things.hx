@@ -135,12 +135,17 @@ class Things {
 	public function start() {
 		for (thing in all) {
 			for (state in Table.shared.things[thing.id].states)
-				if (Quality.metal < 1) {
-					final mesh = Table.mesh(state.model);
-					for (slot in 0...mesh.getMaterialCount())
-						mesh.getMaterial(slot).setFloat("metallic", Quality.metal);
-				}
+				Room.dull(Table.mesh(state.model));
 			thing.enter(thing.state);
+		}
+	}
+
+	/** Draws them as Quality has it. **/
+	public function apply() {
+		for (thing in all) {
+			thing.model.setMaxShadows(Std.int(Quality.number("max_shadows")));
+			for (state in Table.shared.things[thing.id].states)
+				Room.dull(Table.mesh(state.model));
 		}
 	}
 

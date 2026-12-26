@@ -79,6 +79,13 @@ class Fighter extends Hero {
 		return heals || fills;
 	}
 
+	/** Has the settings' look on every model of it. **/
+	public function apply() {
+		dress(body);
+		for (model in held)
+			dress(model);
+	}
+
 	override function start() {
 		paint(body);
 		super.start();
