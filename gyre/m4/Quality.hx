@@ -90,6 +90,7 @@ class Quality {
 			case "simple": Simple;
 			default: Full;
 		}
+		graphics.bloomEnabled = word("bloom") == "on";
 	}
 
 	/** Returns the settings for the timed run's line, the level's name with them.

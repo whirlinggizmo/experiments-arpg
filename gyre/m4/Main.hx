@@ -224,6 +224,15 @@ class KeepScene extends ZombieFight {
 		ambient.skyColor = ambient.groundColor = Data.color(keep.ambient.color);
 		ambient.intensity = keep.ambient.intensity;
 		lamps = new Lamps(world, quality);
+		// How the hall's picture is finished. An option of a value's name tries another.
+		var config = application.config, bloom = keep.bloom, grading = keep.grading;
+		world.exposure = config.getFloat("exposure", keep.exposure);
+		world.bloomStrength = config.getFloat("bloom_strength", bloom.strength);
+		world.bloomThreshold = config.getFloat("bloom_threshold", bloom.threshold);
+		world.bloomRadius = config.getFloat("bloom_radius", bloom.radius);
+		world.contrast = config.getFloat("contrast", grading.contrast);
+		world.saturation = config.getFloat("saturation", grading.saturation);
+		world.colorFilter = Data.color(grading.filter);
 		world.camera.fieldOfView = lens.fieldOfView = .87;
 		world.camera.near = lens.near = .3;
 		world.camera.far = lens.far = 120;

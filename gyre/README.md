@@ -74,7 +74,8 @@ desk, and over 30 at Medium on the laptop. The ranges are over three runs of eac
 
 The desk's frames wait for the display, so 60 is a limit and not what it could draw. The laptop is held back by its GPU. The blood and the soot,
 the smoke, the dust and the spray are drawn. High lays the stains on in the surfaces' shader, and Low and Medium cut the floor under them. Bloom
-and grading aren't drawn yet, so these times are without them. A measured run leaves out the blade's trail, the health bar and the
+is off at every level of assets/graphics.json, and the grading changes nothing at the values of assets/m4.json, so these times are without them.
+`?bloom=on` draws it, which took about 2 ms more a frame at Medium on the laptop. A measured run leaves out the blade's trail, the health bar and the
 figures. High on the laptop and M4's native build aren't timed.
 
 A game starts behind a cover, which names a file that fails to load. Behind it the scene draws once what the fight draws later, so no shader is

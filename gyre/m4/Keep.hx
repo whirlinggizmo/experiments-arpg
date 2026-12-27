@@ -61,6 +61,9 @@ typedef KeepData = {
 	hero_start:Array<Float>,
 	swap_every_seconds:Float,
 	monsters:Array<ZombieData>,
+	exposure:Float,
+	bloom:{strength:Float, threshold:Float, radius:Float},
+	grading:{contrast:Float, saturation:Float, filter:String},
 	decals:{
 		most:Int,
 		reach:Float,
