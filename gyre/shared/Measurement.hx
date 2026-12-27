@@ -43,6 +43,9 @@ class Measurement {
 		#if js
 		// A page's runner waits for the line here.
 		js.Syntax.code("globalThis.helixResult = null");
+		#else
+		// The desk's display is 1920 by 1080, the size a run is measured at. A run's line has the size it was drawn at.
+		application.window.requestFullscreen(true);
 		#end
 	}
 
