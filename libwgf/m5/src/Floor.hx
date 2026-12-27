@@ -91,6 +91,8 @@ class Floor {
 		} else
 			model.setPosition(-cx, -low.y, -cz);
 		model.setShadowCasting(false);
+		// Blood goes under it.
+		model.setMaxDecals(0);
 		model.setParent(actor);
 		actor.setRotation(0, Rng.GLOBAL.nextRange(0, 2 * Math.PI), 0);
 		actor.setParent(layer);

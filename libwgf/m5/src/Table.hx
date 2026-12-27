@@ -114,6 +114,7 @@ class Table {
 	public static final shared:TableData = haxe.Json.parse(haxe.Resource.getString("items"));
 
 	static final meshes:Map<String, Mesh> = [];
+	static final merged:Map<String, Mesh> = [];
 
 	/** Begins to load every model, so that nothing is waited for in the fight, and logs an error for each name that isn't in the table. **/
 	public static function load() {
@@ -142,9 +143,18 @@ class Table {
 	public static function mesh(model:String):Mesh
 		return file(shared.models[model].file);
 
-	/** Returns the mesh of a model that isn't worn, for the floor and the inventory: a garment's without anyone in it. **/
-	public static function alone(model:String):Mesh
-		return file(shared.models[model].alone ?? shared.models[model].file);
+	/**
+		Returns the mesh of a model that isn't worn, for the floor and the inventory: a garment's without anyone in it. It is one part where
+		its materials differ in color alone, so that many on the floor take fewer draws.
+	**/
+	public static function alone(model:String):Mesh {
+		final path = shared.models[model].alone ?? shared.models[model].file;
+		if (!merged.exists(path)) {
+			merged[path] = Mesh.createMerged([file(path)], cast 0);
+			Loads.add('$path in one', merged[path]);
+		}
+		return merged[path];
+	}
 
 	static function file(path:String):Mesh {
 		if (!meshes.exists(path))

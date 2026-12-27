@@ -18,6 +18,7 @@ class Warm {
 			for (look in Table.names(Table.shared.models)) {
 				final lies = Model.create(Table.alone(look)), held = Model.create(Table.mesh(look));
 				lies.setShadowCasting(false);
+				lies.setMaxDecals(0);
 				Quality.dress(held, "self");
 				held.setDecalLayer(Blood.BODIES);
 				// One of the two is outlined, each kind of material so by one model or another.
