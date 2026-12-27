@@ -18,7 +18,7 @@ import wgf.*;
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `smoke=0`, `dust=0` and `marker=0` leave out the torches' smoke, the dead's dust, and the marker under the hero;
-	`loot` scatters that many items around the hero at the start; `lay` puts the items it names, by commas, by the hero; `carry` has the hero carry those it names; `bag=1` starts with the inventory open;
+	`loot` scatters that many items around the hero at the start; `lay` puts the items it names, by commas, by the hero; `carry` has the hero carry those it names; `labels=0` starts with the labels hidden; `bag=1` starts with the inventory open;
 	`seed` has chance go the same way in each run;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
@@ -181,6 +181,7 @@ class Main {
 		hero.launch = (skill, x, z) -> shots.launch(skill, hero, x, z);
 		circle = ring();
 		bag = new Bag(pack, item -> floor.drop(item, 0, hero.x, hero.z), item -> hero.drink(item));
+		labelled = App.getOptionInt("labels", 1) == 1;
 		bag.open = App.getOptionInt("bag", 0) == 1;
 		if (App.getOptionInt("marker", 1) == 1)
 			marker = new Marker(hero);
