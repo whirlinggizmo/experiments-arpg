@@ -265,8 +265,9 @@ shared by name:
   `grading.filter`. Then the contrast is on the brightness `Y = 0.2126 r + 0.7152 g + 0.0722 b`, about a middle gray of 0.18:
   `Y2 = 0.18 * (Y / 0.18)^contrast`, and `c` is multiplied by `Y2 / Y`. Then the saturation: `c = Y2 + (c - Y2) * saturation`. Then `c` is cut to
   0 to 1, not before, and encoded as sRGB. At 1, 1 and white it changes nothing.
-- **A light** is a point light at `at`, its `intensity` in candelas, with the falloff and the `range` of glTF's KHR_lights_punctual. A `kind` says what it is
-  from, which a level's `highlights` goes by.
+- **A light** is a point light at `at`, its `intensity` in candelas, with the falloff
+  `(1 - (d / range)^4)^2 / d^2`, clamped to 0 past the `range`: glTF's KHR_lights_punctual, its window squared. Within 0.1 m of the
+  light, each engine may limit it in its own way. A `kind` says what it is from, which a level's `highlights` goes by.
 - **A flame's intensity** at `t` seconds is `intensity * (1 - depth / 2 * (1 + sin(2 pi s) * sin(2 pi (1.7 s + phase))))`, where `s = t * rate + phase`.
 - **A spell light** goes around `at` at its height: at `t` it is at `(x + radius * cos a, z + radius * sin a)`, where
   `a = 2 pi (t / seconds + phase)` of its `path`. A negative `seconds` goes the other way.
