@@ -26,6 +26,7 @@ class Main {
 		var application = new Application({title: "Gyre: ARPG M4", designWidth: 1280, designHeight: 720});
 		// A file that fails is listed over the cover.
 		application.failedLoadsDisplayed = true;
+		application.defaultFontHandle = application.resources.loadFontData("assets/JetBrainsMono.ttf", 20);
 		application.run(new Levels());
 	}
 }

@@ -47,6 +47,8 @@ class Assets {
 					add('models/horde/$detail/${one.body}/$part.glb');
 		SuiteAssets.copy(into, files);
 		File.copy("../shared/atlas.gltf", '$into/assets/models/horde/atlas.gltf');
+		for (file in ["JetBrainsMono.ttf", "JetBrainsMono-OFL.txt"])
+			File.copy('../shared/$file', '$into/assets/$file');
 	}
 }
 #end

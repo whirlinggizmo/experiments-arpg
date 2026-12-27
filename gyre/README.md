@@ -36,6 +36,7 @@ node tools/run_web.cjs gyre/m1/web --out gyre/results.jsonl   # from the reposit
   setting's name as an option changes that one (`?quality=medium&shadowmap=1024`).
 - [shared](shared/): what the milestones share: the fight with its hero, monsters and room, the zombies of M3 and M4 with what they wear,
   the measurement, the assets copied, the warped turn.
+  Its text is in JetBrains Mono (JetBrainsMono.ttf, printable ASCII, under the SIL Open Font License beside it), the font of the libwgf version's.
 
 M3 is accepted on the desk machine by its means, not by its 95th percentiles, which docs/SPEC.md also asks for (helix-gyre 7fc50252, four runs
 of each in [results.jsonl](results.jsonl), the laptop's at e5f2f0ba). The ranges are over the runs, in milliseconds, and animation and skins are the sum of the two parts'
