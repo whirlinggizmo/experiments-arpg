@@ -62,22 +62,27 @@ At 7fc50252 it held 25.7 to 26.4: by its GPU's own timer the zombies' pass into 
 The desk's runs had the machine to themselves. Earlier ones of the same build, beside other work, were slower: native frames at 600 of 13.4-13.9 with
 95th percentiles of 18.2-19.5, and the page's at 300 from 8.8 to 12.9.
 
-M4 holds its bar on both machines' pages at 1920x1080, with 50 zombies and 79 to 84 lights in view on average: 60 frames a second at High on the
-desk, and over 30 at Medium on the laptop. The ranges are over three runs of each in [results.jsonl](results.jsonl), at helix-gyre 47baf5d6:
+M4 holds its bar on both machines at 1920x1080, with 50 zombies and 79 to 85 lights in view on average: 60 frames a second at High on the
+desk, as a page and natively, and over 30 at Medium on the laptop. The ranges are over three runs of each in [results.jsonl](results.jsonl), at
+helix-gyre 4c5c2851:
 
 | Machine, level | Frames a second | Main thread, ms |
 | --- | --- | --- |
-| Desk, High | 60.0 | 7.8-7.9 |
-| Desk, Medium | 60.0 | 6.6-7.3 |
-| Desk, Low | 60.0 | 6.3-6.9 |
-| Laptop, Medium | 31.8-32.3 | 6.5-6.8 |
-| Laptop, Low, at 0.75 of the size | 53.4-53.9 | 5.6-5.7 |
+| Desk, page, High | 60.0 | 8.0 |
+| Desk, page, Medium | 60.0 | 7.1-7.3 |
+| Desk, page, Low | 60.0 | 6.5-7.5 |
+| Desk, native, High | 59.9 | 7.1-7.8 |
+| Desk, native, Medium | 59.9 | 6.6-6.9 |
+| Desk, native, Low | 59.9 | 6.6-6.8 |
+| Laptop, page, Medium | 33.3-33.4 | 6.5-6.8 |
+| Laptop, page, Low, at 0.75 of the size | 59.7-60.0 | 5.5-5.9 |
 
 The desk's frames wait for the display, so 60 is a limit and not what it could draw. The laptop is held back by its GPU. The blood and the soot,
 the smoke, the dust and the spray are drawn. High lays the stains on in the surfaces' shader, and Low and Medium cut the floor under them. Bloom
 is off at every level of assets/graphics.json, and the grading changes nothing at the values of assets/m4.json, so these times are without them.
 `?bloom=on` draws it, which took about 2 ms more a frame at Medium on the laptop. A measured run leaves out the blade's trail, the health bar and the
-figures. High on the laptop and M4's native build aren't timed.
+figures. High on the laptop isn't timed. A native run is full screen, and
+was timed on a desktop without anything else drawing: with a browser and another application beside it, it held 58.3 to 59.0.
 
 A game starts behind a cover, which names a file that fails to load. Behind it the scene draws once what the fight draws later, so no shader is
 compiled during it: a stain on a wall that opens, that wall's shadow, the blade's trail and a drop of the spray. A measured run does the same,
