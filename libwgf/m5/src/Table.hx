@@ -7,6 +7,7 @@ typedef Look = {
 	?hold:String,
 	?wear:String,
 	?alone:String,
+	?low:String,
 	?hinge:String,
 	?lid:String,
 	?wants:String
@@ -121,6 +122,7 @@ class Table {
 		for (name in shared.models.keys()) {
 			mesh(name);
 			alone(name);
+			lying(name);
 		}
 		for (id => item in shared.items)
 			known('item $id', item.model);
@@ -147,8 +149,16 @@ class Table {
 		Returns the mesh of a model that isn't worn, for the floor and the inventory: a garment's without anyone in it. It is one part where
 		its materials differ in color alone, so that many on the floor take fewer draws.
 	**/
-	public static function alone(model:String):Mesh {
-		final path = shared.models[model].alone ?? shared.models[model].file;
+	public static function alone(model:String):Mesh
+		return whole(shared.models[model].alone ?? shared.models[model].file);
+
+	/** Returns the mesh a model lies on the floor as: the light one where the settings' detail is low. **/
+	public static function lying(model:String):Mesh {
+		final low = shared.models[model].low;
+		return low != null && Quality.starts("detail") == "low" ? whole(low) : alone(model);
+	}
+
+	static function whole(path:String):Mesh {
 		if (!merged.exists(path)) {
 			merged[path] = Mesh.createMerged([file(path)], cast 0);
 			Loads.add('$path in one', merged[path]);

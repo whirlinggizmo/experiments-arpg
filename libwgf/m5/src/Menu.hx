@@ -10,12 +10,13 @@ class Menu {
 		{name: "lights.others", says: "Hall's lights"},
 		{name: "casting", says: "Shadow lights"},
 		{name: "max_shadows", says: "Shadows on a thing"},
+		{name: "item_lights", says: "Lights on items"},
 		{name: "shadows.self", says: "Hero's shadow"},
 		{name: "shadows.others", says: "Monsters' shadows"},
 		{name: "shadowmap", says: "Shadow detail"},
 		{name: "shadowfilter", says: "Shadow edges"},
 		{name: "highlights", says: "Highlights"},
-		{name: "detail", says: "Monsters' detail"},
+		{name: "detail", says: "Models' detail"},
 		{name: "decals", says: "Blood and soot"},
 		{name: "bloom", says: "Glow"}
 	];
@@ -56,7 +57,7 @@ class Menu {
 		if (advanced)
 			settings();
 		// A line in any case, so that nothing moves from under the mouse.
-		Ui.label(finding ? "The next start finds the best level, by playing each briefly." : Quality.isWaiting() ? "Smooth edges and monsters' detail wait for the next start." : "Changes show at once and are kept.",
+		Ui.label(finding ? "The next start finds the best level, by playing each briefly." : Quality.isWaiting() ? "Smooth edges and models' detail wait for the next start." : "Changes show at once and are kept.",
 			0);
 		Ui.separator();
 		Ui.beginBox("ways", UiDirection.ROW);
@@ -80,7 +81,7 @@ class Menu {
 		Ui.beginGrid("settings", 4);
 		Ui.setAlign(UiAlign.START, UiAlign.CENTER);
 		for (row in ROWS) {
-			final offers = Quality.offers(row.name), is:Dynamic = Lambda.has(["scale", "msaa", "casting", "max_shadows", "shadowmap"],
+			final offers = Quality.offers(row.name), is:Dynamic = Lambda.has(["scale", "msaa", "casting", "max_shadows", "item_lights", "shadowmap"],
 				row.name) ? (Quality.number(row.name) : Dynamic) : Quality.text(row.name);
 			final at = offers.indexOf(is);
 			Ui.label(row.says, 0);
@@ -98,7 +99,7 @@ class Menu {
 		return switch name {
 			case "scale": '${Math.round(value * 100)}%';
 			case "msaa": value == 0 ? "Off" : '${value}x';
-			case "casting" | "max_shadows" | "shadowmap": '$value';
+			case "casting" | "max_shadows" | "item_lights" | "shadowmap": '$value';
 			default: title(value);
 		};
 

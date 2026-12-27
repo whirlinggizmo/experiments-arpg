@@ -2,13 +2,10 @@ import wgf.*;
 
 /**
 	Draws behind the cover, once, what the waiting hall hasn't but the fight will: every item as it lies and as it is held, the outlines, and what the
-	skills launch and burn. A shader first drawn in the fight holds its frame up. The burning ground comes later than the rest, as its light has libwgf
-	draw all that it reaches with other shaders, and both kinds are needed.
+	skills launch and burn. A shader first drawn in the fight holds its frame up. libwgf builds those of all that is in the hall with these there, which
+	are all that the fight needs: the shaders for whatever else may change are three times as many, and keep the player waiting.
 **/
 class Warm {
-	/** The frame at which the fire comes. **/
-	static inline final FIRE = 10;
-
 	static final models:Array<Model> = [];
 
 	/** Goes on for a frame of the warm-up, the first of which is 1. **/
@@ -16,7 +13,7 @@ class Warm {
 		if (frame == 1) {
 			var i = 0;
 			for (look in Table.names(Table.shared.models)) {
-				final lies = Model.create(Table.alone(look)), held = Model.create(Table.mesh(look));
+				final lies = Model.create(Table.lying(look)), held = Model.create(Table.mesh(look));
 				lies.setShadowCasting(false);
 				lies.setMaxDecals(0);
 				Quality.dress(held, "self");
@@ -34,8 +31,9 @@ class Warm {
 			hero.body.setOutline(Outline.VISIBLE);
 			if (monster != null)
 				monster.body.setOutline(Outline.VISIBLE);
-		} else if (frame == FIRE)
 			shots.warm(Table.shared.skills.iterator(), hero);
+			layer.prepareShaders(Layer3dChangeFlag.NONE);
+		}
 	}
 
 	/** Takes it all away. **/

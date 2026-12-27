@@ -281,7 +281,7 @@ shared by name:
   casting, so a new one waits for its place. The characters, the props and the walls inside the hall cast; the floor,
   the outer walls, the torches' holders and the candles don't.
 - **The graphics levels** are low, medium and high, a set of settings each: the 3D scene's scale, the samples a pixel, which lights cast shadows
-  and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
+  and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), how many lights light each item on M5's floor, the strongest there, which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
   there is bloom, how decals are drawn, and the monsters' models. High is everything at its best. Bloom is off at every level until something glows, such as a spell's
   bolt. Lights and shadows have an entry each for the player, the other players (from M7), and
   the rest. The levels are in assets/graphics.json, read as the game starts. A level changes what is drawn alone, never the fight.
@@ -363,7 +363,7 @@ It is M4's hall and fight, with these. Its data is assets/items.json, and no ite
   swapped in the data alone. The file always exists: where the suite lacks the right model the closest stands in, and `wants` says
   what for. A key or a file that isn't there is an error at the load, never a silent gap. The same model lies on the floor, is held
   or worn, and is the inventory's picture, but what is worn with a head or limbs in it: `alone` is that one's garment by itself, for the floor and the
-  picture.
+  picture. `low` is the same model with fewer triangles, which lies on the floor where the graphics level's `detail` is low; the picture is the full one's.
 - **Held and worn.** `hold` is the node of the hero's skeleton a model goes under, as it is: grip_r, grip_l or shield_l. `wear` is the part
   of the hero it replaces, skinned to the hero's skeleton; an empty slot has the part `bare` names. The hero's body is in parts for it, and the sword no longer part of the body. A weapon's trail follows
   its own length. A weapon's `kind` names its attack and its idle in `weapon_kinds`: every melee weapon has the sword's swings, and a

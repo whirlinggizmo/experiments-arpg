@@ -138,6 +138,11 @@ needs a thrust, and its plain round shields, small axe, second dagger and second
 What is worn has the head or the limbs in it. A hood, a helm and a body's clothes are there without them too, for the floor and the inventory's
 picture, which assets/items.json names as `alone`.
 
+What lies on the floor is a few dozen pixels wide, so each item, and each pile of gold, has a light model too, `low` in assets/items.json: about 200
+triangles, or up to 900 where so few lose the shape, with the full model's materials and image files. They are in assets/items/low/, made by
+
+    blender -b --factory-startup --python tools/build_floor_items.py -- assets
+
 ## The horde's parts
 
 assets/models/horde/ holds M3's zombies in parts, for each detail (low, high) and body (female, male), each on its body's whole skeleton, and

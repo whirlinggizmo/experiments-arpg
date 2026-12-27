@@ -97,10 +97,10 @@ class Main {
 	static var measurement:Null<Measurement> = null;
 
 	/**
-		A stopgap, by count and not by state: a page leaves a model out until libwgf's own shader for it is linked, and libwgf doesn't say yet when it left one
-		out. The rest, as the zombies' shader and the particles', is made in the first frame that draws it, which is one of these.
+		The frames behind the cover that draw what libwgf doesn't count among the shaders it waits for: the application's own, the particles', the
+		trails' and the outlines'. The cover stays until the rest are built too.
 	**/
-	static inline final WARMING_FRAMES = 20;
+	static inline final SAMPLED = 5;
 
 	// The items a timed run lays out, and how far from the hero (docs/SPEC.md).
 	static inline final TIMED_ITEMS = 200;
@@ -222,6 +222,7 @@ class Main {
 		lights.apply();
 		room.apply();
 		things.apply();
+		floor.apply();
 		blood.apply();
 		hero.apply();
 		for (zombie in zombies)
@@ -302,7 +303,7 @@ class Main {
 				streak.setLife(1);
 				streak.setEmitting(true);
 			}
-		} else if (stage == WARMING && ++warmed > WARMING_FRAMES) {
+		} else if (stage == WARMING && ++warmed > SAMPLED && Render.getWaitingCount() == 0) {
 			stage = WAITING;
 			Warm.end(hero, zombies[0], shots);
 			if (streak != null)

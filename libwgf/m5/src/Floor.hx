@@ -73,7 +73,7 @@ class Floor {
 	/** Has an item, or gold where it is null, fall around a place, or exactly there. **/
 	public function drop(item:Null<Carried>, gold:Int, x:Float, z:Float, exactly = false):Lying {
 		final piles = Table.shared.gold, name = item != null ? Table.item(item).model : gold >= piles.many.from ? piles.many.model : piles.model;
-		final look = Table.shared.models[name], model = Model.create(Table.alone(name)), actor = Actor.create();
+		final look = Table.shared.models[name], model = Model.create(Table.lying(name)), actor = Actor.create();
 		// What is held, and a body's clothes, lie on their flat side, the rest stands. It is drawn around its place, on the floor.
 		model.getBoundsMin(low);
 		model.getBoundsMax(high);
@@ -93,6 +93,7 @@ class Floor {
 		model.setShadowCasting(false);
 		// Blood goes under it.
 		model.setMaxDecals(0);
+		model.setMaxLights(Std.int(Quality.number("item_lights")));
 		model.setParent(actor);
 		actor.setRotation(0, Rng.GLOBAL.nextRange(0, 2 * Math.PI), 0);
 		actor.setParent(layer);
@@ -101,6 +102,11 @@ class Floor {
 		place(one);
 		return one;
 	}
+
+	/** Draws them as Quality has it. **/
+	public function apply()
+		for (one in all)
+			one.model.setMaxLights(Std.int(Quality.number("item_lights")));
 
 	public function remove(one:Lying) {
 		all.remove(one);
