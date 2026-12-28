@@ -16,6 +16,10 @@ class Quality {
 	/** Gets every setting by its name, an entry's after its setting's: `shadows.others`. */
 	public final settings = new haxe.DynamicAccess<Dynamic>();
 
+	/** Gets the most lights that light a pixel, `hall_lights`, or null for every light that reaches it: at the high level, unless the option is
+		given, as the file's 8 there is libwgf's most. */
+	public final lightLimit:Null<Int>;
+
 	/** Gets the props' metalness, as a part of their files'. */
 	public var metal(get, never):Float;
 
@@ -46,6 +50,7 @@ class Quality {
 				mixed = true;
 			}
 		level = mixed ? "custom" : name;
+		lightLimit = name == "high" && !config.hasOption("hall_lights") ? null : Std.int(number("hall_lights"));
 	}
 
 	/** Returns a setting that is a word.
@@ -85,6 +90,7 @@ class Quality {
 			case "softer": Softer;
 			default: Soft;
 		}
+		graphics.maxLightsPerPixel = lightLimit;
 		graphics.decalQuality = switch word("decals") {
 			case "none": None;
 			case "simple": Simple;
@@ -99,8 +105,8 @@ class Quality {
 	public function describe():Dynamic {
 		var all = settings.copy();
 		all.set("quality", level);
-		// Every light that reaches a pixel lights it (docs/SPEC.md, "The still test").
-		all.set("lights_a_piece", 0);
+		// 0 where every light that reaches a pixel lights it (docs/SPEC.md, "The still test").
+		all.set("lights_a_piece", lightLimit == null ? 0 : lightLimit);
 		return all;
 	}
 
