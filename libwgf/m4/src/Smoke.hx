@@ -21,9 +21,12 @@ class Smoke {
 
 	/** Creates them; `torches` are where they burn. **/
 	public function new(layer:Layer3d, torches:Array<{at:Array<Float>, yaw:Null<Float>}>) {
-		final picture = Loads.texture("keep/Smoke.png"), smoke = Keep.shared.smoke, dust = Keep.shared.dust;
-		// For looking at the scene without them.
-		if (App.getOptionInt("smoke", 1) == 1)
+		// For looking at the scene without them, as the still test does.
+		final still = App.getOptionInt("still", 0) == 1, smoky = App.getOptionInt("smoke", 1) == 1 && !still, dusty = App.getOptionInt("dust", 1) == 1 && !still;
+		final smoke = Keep.shared.smoke, dust = Keep.shared.dust;
+		// The picture is loaded only where something has it.
+		final picture:Texture = smoky || dusty ? Loads.texture("keep/Smoke.png") : cast 0;
+		if (smoky)
 			for (i => torch in torches) {
 				final emitter = puffs(layer, picture, smoke, i);
 				emitter.setRate(smoke.rate);
@@ -36,7 +39,7 @@ class Smoke {
 				plumes.push({emitter: emitter, at: torch.at, yaw: torch.yaw});
 			}
 		dusts = [
-			for (i in 0...(App.getOptionInt("dust", 1) == 1 ? PUFFS : 0)) {
+			for (i in 0...(dusty ? PUFFS : 0)) {
 				final emitter = puffs(layer, picture, dust, 100 + i);
 				emitter.setMax(dust.count * 2);
 				emitter.setSpawnBox(dust.around, 0.02, dust.around);
@@ -45,7 +48,8 @@ class Smoke {
 				emitter;
 			}
 		];
-		Resource.release(picture);
+		if (smoky || dusty)
+			Resource.release(picture);
 	}
 
 	static function puffs(layer:Layer3d, picture:Texture, look:Keep.Puffs, seed:Int):Emitter3d {

@@ -56,6 +56,10 @@ class Gore {
 		monster.mark(value(index, side, level));
 	}
 
+	/** Bloodies the `index`th monster as much as `level`, of 7, on a `side`, for the still test. **/
+	public function wound(monster:Monster, index:Int, side:Int, level:Int)
+		monster.mark(level > 0 ? value(index, side, level) : 0);
+
 	static function value(index:Int, side:Int, level:Int):Float
 		return level + (MOST + 1) * (side + SIDES * (index % NUMBERS));
 

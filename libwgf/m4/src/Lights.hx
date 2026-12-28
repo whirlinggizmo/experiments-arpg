@@ -27,6 +27,10 @@ class Lights {
 	final strength:Float;
 	// How many of the hall's lights cast at once where the nearest do: the setting's, but the hero's own.
 	var casting = 0;
+
+	/** Whether the lights that cast stay as they are chosen, as in a view of the still test. **/
+	public var held = false;
+
 	var chosen:Array<Lamp> = [];
 	var waited = CHOICE;
 	// Whether the settings are new: the first shadows chosen don't fade in.
@@ -103,7 +107,7 @@ class Lights {
 			}
 			one.light.setIntensity(data.intensity * share);
 		}
-		if (nearest)
+		if (nearest && !held)
 			shadow(Math.max(0, Math.min(seconds - last, 0.1)), x, z, monsters);
 		last = seconds;
 	}

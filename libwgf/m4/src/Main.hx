@@ -14,6 +14,7 @@ import wgf.*;
 	`sided=2` draws the hero's back faces too;
 	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `smoke=0`, `dust=0` and `marker=0` leave out the torches' smoke, the dead's dust, and the marker under the hero;
 	`hx` and `hz` start the hero at another place;
+	`still=1` is the still test (docs/SPEC.md) in place of the fight, timed with `measure=1`; `view` stays at one of its views, from 0, at its `frame` (60), for a picture;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
 
 	Probes: m4.ready (1 once the hall is seen, and waits for a click or a key, but in a run that plays itself), m4.chasing, m4.attacking, m4.alive, m4.attacks, m4.landed, m4.deaths (the attacks
@@ -60,6 +61,8 @@ class Main {
 	static var frames = 0;
 	static var spray:Spray;
 	static var measurement:Null<Measurement> = null;
+	// The still test, in place of the fight, or null.
+	static var still:Null<Still> = null;
 
 	/**
 		The frames behind the cover that draw what libwgf doesn't count among the shaders it waits for: the application's own, the particles', the
@@ -71,6 +74,7 @@ class Main {
 	static final from = new Vec3();
 	static final along = new Vec3();
 	static final view = new Vec4();
+	static final corners = [for (_ in 0...4) new Vec3()];
 	static final rayActors:Array<Actor> = [0];
 	static final rayHits:Array<Float> = [for (_ in 0...7) 0.0];
 
@@ -95,13 +99,21 @@ class Main {
 		Asset.setHost("assets");
 		final measured = App.getOptionInt("measure", 0) == 1;
 		final horde = Horde.shared.monsters, count = Std.int(Math.min(App.getOptionInt("monsters", 50), horde.length));
-		scripted = measured || Quality.trying != null || App.getOptionInt("script", 0) == 1;
+		final stills = App.getOptionInt("still", 0) == 1;
+		scripted = measured || stills || Quality.trying != null || App.getOptionInt("script", 0) == 1;
 		// Chance is the same in every run that plays itself.
 		if (scripted)
 			Rng.GLOBAL.setSeed(1);
-		if (measured)
-			measurement = new Measurement("M4", App.hasOption("machine") ? App.getOption("machine") : "desk", {monsters: count}, Quality.named());
-		Debug.setFpsVisible(!measured);
+		if (measured) {
+			final settings = Quality.named();
+			// The most lights that light one piece of the hall (docs/SPEC.md, "The still test").
+			if (stills)
+				settings.lights_a_piece = Std.int(Quality.number("hall_lights"));
+			measurement = new Measurement("M4", App.hasOption("machine") ? App.getOption("machine") : "desk", {monsters: count}, settings);
+			if (stills)
+				measurement.lookFrom(Still.data.views.length, Still.data.settle_frames, Still.data.timed_frames);
+		}
+		Debug.setFpsVisible(!measured && !stills);
 		Render.setClearColor(Data.color(Keep.shared.background));
 
 		layer = Layer3d.create();
@@ -135,9 +147,9 @@ class Main {
 		hero.unhurt = scripted;
 		Quality.dress(hero.body, "self");
 		hero.body.setDecalLayer(Blood.BODIES);
-		if (App.getOptionInt("marker", 1) == 1)
+		if (App.getOptionInt("marker", 1) == 1 && !stills)
 			marker = new Marker(hero);
-		hero.trailed = App.getOptionInt("trail", measured ? 0 : 1) == 1;
+		hero.trailed = App.getOptionInt("trail", measured || stills ? 0 : 1) == 1;
 		wardrobe = new Wardrobe(count, Quality.text("detail"));
 		for (i in 0...count) {
 			final zombie = new Zombie(layer, wardrobe, clips[horde[i].body], monsters, i,
@@ -162,6 +174,8 @@ class Main {
 		// The fight and its physics wait until it is PLAYING. What moves by itself, as the flames and the idle poses, goes on.
 		Loop.setTimeScale(0);
 		Probe.setValue("m4.ready", 0);
+		if (stills)
+			still = new Still(hero, zombies, blood, gore, App.getOptionInt("view", -1), App.getOptionInt("frame", 60));
 	}
 
 	static function file(body:String, name:String):Mesh
@@ -184,6 +198,8 @@ class Main {
 	}
 
 	static function tick() {
+		if (still != null)
+			return;
 		final delta = Loop.getTickDeltaTime();
 		final swing = data.hero.swing;
 		control(delta);
@@ -238,7 +254,9 @@ class Main {
 		// A run that plays itself doesn't wait.
 		if (stage == WAITING && (scripted || isStarted())) {
 			stage = PLAYING;
-			Loop.setTimeScale(1);
+			// Nothing of the still test is simulated.
+			if (still == null)
+				Loop.setTimeScale(1);
 			pressing = !scripted;
 		}
 	}
@@ -263,6 +281,23 @@ class Main {
 			gore.dress(zombie.body, zombie.skin);
 			gore.begin(zombie, i);
 		}
+		if (still != null)
+			still.start();
+	}
+
+	// A frame of the still test: the next view's or frame's poses, and the lights at its time.
+	static function hold() {
+		final moved = still.next();
+		// The lights that cast are chosen once for a view.
+		if (moved) {
+			lights.apply();
+			lights.held = false;
+		}
+		lights.show(still.seconds, hero.x, hero.z, monsters);
+		lights.held = true;
+		(camera : Actor).getWorldPosition(from);
+		room.show(Still.STEP, from, hero.x, hero.y, hero.z);
+		flames.show(Still.STEP, hero.x, hero.z, room);
 	}
 
 	static function frame() {
@@ -274,15 +309,21 @@ class Main {
 			waited += Loop.getFrameDeltaTime();
 		if (ready) {
 			final started = haxe.Timer.stamp();
-			hero.show(Loop.getFrameDeltaTime());
-			lights.show(waited + (stage == PLAYING ? (ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime() : 0), hero.x, hero.z, monsters);
-			(camera : Actor).getWorldPosition(from);
-			room.show(Loop.getFrameDeltaTime(), from, hero.x, hero.y, hero.z);
-			if (marker != null)
-				marker.show(Loop.getFrameDeltaTime());
-			blood.show(Loop.getFrameDeltaTime());
-			smoke.show(hero.x, hero.z, room);
-			flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
+			if (still != null && stage == PLAYING)
+				hold();
+			else if (still == null)
+				hero.show(Loop.getFrameDeltaTime());
+			if (still == null)
+				lights.show(waited + (stage == PLAYING ? (ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime() : 0), hero.x, hero.z, monsters);
+			if (still == null) {
+				(camera : Actor).getWorldPosition(from);
+				room.show(Loop.getFrameDeltaTime(), from, hero.x, hero.y, hero.z);
+				if (marker != null)
+					marker.show(Loop.getFrameDeltaTime());
+				blood.show(Loop.getFrameDeltaTime());
+				smoke.show(hero.x, hero.z, room);
+				flames.show(Math.min(Loop.getFrameDeltaTime(), 0.1), hero.x, hero.z, room);
+			}
 			if (measurement != null && stage == PLAYING) {
 				measurement.posed(haxe.Timer.stamp() - started);
 				var alive = 0, attacking = 0, moving = 0, seen = 0;
@@ -310,11 +351,11 @@ class Main {
 		}
 		if (ready)
 			layer.draw();
-		if (stage == PLAYING && measurement == null) {
+		if (stage == PLAYING && measurement == null && still == null) {
 			Draw.rectangle(20, 680, 300, 20, Color.make(40, 20, 20, 255));
 			Draw.rectangle(20, 680, 300 * hero.health / data.hero.health, 20, Color.make(200, 40, 40, 255));
 		}
-		if (stage != PLAYING || measurement == null)
+		if (stage != PLAYING || measurement == null && still == null)
 			cover.draw(stage, Loop.getFrameDeltaTime());
 		// The timed frames are the fight's: the warm-up starts once everything is loaded.
 		if (stage == PLAYING && measurement != null && measurement.record(++frames))
@@ -323,17 +364,31 @@ class Main {
 			App.quit();
 	}
 
-	// Whether any of a sphere is inside the camera's view, by its middle and its radius there on the screen.
+	// Whether any of a sphere is inside the camera's view: it is on the inner side of each of the view's four sides, or within its radius of it, and
+	// between the near and far ends by as much.
 	static function reachesView(x:Float, y:Float, z:Float, radius:Float):Bool {
-		camera.worldToScreen(x, y, z, from);
-		if (from.z < 0 || from.z > 1)
-			return false;
-		final sx = from.x, sy = from.y;
 		(camera : Actor).getWorldPosition(from);
+		final dx = x - from.x, dy = y - from.y, dz = z - from.z;
 		Presentation.getVisible(view);
-		final far = Math.sqrt((x - from.x) * (x - from.x) + (y - from.y) * (y - from.y) + (z - from.z) * (z - from.z));
-		final wide = radius / far * view.w / 2 / Math.tan(0.87 / 2);
-		return sx > view.x - wide && sx < view.x + view.z + wide && sy > view.y - wide && sy < view.y + view.w + wide;
+		var fx = 0.0, fy = 0.0, fz = 0.0;
+		for (i in 0...4) {
+			camera.screenToDirection(view.x + (i == 1 || i == 2 ? view.z : 0), view.y + (i >= 2 ? view.w : 0), corners[i]);
+			fx += corners[i].x;
+			fy += corners[i].y;
+			fz += corners[i].z;
+		}
+		final long = Math.sqrt(fx * fx + fy * fy + fz * fz), ahead = (dx * fx + dy * fy + dz * fz) / long;
+		if (ahead < 0.3 - radius || ahead > 120 + radius)
+			return false;
+		for (i in 0...4) {
+			final a = corners[i], b = corners[(i + 1) % 4];
+			// The side's normal, turned inward.
+			var nx = a.y * b.z - a.z * b.y, ny = a.z * b.x - a.x * b.z, nz = a.x * b.y - a.y * b.x;
+			final size = Math.sqrt(nx * nx + ny * ny + nz * nz) * (nx * fx + ny * fy + nz * fz < 0 ? -1 : 1);
+			if ((dx * nx + dy * ny + dz * nz) / size < -radius)
+				return false;
+		}
+		return true;
 	}
 
 	// Reads the tick's input, or the script's, and moves the hero by it.

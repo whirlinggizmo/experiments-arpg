@@ -34,6 +34,12 @@ class Measurement {
 	// The seconds the warp's turns ran, this frame and the frame before.
 	var posing = 0.0;
 	var posedBefore = 0.0;
+	// The views of the still test (docs/SPEC.md), 0 for the usual run, the frames from each that aren't timed and those that are, and whether
+	// this frame's counts are a timed frame's.
+	var views = 0;
+	var settled = 0;
+	var viewed = 0;
+	var counting = true;
 
 	/** Creates a run.
 
@@ -50,16 +56,30 @@ class Measurement {
 		Debug.getFramePartTime(FramePart.APP);
 	}
 
+	/** Times views in turn, in place of the usual run's frames, for the still test.
+		@param count  How many views.
+		@param settleFrames  The frames from each that aren't timed, its first.
+		@param timedFrames  The frames after them, which are. */
+	public function lookFrom(count:Int, settleFrames:Int, timedFrames:Int) {
+		views = count;
+		settled = settleFrames;
+		viewed = timedFrames;
+		counting = false;
+	}
+
 	/** Notes the seconds this frame's callback spent posing the hero's joints. */
 	public function posed(seconds:Float)
 		posing = seconds;
 
 	/** Notes how many monsters are alive in this frame. **/
 	public function living(count:Int)
-		alive.push(count);
+		if (counting)
+			alive.push(count);
 
 	/** Notes a count of this frame's, whose mean over the timed frames is in the line under its name. **/
 	public function counted(name:String, count:Int) {
+		if (!counting)
+			return;
 		if (!means.exists(name))
 			means[name] = [];
 		means[name].push(count);
@@ -67,6 +87,8 @@ class Measurement {
 
 	/** Notes a figure of this frame's, whose most over the timed frames is in the line under its name. **/
 	public function peaked(name:String, value:Float) {
+		if (!counting)
+			return;
 		if (!mosts.exists(name))
 			mosts[name] = [];
 		mosts[name].push(value);
@@ -79,7 +101,7 @@ class Measurement {
 	public function record(count:Int):Bool {
 		final now = haxe.Timer.stamp();
 		// The figures read in a frame are the frame before's, so the timed frames are those before WARM_UP + TIMED + 1.
-		if (count > WARM_UP + 1) {
+		if (views > 0 ? count > 1 && (count - 2) % (settled + viewed) >= settled : count > WARM_UP + 1) {
 			frame.push(Loop.getFrameCost() * 1000);
 			interval.push((now - last) * 1000);
 			physics.push(Debug.getFramePartTime(FramePart.PHYSICS) * 1000);
@@ -93,7 +115,11 @@ class Measurement {
 		}
 		last = now;
 		posedBefore = posing;
-		if (frame.length < TIMED)
+		// This frame's figures come with the next one's record.
+		if (views > 0)
+			counting = count % (settled + viewed) >= settled;
+		final timed = views > 0 ? views * viewed : TIMED;
+		if (frame.length < timed)
 			return false;
 		final line:Dynamic = {
 			suite: 1,
@@ -106,7 +132,7 @@ class Measurement {
 			resolution: [Render.getWidth(), Render.getHeight(), round(Render.getDpiScale())],
 			scale_3d: round(Render.get3dScale()),
 			msaa: Window.getMsaaSamples(),
-			frames: TIMED,
+			frames: timed,
 			frame_ms: summary(frame),
 			interval_ms: summary(interval),
 			parts_ms: {
@@ -117,19 +143,32 @@ class Measurement {
 				game: summary(game)
 			},
 			steps: {mean: round(mean(steps)), max: Std.int(most(steps))},
-			draws: Math.round(draws / TIMED),
-			triangles: Math.round(triangles / TIMED)
+			draws: Math.round(draws / timed),
+			triangles: Math.round(triangles / timed)
 		};
 		if (counts != null)
 			Reflect.setField(line, "counts", counts);
 		if (settings != null)
 			Reflect.setField(line, "settings", settings);
 		if (alive.length > 0)
-			Reflect.setField(line, "alive", round(mean(alive.slice(-TIMED))));
+			Reflect.setField(line, "alive", round(mean(alive.slice(-timed))));
 		for (name => values in means)
-			Reflect.setField(line, name, round(mean(values.slice(-TIMED))));
+			Reflect.setField(line, name, round(mean(values.slice(-timed))));
 		for (name => values in mosts)
-			Reflect.setField(line, name, round(most(values.slice(-TIMED))));
+			Reflect.setField(line, name, round(most(values.slice(-timed))));
+		if (views > 0) {
+			line.still = true;
+			line.views = [
+				for (i in 0...views) {
+					final part = (values:Array<Float>) -> round(mean(values.slice(i * viewed, (i + 1) * viewed)));
+					final one:Dynamic = {interval_ms: part(interval), frame_ms: part(frame)};
+					for (name in ["in_view", "lights", "casting", "decals"])
+						if (means.exists(name))
+							Reflect.setField(one, name, part(means[name]));
+					one;
+				}
+			];
+		}
 		print(line);
 		return true;
 	}

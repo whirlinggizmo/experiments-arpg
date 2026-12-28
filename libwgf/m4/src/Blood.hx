@@ -73,6 +73,17 @@ class Blood {
 	public function pool(x:Float, y:Float, z:Float)
 		stain(pools, data.death.size, true, x, y, z, part(3) * 2 * Math.PI);
 
+	/** Lays a stain that stays, whole, for the still test. **/
+	public function lie(picture:String, x:Float, y:Float, z:Float, size:Float, yaw:Float) {
+		final splash = data.hit.pictures.indexOf(picture), pool = data.death.pictures.indexOf(picture);
+		final decal = lay(splash >= 0 ? splashes[splash] : pools[pool], roughness);
+		decal.setTint(color);
+		decal.setSize(size, data.reach, size);
+		decal.setPosition(x, y, z);
+		decal.setRotation(0, yaw, 0);
+		stains.push({decal: decal, age: 0, size: size, spreads: false, x: x, z: z, reach: 0, leaves: null});
+	}
+
 	/** Has the pools spread and the old stains fade. **/
 	public function show(delta:Float) {
 		for (one in stains) {

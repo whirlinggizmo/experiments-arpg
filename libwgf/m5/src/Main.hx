@@ -110,6 +110,7 @@ class Main {
 	static final from = new Vec3();
 	static final along = new Vec3();
 	static final view = new Vec4();
+	static final corners = [for (_ in 0...4) new Vec3()];
 	static final rayActors:Array<Actor> = [0];
 	static final rayHits:Array<Float> = [for (_ in 0...7) 0.0];
 
@@ -594,17 +595,31 @@ class Main {
 		flames.show(delta, hero.x, hero.z, room);
 	}
 
-	// Whether any of a sphere is inside the camera's view, by its middle and its radius there on the screen.
+	// Whether any of a sphere is inside the camera's view: it is on the inner side of each of the view's four sides, or within its radius of it, and
+	// between the near and far ends by as much.
 	static function reachesView(x:Float, y:Float, z:Float, radius:Float):Bool {
-		camera.worldToScreen(x, y, z, from);
-		if (from.z < 0 || from.z > 1)
-			return false;
-		final sx = from.x, sy = from.y;
 		(camera : Actor).getWorldPosition(from);
+		final dx = x - from.x, dy = y - from.y, dz = z - from.z;
 		Presentation.getVisible(view);
-		final far = Math.sqrt((x - from.x) * (x - from.x) + (y - from.y) * (y - from.y) + (z - from.z) * (z - from.z));
-		final wide = radius / far * view.w / 2 / Math.tan(0.87 / 2);
-		return sx > view.x - wide && sx < view.x + view.z + wide && sy > view.y - wide && sy < view.y + view.w + wide;
+		var fx = 0.0, fy = 0.0, fz = 0.0;
+		for (i in 0...4) {
+			camera.screenToDirection(view.x + (i == 1 || i == 2 ? view.z : 0), view.y + (i >= 2 ? view.w : 0), corners[i]);
+			fx += corners[i].x;
+			fy += corners[i].y;
+			fz += corners[i].z;
+		}
+		final long = Math.sqrt(fx * fx + fy * fy + fz * fz), ahead = (dx * fx + dy * fy + dz * fz) / long;
+		if (ahead < 0.3 - radius || ahead > 120 + radius)
+			return false;
+		for (i in 0...4) {
+			final a = corners[i], b = corners[(i + 1) % 4];
+			// The side's normal, turned inward.
+			var nx = a.y * b.z - a.z * b.y, ny = a.z * b.x - a.x * b.z, nz = a.x * b.y - a.y * b.x;
+			final size = Math.sqrt(nx * nx + ny * ny + nz * nz) * (nx * fx + ny * fy + nz * fz < 0 ? -1 : 1);
+			if ((dx * nx + dy * ny + dz * nz) / size < -radius)
+				return false;
+		}
+		return true;
 	}
 
 	// Reads the tick's input, or the script's, and moves the hero by it.
