@@ -100,6 +100,8 @@ class KeepScene extends ZombieFight {
 	var gore:Gore;
 	var smoke:Smoke;
 	var spray:Spray;
+	// The still test, in place of the fight, or null.
+	var still:Null<Still> = null;
 	var shadowMiB = 0.;
 	var stage = Playing;
 	var cover:Null<Cover> = null;
@@ -150,6 +152,9 @@ class KeepScene extends ZombieFight {
 			monster.model.decalLayers = Blood.CHARACTERS;
 		}
 		blood = new Blood(world, application.resources, quality.word("decals") == "full");
+		var stills = application.config.getInt("still", 0) == 1;
+		// It plays itself, as a measured run does.
+		scripted = scripted || stills;
 		gore = new Gore(wardrobe.materialHandle.resource, application.resources);
 		var bloodied = application.config.getInt("bloodied", 0);
 		if (bloodied > 0)
@@ -162,6 +167,13 @@ class KeepScene extends ZombieFight {
 		spray = new Spray(world, application.resources, random);
 		if (measurement != null)
 			measurement.add("settings", quality.describe());
+		if (stills) {
+			still = new Still(hero, monsters, blood, gore, application.config.getInt("view", -1), application.config.getInt("frame", 60));
+			if (measurement != null)
+				measurement.lookFrom(Still.data.views.length, Still.data.settle_frames, Still.data.timed_frames);
+			ui.visible = false;
+			smoke.clear();
+		}
 		stage = Warming;
 		// A run that plays itself starts once its shaders are compiled, without a cover.
 		if (scripted)
@@ -175,7 +187,8 @@ class KeepScene extends ZombieFight {
 
 	override public function fixedUpdate(step:Float):Void {
 		if (stage == Playing) {
-			super.fixedUpdate(step);
+			if (still == null)
+				super.fixedUpdate(step);
 			return;
 		}
 		waited += step;
@@ -262,6 +275,10 @@ class KeepScene extends ZombieFight {
 	override public function update(delta:Float):Void {
 		if (stage != Playing)
 			wait(delta);
+		else if (still != null) {
+			look();
+			return;
+		}
 		if (measurement != null && world.camera.target != null) {
 			countLights();
 			measurement.count("decals", quality.word("decals") == "none" ? 0 : blood.countShown());
@@ -278,6 +295,41 @@ class KeepScene extends ZombieFight {
 		gore.clean(monsters);
 	}
 
+	// A frame of the still test.
+	function look():Void {
+		if (still.view < 0)
+			// The frames before it, behind the cover, aren't its.
+			frames = 0;
+		var moved = still.next();
+		lamps.tick(still.seconds, 0, hero, monsters);
+		if (moved)
+			lamps.settle(hero, monsters);
+		lamps.stay();
+		world.camera.resetInterpolation();
+		frames++;
+		if (measurement != null) {
+			countLights();
+			measurement.count("decals", blood.countShown());
+			measurement.count("in_view", countInView());
+			if (measurement.record(frames, monsters.length))
+				application.quit();
+		}
+		world.camera.computeDrawnPosition(eye);
+		hero.computeDrawnPosition(middle);
+		hall.open(Still.STEP, eye, middle);
+		flames.feed(Still.STEP, middle.x, middle.z);
+	}
+
+	function countInView():Int {
+		var seen = 0;
+		for (monster in monsters) {
+			var p = monster.transform.position;
+			if (world.camera.isInView(p.x, p.y, p.z))
+				seen++;
+		}
+		return seen;
+	}
+
 	function countLights():Void {
 		world.camera.computeDrawnPosition(lens.transform.position);
 		lens.transform.rotation.copyFrom(world.camera.transform.rotation);
@@ -285,7 +337,7 @@ class KeepScene extends ZombieFight {
 		lens.computeFrustum(window.viewportWidth / window.viewportHeight, view);
 		measurement.count("lights", lamps.countSeen(view));
 		measurement.count("casting", lamps.countCasting());
-		if (Measurement.isTimed(frames + 1)) {
+		if (still != null || Measurement.isTimed(frames + 1)) {
 			shadowMiB = Math.max(shadowMiB, lamps.measureShadows());
 			measurement.add("shadow_mb", Math.round(shadowMiB * 10) / 10);
 		}

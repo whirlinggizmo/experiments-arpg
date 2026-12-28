@@ -99,6 +99,8 @@ class Quality {
 	public function describe():Dynamic {
 		var all = settings.copy();
 		all.set("quality", level);
+		// Every light that reaches a pixel lights it (docs/SPEC.md, "The still test").
+		all.set("lights_a_piece", 0);
 		return all;
 	}
 

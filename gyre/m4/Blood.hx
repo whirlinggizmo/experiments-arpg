@@ -98,6 +98,22 @@ class Blood {
 	public function pool(x:Float, floor:Float, z:Float):Void
 		stain(data.death.pictures, data.death.size, true, x, floor, z, vary(3) * 2 * Math.PI);
 
+	/** Lays a stain that stays, whole, for the still test.
+
+		@param picture  Its picture.
+		@param size  Its width.
+		@param at  Its place, x, y and z.
+		@param yaw  Its turn, in radians. */
+	public function place(picture:String, size:Float, at:Array<Float>, yaw:Float):Void {
+		var one = new Stain(lay(picture, size, data.roughness));
+		one.age = Math.NEGATIVE_INFINITY;
+		one.size = size;
+		one.decal.tint = tint(1);
+		one.decal.transform.position.set(at[0], at[1], at[2]);
+		Quaternion.fromAxisAngle(0, 1, 0, yaw, one.decal.transform.rotation);
+		stains.push(one);
+	}
+
 	/** Spreads the pools and fades the old stains.
 
 		@param delta  The seconds since the last frame, by the game's clock. */

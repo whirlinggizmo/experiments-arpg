@@ -60,12 +60,14 @@ class Gore {
 				monster.model.setShaderValue("wound", 0);
 			}
 
-	/** Bloodies a zombie on its front, to look at it.
+	/** Bloodies a zombie, to look at it and in the still test.
 
 		@param monster  The zombie.
-		@param level  How bloody, 1 to 7. */
-	public function show(monster:Monster, level:Int):Void {
-		sides[monster.index] = 0;
+		@param level  How bloody, 1 to 7.
+		@param side  Optional. The side of it, 0 to 7, its front by default. */
+	public function show(monster:Monster, level:Int, side = 0):Void {
+		isBloody(monster);
+		sides[monster.index] = side;
 		bloody(monster, level);
 	}
 

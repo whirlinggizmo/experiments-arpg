@@ -8,6 +8,7 @@
 -main Main
 -resource ../../assets/m2.json@m2
 -resource ../../assets/m4.json@m4
+-resource ../../assets/m4_still.json@m4_still
 -dce full
 -D analyzer-optimize
 --macro Assets.copy("web")

@@ -55,6 +55,11 @@ class Smoke {
 		}
 	}
 
+	/** Takes the smoke and the dust out of the hall, for the still test. */
+	public function clear():Void
+		for (emitter in [for (plume in plumes) plume.emitter].concat(dusts))
+			emitter.visible = false;
+
 	static function puffs(look:PuffData, most:Int, resources:Resources):ParticleEmitter3d {
 		var emitter = new ParticleEmitter3d(most), color = Data.color(look.color) & 0xffffff;
 		emitter.imageHandle = resources.loadImageData(PICTURE);

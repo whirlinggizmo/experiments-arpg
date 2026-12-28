@@ -94,6 +94,28 @@ class Lamps {
 		fade(step);
 	}
 
+	/** Draws the lights where they are now, not between their last two ticks, for the still test. */
+	public function stay():Void {
+		own.resetInterpolation();
+		for (lamp in lamps)
+			lamp.light.resetInterpolation();
+	}
+
+	/** Chooses the lights that cast at once, whichever did before, for a view of the still test.
+
+		@param hero  The hero.
+		@param monsters  The monsters. */
+	public function settle(hero:Hero, monsters:Array<Monster>):Void {
+		if (casting == 0)
+			return;
+		for (lamp in lamps)
+			lamp.shade = 0;
+		var p = hero.transform.position;
+		choose(p.x, p.z, monsters);
+		fade(FADE);
+		waited = Math.NEGATIVE_INFINITY;
+	}
+
 	/** Returns how many lights cast shadows now, the hero's among them.
 
 		@return  The count. */

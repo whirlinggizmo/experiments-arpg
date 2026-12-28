@@ -8,6 +8,13 @@ class Measurement {
 	static inline final WARM_UP = 120;
 	static inline final TIMED = 600;
 
+	// The views of the still test (docs/SPEC.md), 0 for the usual run, the frames from each that aren't timed and those that are, and the
+	// counts' frame's being timed.
+	var views = 0;
+	var settled = 0;
+	var viewed = 0;
+	var counts = true;
+
 	final application:Application;
 	final machine:String;
 	final milestone:String;
@@ -49,11 +56,25 @@ class Measurement {
 		#end
 	}
 
+	/** Times views in turn, in place of the usual run's frames, for the still test.
+
+		@param count  How many views.
+		@param settleFrames  The frames from each that aren't timed, its first.
+		@param timedFrames  The frames after them, which are. */
+	public function lookFrom(count:Int, settleFrames:Int, timedFrames:Int):Void {
+		views = count;
+		settled = settleFrames;
+		viewed = timedFrames;
+		counts = false;
+	}
+
 	/** Notes a count of this frame's, whose mean over the timed frames is in the line under its name.
 
 		@param name  The name in the line: `in_view`.
 		@param value  The count. */
 	public function count(name:String, value:Int):Void {
+		if (!counts)
+			return;
 		if (!counted.exists(name))
 			counted.set(name, []);
 		counted.get(name).push(value);
@@ -81,7 +102,7 @@ class Measurement {
 	public function record(count:Int, aliveCount:Int = 0):Bool {
 		var now = haxe.Timer.stamp();
 		// The figures read in a frame's update are the frame before's, so the timed frames are those before WARM_UP + TIMED + 1.
-		if (count > WARM_UP + 1) {
+		if (views > 0 ? count > 1 && (count - 2) % (settled + viewed) >= settled : count > WARM_UP + 1) {
 			var figures = application.performance;
 			// Presenting contains the wait for the display natively, which isn't the main thread's work.
 			frame.push(figures.frameTime - figures.presentTime);
@@ -97,7 +118,11 @@ class Measurement {
 			triangles += figures.triangleCount;
 		}
 		last = now;
-		if (frame.length < TIMED)
+		if (views > 0)
+			// This frame's figures come with the next one's record.
+			counts = count % (settled + viewed) >= settled;
+		var timed = views > 0 ? views * viewed : TIMED;
+		if (frame.length < timed)
 			return false;
 		var line:Dynamic = {
 			suite: 1,
@@ -110,7 +135,7 @@ class Measurement {
 			resolution: [application.window.viewportWidth, application.window.viewportHeight, 1],
 			scale_3d: application.graphicsSettings.resolutionScale,
 			msaa: application.graphicsSettings.msaaSampleCount,
-			frames: TIMED,
+			frames: timed,
 			frame_ms: summary(frame),
 			interval_ms: summary(interval),
 			parts_ms: {
@@ -121,17 +146,30 @@ class Measurement {
 				game: summary(game)
 			},
 			steps: {mean: round(mean(steps)), max: Std.int(most(steps))},
-			draws: Math.round(draws / TIMED),
-			triangles: Math.round(triangles / TIMED)
+			draws: Math.round(draws / timed),
+			triangles: Math.round(triangles / timed)
 		};
 		if (monsterCount > 0) {
 			line.counts = {monsters: monsterCount};
 			line.alive = round(mean(alive));
 		}
 		for (name => values in counted)
-			Reflect.setField(line, name, round(mean(values.slice(-TIMED))));
+			Reflect.setField(line, name, round(mean(values.slice(-timed))));
 		for (name => value in added)
 			Reflect.setField(line, name, value);
+		if (views > 0) {
+			line.still = true;
+			line.views = [
+				for (i in 0...views) {
+					var part = values -> round(mean(values.slice(i * viewed, (i + 1) * viewed)));
+					var one:Dynamic = {interval_ms: part(interval), frame_ms: part(frame)};
+					for (name in ["in_view", "lights", "casting", "decals"])
+						if (counted.exists(name))
+							Reflect.setField(one, name, part(counted.get(name)));
+					one;
+				}
+			];
+		}
 		var text = haxe.Json.stringify(line);
 		#if js
 		// The browser's name and whether the page is cross-origin isolated, from the page.
