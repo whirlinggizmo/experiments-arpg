@@ -108,6 +108,24 @@ light gray, marked by the base color's alpha (1 on skin, 0 elsewhere; the materi
 `tint` in assets/m2.json to color. The hero's keeps its own triangles, its
 textures at 1024. The tool also prints how far each swing steps, whose figures are in assets/m2.json.
 
+A body's clips are changed by hand in Blender. Its folder has .blend files laid out as assets/models/female/'s are: `<body>.blend`, the shared
+armature alone; an `<Outfit>.blend` for each outfit, its mesh on that armature, linked; and `animations.blend`, the clips as actions on the linked
+armature, with one outfit's mesh linked to see the motion on a body (the Ranger's for the female body). One tool writes them, and writes
+`Animations.glb` back from `animations.blend`:
+
+    blender -b --factory-startup --python tools/universal_blend.py -- assets/models/universal/female build
+    blender -b --factory-startup --python tools/universal_blend.py -- assets/models/universal/female export --check
+    blender -b --factory-startup --python tools/universal_blend.py -- assets/models/universal/female export
+
+`export --check` says how the clips in `animations.blend` differ from the folder's `Animations.glb`: nothing, until one is changed. Once a clip
+is changed, `animations.blend` is the clips' source: `build` and tools/build_universal.py would write over the change. A clip has a key on every
+frame, and a looping one's last key is its first pose, so both are changed alike. Both engines read the same `Animations.glb`.
+
+assets/items/, M5's hero in parts, has the same files, written by the same tool: `items.blend`, a .blend for each skinned part
+(`Ranger_Body.blend`, `Knight_Head.blend`...), and `animations.blend`, shown on the Ranger's head, body and feet. Its `Animations.glb` is its own,
+fitted by tools/build_items.py, so a clip changed for M2 to M4 in assets/models/universal/female/ is changed for M5 here too. A weapon or a garment
+for the floor has no skin, and no .blend.
+
 ## The dungeon kit
 
 assets/dungeon/ is KayKit's, but for one figure: tools/matte_dungeon.py sets each piece's roughness to 0.9, from 0.45, so that the stone doesn't
