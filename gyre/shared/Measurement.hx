@@ -7,6 +7,8 @@ import helix.gyre.Application;
 class Measurement {
 	static inline final WARM_UP = 120;
 	static inline final TIMED = 600;
+	// The milliseconds between two frames past which they are a stall.
+	static inline final STALL = 250;
 
 	// The views of the still test (docs/SPEC.md), 0 for the usual run, the frames from each that aren't timed and those that are, and the
 	// counts' frame's being timed.
@@ -138,6 +140,7 @@ class Measurement {
 			frames: timed,
 			frame_ms: summary(frame),
 			interval_ms: summary(interval),
+			stalls: stalls(interval),
 			parts_ms: {
 				physics: summary(physics),
 				animation: summary(animation),
@@ -162,7 +165,7 @@ class Measurement {
 			line.views = [
 				for (i in 0...views) {
 					var part = values -> round(mean(values.slice(i * viewed, (i + 1) * viewed)));
-					var one:Dynamic = {interval_ms: part(interval), frame_ms: part(frame)};
+					var one:Dynamic = {interval_ms: part(interval), frame_ms: part(frame), stalls: stalls(interval.slice(i * viewed, (i + 1) * viewed))};
 					for (name in ["in_view", "lights", "casting", "decals"])
 						if (counted.exists(name))
 							Reflect.setField(one, name, part(counted.get(name)));
@@ -199,6 +202,13 @@ class Measurement {
 		var sorted = values.copy();
 		sorted.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
 		return {mean: round(mean(values)), p95: round(sorted[Std.int(Math.ceil(sorted.length * .95)) - 1])};
+	}
+
+	static function stalls(intervals:Array<Float>):{count:Int, ms:Float} {
+		var long = intervals.filter(one -> one > STALL), sum = 0.;
+		for (one in long)
+			sum += one;
+		return {count: long.length, ms: round(sum)};
 	}
 
 	static function mean(values:Array<Float>):Float {
