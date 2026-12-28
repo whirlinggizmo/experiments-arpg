@@ -25,6 +25,7 @@ private typedef Saved = {
 	| `lights`       | a hero's own light: none, plain, or shadows (it casts them). For `others`, the hall's: plain, shadows (the three torches m4.json names cast), or nearest (those that light the monsters around the hero most do, up to `casting`) |
 	| `casting`      | the lights that cast shadows at once, the hero's among them, where `lights.others` is nearest: 1 to 16 |
 	| `max_shadows`  | how many lights can shadow each thing: 0 to 8, the strongest there of those that cast |
+	| `hall_lights`  | how many lights light each piece of the hall, its floor, walls and props: 1 to 8, the strongest there |
 	| `item_lights`  | how many lights light each thing that lies on the floor: 1 to 8, the strongest there. No effect before M5 |
 	| `highlights`   | the lights whose highlight shows: none, few (the hero's and the spells'), torches (the torches' too) or all |
 	| `shadows`      | what a hero, or for `others` a monster, casts where a light casts shadows: none, blob (an ellipse) or cast (its shape) |
@@ -59,7 +60,7 @@ class Quality {
 		"bloom" => SWITCH,
 		"decals" => ["none", "simple", "full"]
 	];
-	static final RANGES:Map<String, Array<Float>> = ["scale" => [0.25, 2], "msaa" => [0, 4], "casting" => [1, 16], "max_shadows" => [0, 8], "item_lights" => [1, 8], "shadowmap" => [256, 4096]];
+	static final RANGES:Map<String, Array<Float>> = ["scale" => [0.25, 2], "msaa" => [0, 4], "casting" => [1, 16], "max_shadows" => [0, 8], "hall_lights" => [1, 8], "item_lights" => [1, 8], "shadowmap" => [256, 4096]];
 
 	// The settings in use, each by its name with its entry's: shadows.others.
 	static var now:Map<String, Dynamic>;
@@ -83,6 +84,7 @@ class Quality {
 		"msaa" => [0, 4],
 		"casting" => [1, 2, 4, 8, 16],
 		"max_shadows" => [0, 2, 4, 6, 8],
+		"hall_lights" => [1, 2, 3, 4, 6, 8],
 		"item_lights" => [1, 2, 3, 4, 6, 8],
 		"shadowmap" => [512, 1024, 2048, 4096]
 	];

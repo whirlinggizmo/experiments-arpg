@@ -10,6 +10,7 @@ class Menu {
 		{name: "lights.others", says: "Hall's lights"},
 		{name: "casting", says: "Shadow lights"},
 		{name: "max_shadows", says: "Shadows on a thing"},
+		{name: "hall_lights", says: "Lights on the hall"},
 		{name: "item_lights", says: "Lights on items"},
 		{name: "shadows.self", says: "Hero's shadow"},
 		{name: "shadows.others", says: "Monsters' shadows"},
@@ -81,7 +82,7 @@ class Menu {
 		Ui.beginGrid("settings", 4);
 		Ui.setAlign(UiAlign.START, UiAlign.CENTER);
 		for (row in ROWS) {
-			final offers = Quality.offers(row.name), is:Dynamic = Lambda.has(["scale", "msaa", "casting", "max_shadows", "item_lights", "shadowmap"],
+			final offers = Quality.offers(row.name), is:Dynamic = Lambda.has(["scale", "msaa", "casting", "max_shadows", "hall_lights", "item_lights", "shadowmap"],
 				row.name) ? (Quality.number(row.name) : Dynamic) : Quality.text(row.name);
 			final at = offers.indexOf(is);
 			Ui.label(row.says, 0);
@@ -99,7 +100,7 @@ class Menu {
 		return switch name {
 			case "scale": '${Math.round(value * 100)}%';
 			case "msaa": value == 0 ? "Off" : '${value}x';
-			case "casting" | "max_shadows" | "item_lights" | "shadowmap": '$value';
+			case "casting" | "max_shadows" | "hall_lights" | "item_lights" | "shadowmap": '$value';
 			default: title(value);
 		};
 

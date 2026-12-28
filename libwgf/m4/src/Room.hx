@@ -113,7 +113,7 @@ class Room {
 	/** Draws the hall as Quality has it. **/
 	public function apply() {
 		for (model in pieces)
-			model.setMaxShadows(Std.int(Quality.number("max_shadows")));
+			limit(model);
 		if (!started)
 			return;
 		for (material in holders)
@@ -225,12 +225,18 @@ class Room {
 		return Math.sqrt(ox * ox + oy * oy + oz * oz) < (Keep.shared.hole.inner + Keep.shared.hole.outer) / 2;
 	}
 
+	// Holds a piece to as many lights and shadows as Quality has.
+	static function limit(model:Model) {
+		model.setMaxLights(Std.int(Quality.number("hall_lights")));
+		model.setMaxShadows(Std.int(Quality.number("max_shadows")));
+	}
+
 	function piece(placed:Keep.Placed):Model {
 		final mesh = Loads.mesh('keep/${placed.piece}.gltf');
 		final model = Model.create(mesh);
 		model.setPosition(placed.at[0], placed.at[1], placed.at[2]);
 		model.setRotation(0, placed.yaw_degrees * Math.PI / 180, 0);
-		model.setMaxShadows(Std.int(Quality.number("max_shadows")));
+		limit(model);
 		pieces.push(model);
 		model.setParent(layer);
 		return model;
