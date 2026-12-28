@@ -18,6 +18,9 @@ class Measurement {
 	final counts:Null<Dynamic>;
 	final settings:Null<Dynamic>;
 	final frame:Array<Float> = [];
+	// The milliseconds between two frames past which they are a stall.
+	static inline final STALL = 250;
+
 	final interval:Array<Float> = [];
 	final physics:Array<Float> = [];
 	final animation:Array<Float> = [];
@@ -135,6 +138,7 @@ class Measurement {
 			frames: timed,
 			frame_ms: summary(frame),
 			interval_ms: summary(interval),
+			stalls: stalls(interval),
 			parts_ms: {
 				physics: summary(physics),
 				animation: summary(animation),
@@ -161,7 +165,7 @@ class Measurement {
 			line.views = [
 				for (i in 0...views) {
 					final part = (values:Array<Float>) -> round(mean(values.slice(i * viewed, (i + 1) * viewed)));
-					final one:Dynamic = {interval_ms: part(interval), frame_ms: part(frame)};
+					final one:Dynamic = {interval_ms: part(interval), frame_ms: part(frame), stalls: stalls(interval.slice(i * viewed, (i + 1) * viewed))};
 					for (name in ["in_view", "lights", "casting", "decals"])
 						if (means.exists(name))
 							Reflect.setField(one, name, part(means[name]));
@@ -218,6 +222,17 @@ class Measurement {
 		final sorted = values.copy();
 		sorted.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
 		return {mean: round(mean(values)), p95: round(sorted[Std.int(Math.ceil(sorted.length * 0.95)) - 1])};
+	}
+
+	// The times between frames over STALL, and their sum.
+	static function stalls(intervals:Array<Float>):{count:Int, ms:Float} {
+		var count = 0, sum = 0.0;
+		for (one in intervals)
+			if (one > STALL) {
+				count++;
+				sum += one;
+			}
+		return {count: count, ms: round(sum)};
 	}
 
 	static function mean(values:Array<Float>):Float {
