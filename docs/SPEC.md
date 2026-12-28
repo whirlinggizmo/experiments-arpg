@@ -282,10 +282,14 @@ shared by name:
   casting, so a new one waits for its place. The characters, the props and the walls inside the hall cast; the floor,
   the outer walls, the torches' holders and the candles don't.
 - **The graphics levels** are low, medium and high, a set of settings each: the 3D scene's scale, the samples a pixel, which lights cast shadows
-  and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), how many lights light each item on M5's floor, the strongest there, which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
+  and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), the most lights of the hall that light one place (`hall_lights`: a piece in libwgf, a pixel in Gyre, which has no limit at high), how many lights light each item on M5's floor, the strongest there, whether the hall's lights that stay in their place are baked (`hall_bake`), which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
   there is bloom, how decals are drawn, and the monsters' models. High is everything at its best. Bloom is off at every level until something glows, such as a spell's
   bolt. Lights and shadows have an entry each for the player, the other players (from M7), and
   the rest. The levels are in assets/graphics.json, read as the game starts. A level changes what is drawn alone, never the fight.
+- **Baked lights** (`hall_bake`, off or on) are the hall's lights without a `path`, added up once as the hall loads, so that all of them cost about
+  what one does. The spells' lights and the hero's stay live. A baked light has no highlight, doesn't flicker on what it lights, and is stopped by
+  the walls, so the floor behind a wall is darker than with live lights. It applies only where `lights.others` is plain, and a line says off where it didn't apply. It is off at high. An engine without baked lighting lights the hall live at
+  every level, and its line's `hall_bake` says off. Two lines are compared as engine against engine only where both say the same.
 - **Recommended** is the best level that a run on the machine finds to hold 30 frames a second, saved for that machine. **Custom** is the
   player's own mix, saved too. A timed run uses a named level, never those two, and its line has the level's name and every setting.
 - **The flames** are drawn where `flames` says each piece burns, in the piece's own space, as each engine likes.
@@ -359,7 +363,7 @@ all of it is in assets/m4_still.json, which tools/make_still.py writes:
 - **`view=N`** stays at a view, from 0, and at its frame 60, for its picture. The engines' pictures are compared before their times are.
 - **The line** is the usual one, its means over every timed frame, with `still` true and `views`, each view's means: `interval_ms`, `frame_ms`,
   `in_view`, `lights`, `casting` and `decals`. The two engines' counts are the same for each view, or the times don't compare. `settings` has
-  `lights_a_piece`, the most lights that light one piece of the hall, or 0 where every light that reaches a pixel does.
+  `lights_a_piece`, the most lights that light one piece of the hall (in Gyre, one pixel), or 0 where every light that reaches a pixel does.
 
 It isn't the milestone's frame rate, as what it leaves out costs both engines in the game. The milestone passes by the usual timed run. The main thread's
 time at the full size may contain waiting for the GPU, so the engines' work on the main thread is compared at a scale of 0.25 without
