@@ -342,6 +342,29 @@ shared by name:
   `lights`, the mean number of lights whose range reaches the camera's view over the timed frames, and the
   GPU's time for each pass where the target can measure it.
 
+**The still test** (`still=1`) is for comparing the engines' times: both draw the same frames, however fast they are. Nothing is simulated, and
+all of it is in assets/m4_still.json, which tools/make_still.py writes:
+
+- **The views** are looked from in turn, `settle_frames` and then `timed_frames` from each. A view is the hero's feet and the way it faces, with the
+  camera of M1 there at once, without smoothing. No wall hides the hero from any, so none opens.
+- **The clock** goes by the frames drawn: frame n of a view, from 0, is at n / 60 s. The clips, the flames' flicker and the spell lights' ways are at
+  that time, so every character is still posed each frame. It starts when everything is loaded and warmed up, as the timed run does.
+- **The hero** has M4's outfit and light, and plays `hero`'s clip.
+- **The zombies** are M4's, in its file's order, with its parts and tints, none changed. Each stands at its `feet`, turned by `yaw_degrees`, and loops
+  `clip` from its `seconds`. `blood` is how bloody it is, of 7, and `side` the side of it.
+- **The stains** lie whole, beside the hall's scorches, tinted and rough as the fight's.
+- **The lights that cast** are chosen once for each view, at its first frame, by their worth as above but not for having cast before, and
+  don't fade.
+- **Left out:** the smoke, the dust, the spray, the blade's trail, the marker, the health bar and all text. The flames stay, each engine's own.
+- **`view=N`** stays at a view, from 0, and at its frame 60, for its picture. The engines' pictures are compared before their times are.
+- **The line** is the usual one, its means over every timed frame, with `still` true and `views`, each view's means: `interval_ms`, `frame_ms`,
+  `in_view`, `lights`, `casting` and `decals`. The two engines' counts are the same for each view, or the times don't compare. `settings` has
+  `lights_a_piece`, the most lights that light one piece of the hall, or 0 where every light that reaches a pixel does.
+
+It isn't the milestone's frame rate, as what it leaves out costs both engines in the game. The milestone passes by the usual timed run. The main thread's
+time at the full size may contain waiting for the GPU, so the engines' work on the main thread is compared at a scale of 0.25 without
+antialiasing (`scale=0.25&msaa=0`).
+
 Passes when, at 1920x1080 with 64 lights in view and 50 monsters: the high level, 16 lights casting shadows, holds 60 frames a second on the desk
 machine's page, and the medium level, the hero's light casting them, holds 30 on the laptop's.
 
