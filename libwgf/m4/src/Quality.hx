@@ -242,6 +242,9 @@ class Quality {
 		final all = tree(now);
 		for (name in Reflect.fields(all))
 			Reflect.setField(line, name, Reflect.field(all, name));
+		// The bake applies only where no torch casts (docs/SPEC.md, "Baked lights").
+		if (text("lights.others") != "plain")
+			line.hall_bake = "off";
 		return line;
 	}
 
