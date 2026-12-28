@@ -283,6 +283,7 @@ class Main {
 		}
 		if (still != null)
 			still.start();
+		lights.bake();
 	}
 
 	// A frame of the still test: the next view's or frame's poses, and the lights at its time.

@@ -341,6 +341,7 @@ class Main {
 			gore.begin(zombie, i);
 		}
 		scatter();
+		lights.bake();
 	}
 
 	// Lays out what the options ask for.

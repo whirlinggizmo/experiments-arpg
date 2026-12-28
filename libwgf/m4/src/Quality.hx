@@ -26,6 +26,7 @@ private typedef Saved = {
 	| `casting`      | the lights that cast shadows at once, the hero's among them, where `lights.others` is nearest: 1 to 16 |
 	| `max_shadows`  | how many lights can shadow each thing: 0 to 8, the strongest there of those that cast |
 	| `hall_lights`  | how many lights light each piece of the hall, its floor, walls and props: 1 to 8, the strongest there |
+	| `hall_bake`    | whether the hall's lights that stay in their place are baked, so that all of them cost what one does: off or on. A baked light has no highlight, doesn't flicker on what it lights, and doesn't shadow a character; the spells and the hero's light stay live. No effect where a torch casts (`lights.others` isn't plain) |
 	| `item_lights`  | how many lights light each thing that lies on the floor: 1 to 8, the strongest there. No effect before M5 |
 	| `highlights`   | the lights whose highlight shows: none, few (the hero's and the spells'), torches (the torches' too) or all |
 	| `shadows`      | what a hero, or for `others` a monster, casts where a light casts shadows: none, blob (an ellipse) or cast (its shape) |
@@ -58,6 +59,7 @@ class Quality {
 		"highlights" => ["none", "few", "torches", "all"],
 		"detail" => ["low", "high"],
 		"bloom" => SWITCH,
+		"hall_bake" => SWITCH,
 		"decals" => ["none", "simple", "full"]
 	];
 	static final RANGES:Map<String, Array<Float>> = ["scale" => [0.25, 2], "msaa" => [0, 4], "casting" => [1, 16], "max_shadows" => [0, 8], "hall_lights" => [1, 8], "item_lights" => [1, 8], "shadowmap" => [256, 4096]];

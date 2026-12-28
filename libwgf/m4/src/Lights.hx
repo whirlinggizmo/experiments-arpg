@@ -37,9 +37,18 @@ class Lights {
 	var fresh = true;
 	var last = 0.0;
 
+	// The hall's box, 4 m high from the floor, in cells of half a meter; none until the still lights are first baked.
+	static inline final HEIGHT = 4.0;
+	static inline final CELL = 0.5;
+
+	final layer:Layer3d;
+	var volume:LightVolume = (0 : Actor);
+	var loaded = false;
+
 	/** Creates them, the hero's own at `strength` times the file's intensity, and the rest as Quality has it. **/
 	public function new(layer:Layer3d, strength:Float) {
 		this.strength = strength;
+		this.layer = layer;
 		final hero = Keep.shared.hero_light;
 		own = Light.create(LightType.SPOT);
 		own.setSpotCone(hero.cone[0], hero.cone[1]);
@@ -84,6 +93,44 @@ class Lights {
 		chosen = [];
 		waited = CHOICE;
 		fresh = true;
+		settle(true);
+	}
+
+	/** Bakes the still lights where Quality has it. It is called once the hall's files are loaded and everything is in its place, before the layer's shaders are prepared. **/
+	public function bake() {
+		loaded = true;
+		settle(false);
+	}
+
+	/**
+		Lights the hall by its box where `hall_bake` is on and no torch casts: the lights that stay in their place are baked once, each at the middle
+		of its flicker, and the spells and the hero's own stay live. Elsewhere the box is hidden, and every light is live again.
+	**/
+	function settle(late:Bool) {
+		final wanted = loaded && Quality.text("hall_bake") == "on" && Quality.text("lights.others") == "plain";
+		if (wanted && volume.isNone()) {
+			final floor = Keep.shared.floor;
+			volume = LightVolume.create(floor.to[0] - floor.from[0] + floor.size, HEIGHT, floor.to[2] - floor.from[2] + floor.size, CELL);
+			volume.setPosition((floor.from[0] + floor.to[0]) / 2, floor.from[1] + HEIGHT / 2, (floor.from[2] + floor.to[2]) / 2);
+			volume.setParent(layer);
+			for (one in all)
+				if (one.data.path == null) {
+					one.light.setBaked(true);
+					one.light.setPosition(one.x, one.y, one.z);
+					one.light.setIntensity(one.data.intensity * (one.data.flicker == null ? 1 : 1 - one.data.flicker.depth / 2));
+				}
+			if (!volume.bake()) {
+				Log.message(LogLevel.WARN, "the hall's lights couldn't be baked: they stay live");
+				volume.destroy(ActorDestroy.DESTROY_CHILDREN);
+				volume = (0 : Actor);
+				for (one in all)
+					one.light.setBaked(false);
+			} else if (late)
+				// The shaders of what is in a baked box, which a bake behind the cover has built with the rest.
+				layer.prepareShaders(Layer3dChangeFlag.NONE);
+		}
+		if (!volume.isNone())
+			volume.setVisible(wanted);
 	}
 
 	/** Moves and flickers the lights as of the fight's seconds, the hero's own to the hero, who is at (`x`, `z`), among the monsters. **/

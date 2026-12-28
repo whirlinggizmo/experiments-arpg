@@ -11,6 +11,7 @@ class Menu {
 		{name: "casting", says: "Shadow lights"},
 		{name: "max_shadows", says: "Shadows on a thing"},
 		{name: "hall_lights", says: "Lights on the hall"},
+		{name: "hall_bake", says: "Baked lights"},
 		{name: "item_lights", says: "Lights on items"},
 		{name: "shadows.self", says: "Hero's shadow"},
 		{name: "shadows.others", says: "Monsters' shadows"},
