@@ -81,7 +81,7 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `shadow_mb` | From M4, the most MiB the shadow maps of the lights casting at once took over the timed frames. |
 | `alive` | From M2, the monsters alive, the mean over the timed frames. `counts.monsters` is how many the milestone places. |
 | `frame_ms`, `interval_ms` | The frame's time and the time between frames: their means and 95th percentiles over the timed frames. |
-| `stalls` | How many of the times between frames were over 250 ms, and their sum in milliseconds, 0 and 0 without any. They stay in `interval_ms`. A run with one is run again: a browser may stop drawing a page for seconds, whatever the page does. The still test's `views` have it for each view. |
+| `stalls` | How many of the times between frames were over 250 ms, and their sum in milliseconds, 0 and 0 without any. They stay in `interval_ms`. A run with one is run again, as a browser may stop drawing a page for seconds, whatever the page does. Stalls that repeat are the engine's or the example's, and their run is kept. The still test's `views` have it for each view. |
 | `parts_ms` | Each part's mean and 95th percentile: `physics` (the fixed steps' collision and movement), `animation` (clips sampled and blended, bones placed, and the joints an example turns over the pose, as M1's warp, wherever they are turned), `skinning` (the skin matrices on the CPU), `draw` (culling, sorting and recording the draws on the CPU), `game` (the rest of the example's own code). |
 | `workers_ms` | The busiest other thread's time a frame, when `threads` is above 1. |
 | `gpu_ms` | The GPU's time a frame, where the target can measure it. |
