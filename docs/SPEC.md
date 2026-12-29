@@ -274,23 +274,23 @@ shared by name:
 - **The seconds** `t` are the fight's ticks, over 60, from its first, and the part of a tick a frame is drawn at.
 - **The hero's light** is a spot straight down, `offset` from the hero's feet, whose `cone` is its inner and outer angles from its direction, in radians.
   It lights everything but the walls' tops, the nodes named for their piece and `_Top`, which the other lights do light. They still block its light.
-- **Shadows** are cast by the hero's light, and at the high level by up to 15 more at once, chosen every 0.1 s of the fight. A light's worth is the
+- **Shadows** are cast by the hero's light, and at the ultra level by up to 15 more at once, chosen every 0.1 s of the fight. A light's worth is the
   sum, over the hero (counted 3 times) and each living monster within 14 m of the hero along x and along z, of its share of all the hall's lights'
   light there, a meter over the floor: `intensity * (1 - (d / range)^4) / max(d^2, 0.25)`, and 0 past its `range`, its flicker left out. The hero's own light isn't among
   them. 0.001 / (1 + d^2) is added to each, d along the floor from the hero, and then the worth of one that casts already is taken 1.3 times. Those
   worth the most cast, the earlier in the file of two worth the same. A shadow fades in and out over 0.35 s, and one that fades out still counts as
   casting, so a new one waits for its place. The characters, the props and the walls inside the hall cast; the floor,
   the outer walls, the torches' holders and the candles don't.
-- **The graphics levels** are low, medium and high, a set of settings each: the 3D scene's scale, the samples a pixel, which lights cast shadows
-  and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), the most lights of the hall that light one place (`hall_lights`: a piece in libwgf, a pixel in Gyre, which has no limit at high), how many lights light each item on M5's floor, the strongest there, whether the hall's lights that stay in their place are baked (`hall_bake`), which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
-  there is bloom, how decals are drawn, and the monsters' models. High is everything at its best. Bloom is off at every level until something glows, such as a spell's
+- **The graphics levels** are low, medium, high and ultra, a set of settings each: the 3D scene's scale, the samples a pixel, which lights cast shadows
+  and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), the most lights of the hall that light one place (`hall_lights`: a piece in libwgf, a pixel in Gyre, which has no limit at ultra), how many lights light each item on M5's floor, the strongest there, whether the hall's lights that stay in their place are baked (`hall_bake`), which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
+  there is bloom, how decals are drawn, and the monsters' models. Ultra is everything at its best. High is ultra at the screen's own size, without smoothed edges, with the three torches m4.json names casting shadows beside the hero's light. Bloom is off at every level until something glows, such as a spell's
   bolt. Lights and shadows have an entry each for the player, the other players (from M7), and
   the rest. The levels are in assets/graphics.json, read as the game starts. A level changes what is drawn alone, never the fight.
 - **Baked lights** (`hall_bake`, off or on) are the hall's lights without a `path`, added up once as the hall loads, so that all of them cost about
   what one does. The spells' lights and the hero's stay live. A baked light has no highlight, doesn't flicker on what it lights, and is stopped by
-  the walls, so the floor behind a wall is darker than with live lights. It applies only where `lights.others` is plain, and a line says off where it didn't apply. It is off at high. An engine without baked lighting lights the hall live at
+  the walls, so the floor behind a wall is darker than with live lights. It applies only where `lights.others` is plain, and a line says off where it didn't apply. It is off at high and at ultra. An engine without baked lighting lights the hall live at
   every level, and its line's `hall_bake` says off. Two lines are compared as engine against engine only where both say the same.
-- **Recommended** is the best level that a run on the machine finds to hold 30 frames a second, saved for that machine. **Custom** is the
+- **Recommended** is the best level that a run on the machine finds to hold 30 frames a second with a part of each frame to spare (`recommended` in assets/graphics.json: a quarter, so 25 ms between frames), as a game takes more than the run does. It is found for the machine it runs on, whatever kind that is, and saved for it. **Custom** is the
   player's own mix, saved too. A timed run uses a named level, never those two, and its line has the level's name and every setting.
 - **The flames** are drawn where `flames` says each piece burns, in the piece's own space, as each engine likes.
 - **The blood and the soot** are `decals`: pictures laid on the hall, and not on the characters, lit as what is under them, in boxes `reach` high around the
@@ -369,7 +369,7 @@ It isn't the milestone's frame rate, as what it leaves out costs both engines in
 time at the full size may contain waiting for the GPU, so the engines' work on the main thread is compared at a scale of 0.25 without
 antialiasing (`scale=0.25&msaa=0`).
 
-Passes when, at 1920x1080 with 64 lights in view and 50 monsters: the high level, 16 lights casting shadows, holds 60 frames a second on the desk
+Passes when, at 1920x1080 with 64 lights in view and 50 monsters: the ultra level, 16 lights casting shadows, holds 60 frames a second on the desk
 machine's page, and the medium level, the hero's light casting them, holds 30 on the laptop's.
 
 ### M5. Loot and UI
@@ -432,7 +432,7 @@ It is M4's hall and fight, with these. Its data is assets/items.json, and no ite
     and its own, and no wall on the level line to it, 0.3 m over the floor or as high as it landed if that is higher. `leaves` puts a row of
     `grounds` there, which damages the monsters on it `every` so often until its `seconds` are over. The hero is never hurt by it.
   - A bolt and burning ground carry a light and are brighter than white, so bloom shows on them where a level has it on.
-- **The pause menu** stops the whole game, and has the graphics settings: recommended, low, medium, high and custom, each setting under "advanced". A
+- **The pause menu** stops the whole game, and has the graphics settings: recommended, low, medium, high, ultra and custom, each setting under "advanced". A
   change shows at once and is kept for the next start, but where an engine needs a start for it, which the menu then says.
 - **The timed run** is M4's, with 200 items on the floor and their labels shown. Item i, from 0, is the item whose id is number i modulo their count, in the order of
   the characters' codes, and its rarity likewise. It lies exactly at the hero's start plus 5 sqrt((i + 0.5) / 200) m, at the angle 2.399963 i radians from +x toward +z. The dead
