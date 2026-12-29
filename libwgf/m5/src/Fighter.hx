@@ -197,7 +197,6 @@ class Fighter extends Hero {
 		replace(next);
 		next = null;
 		held.resize(0);
-		body.setAnimationLoop(true);
 		body.playBlendSpace(space, 0);
 		body.setAnimationTime(time);
 		body.setLayerTimeScale(0, 0);

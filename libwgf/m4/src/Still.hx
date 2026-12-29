@@ -66,8 +66,7 @@ class Still {
 			zombie.actor.snap();
 			zombie.look();
 			zombie.turn(one.yaw_degrees * Math.PI / 180, 1e9);
-			body.playAnimation(clip, 0);
-			body.setAnimationLoop(true);
+			body.playAnimation(clip, 0, true);
 			body.setAnimationTimeScale(0);
 			body.snap();
 			lasts.push(body.getAnimationDuration(clip));
@@ -76,8 +75,7 @@ class Still {
 		for (one in data.stains)
 			blood.lie(one.picture, one.at[0], one.at[1], one.at[2], one.size, one.yaw_degrees * Math.PI / 180);
 		final body = hero.body, clip = hero.clip(data.hero.clip);
-		body.playAnimation(clip, 0);
-		body.setAnimationLoop(true);
+		body.playAnimation(clip, 0, true);
 		body.setAnimationTimeScale(0);
 		idles = body.getAnimationDuration(clip);
 	}

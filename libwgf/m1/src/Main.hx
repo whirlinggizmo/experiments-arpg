@@ -346,7 +346,6 @@ class Main {
 		hero.setSolidMask(LEVEL_LAYER);
 		// The moves around the idle, as Gyre's (runs()).
 		running = runs();
-		body.setAnimationLoop(true);
 		body.playBlendSpace(running, 0);
 		// The slash's moment of striking, once, on the clips every part plays.
 		slash = body.findAnimation(testbed ? "Slash" : "CharacterArmature|Sword_Slash");

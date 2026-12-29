@@ -90,8 +90,7 @@ class Monster extends Walker {
 		hurt = clip(data.hit.clip);
 		death = clip(data.death.clips[index % data.death.clips.length]);
 		rise = clip(data.rise.clip);
-		body.setAnimationLoop(true);
-		body.playAnimation(idle, 0);
+		body.playAnimation(idle, 0, true);
 		// The pack doesn't breathe in time.
 		body.setAnimationTime(index * 0.37 % body.getAnimationDuration(idle));
 	}
@@ -227,8 +226,7 @@ class Monster extends Walker {
 			case WALKS: walk;
 			case RUNS: run;
 		}
-		body.playAnimation(clip, FADE);
-		body.setAnimationLoop(true);
+		body.playAnimation(clip, FADE, true);
 		body.setAnimationTimeScale(1);
 		body.setAnimationTime(index * 0.37 % body.getAnimationDuration(clip));
 	}
@@ -282,8 +280,7 @@ class Monster extends Walker {
 			case HURT: hurt;
 			case DEAD: death;
 			case RISING: rise;
-		}, fade);
-		body.setAnimationLoop(loops);
+		}, fade, loops);
 		body.setAnimationTimeScale(next == RISING ? data.rise.time_scale : 1);
 		if (!loops)
 			body.setAnimationTime(0);

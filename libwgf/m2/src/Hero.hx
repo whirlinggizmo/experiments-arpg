@@ -92,7 +92,6 @@ class Hero extends Walker {
 		space.add(data.clips.idle, 0, 0);
 		space.add(data.clips.forward, 0, 1);
 		space.add(data.clips.backward, 0, -1);
-		body.setAnimationLoop(true);
 		body.playBlendSpace(space, 0);
 		body.setLayerTimeScale(0, 0);
 		wasX = x;
