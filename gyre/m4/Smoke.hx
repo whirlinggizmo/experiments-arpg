@@ -43,13 +43,13 @@ class Smoke {
 		for (flame in Flames.find(Flames.TORCH)) {
 			var emitter = world.root.add(puffs(data.smoke, Math.ceil(data.smoke.rate * data.smoke.life[1]) + 1, resources));
 			emitter.transform.position.set(flame.x, flame.y + data.smoke.above, flame.z);
-			emitter.rate = data.smoke.rate;
+			emitter.particlesPerSecond = data.smoke.rate;
 			emitter.advance(data.smoke.life[1]);
 			plumes.push(new Plume(emitter, flame));
 		}
 		for (_ in 0...FALLS) {
 			var emitter = world.root.add(puffs(data.dust, data.dust.count, resources));
-			emitter.rate = 0;
+			emitter.particlesPerSecond = 0;
 			emitter.drag = data.dust.drag;
 			dusts.push(emitter);
 		}
@@ -108,7 +108,7 @@ class Smoke {
 	/** Has each torch smoke, but one whose wall is in the hole. */
 	public function show():Void
 		for (one in plumes)
-			one.emitter.rate = one.flame.yaw != null
+			one.emitter.particlesPerSecond = one.flame.yaw != null
 				&& hall.isOpen(one.flame.x, one.flame.y, one.flame.z, one.flame.yaw) ? 0 : data.smoke.rate;
 }
 

@@ -98,7 +98,7 @@ private class Fire {
 	// The emitter, once the places are known.
 	public function light():ParticleEmitter3d {
 		emitter = new ParticleEmitter3d(places.length * alive);
-		emitter.rate = 0;
+		emitter.particlesPerSecond = 0;
 		emitter.minLifetime = life[0];
 		emitter.maxLifetime = life[1];
 		emitter.size = size[0];

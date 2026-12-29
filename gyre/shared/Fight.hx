@@ -139,7 +139,7 @@ abstract class Fight extends Scene {
 		createMonsters(resources);
 		var look = data.burst;
 		burst = world.root.add(new ParticleEmitter3d(look.count * mostMonsters));
-		burst.rate = 0;
+		burst.particlesPerSecond = 0;
 		burst.minLifetime = look.life[0];
 		burst.maxLifetime = look.life[1];
 		burst.minSpeed = look.speed[0];

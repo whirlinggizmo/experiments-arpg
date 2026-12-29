@@ -36,7 +36,7 @@ class Spray {
 		this.random = random;
 		for (_ in 0...DEATHS) {
 			var emitter = world.root.add(new ParticleEmitter3d(data.count));
-			emitter.rate = 0;
+			emitter.particlesPerSecond = 0;
 			emitter.imageHandle = resources.loadImageData(PICTURE);
 			emitter.columnCount = emitter.rowCount = 2;
 			emitter.frameOrder = Random;
