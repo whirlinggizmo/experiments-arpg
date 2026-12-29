@@ -62,7 +62,13 @@ class Lamps {
 				default: 0;
 			}
 			light.castsShadows = others == "shadows" && one.casts;
-			lamps.push(new Lamp(one, light));
+			var lamp = new Lamp(one, light);
+			lamps.push(lamp);
+			if (quality.baked && one.path == null) {
+				light.baked = true;
+				// At the middle of its flicker.
+				light.intensity = one.intensity * (one.flicker != null ? 1 - one.flicker.depth / 2 : 1) * CANDELA;
+			}
 		}
 	}
 
@@ -227,6 +233,8 @@ class Lamp {
 	}
 
 	public function tick(seconds:Float, unit:Float):Void {
+		if (light.baked)
+			return;
 		var path = data.path, flicker = data.flicker;
 		if (path != null) {
 			var turn = 2 * Math.PI * (seconds / path.seconds + path.phase);

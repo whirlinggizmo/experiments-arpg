@@ -1,6 +1,7 @@
 import helix.geometry.Frustum;
 import helix.gyre.Application;
 import helix.gyre.HemisphereLight;
+import helix.gyre.LightVolume3d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.ResourceHandle;
@@ -106,6 +107,8 @@ class KeepScene extends ZombieFight {
 	var stage = Playing;
 	var cover:Null<Cover> = null;
 	var warmed = 0;
+	// Whether the hall's lights are being baked.
+	var baking = false;
 	var stained:Null<helix.gyre.Decal3d> = null;
 	// The seconds before the fight, which the lights go on from.
 	var waited = 0.;
@@ -200,7 +203,7 @@ class KeepScene extends ZombieFight {
 	// What is before the fight, in a frame.
 	function wait(delta:Float):Void {
 		if (stage == Warming) {
-			if (!room.navigation.ready)
+			if (!room.navigation.ready || baking)
 				return;
 			// What the fight draws later is drawn now, so its shaders are compiled: the blade's trail and the spray's drops, out of sight
 			// behind the cover, a stain on a wall that opens, and such a wall's shadow (Lamps.warm).
@@ -238,6 +241,12 @@ class KeepScene extends ZombieFight {
 		ambient.skyColor = ambient.groundColor = Data.color(keep.ambient.color);
 		ambient.intensity = keep.ambient.intensity;
 		lamps = new Lamps(world, quality);
+		if (quality.baked) {
+			var volume = world.root.add(new LightVolume3d(42, 5, 34));
+			volume.transform.position.y = 2;
+			baking = true;
+			volume.bake(() -> baking = false);
+		}
 		// How the hall's picture is finished. An option of a value's name tries another.
 		var config = application.config, bloom = keep.bloom, grading = keep.grading;
 		world.exposure = config.getFloat("exposure", keep.exposure);

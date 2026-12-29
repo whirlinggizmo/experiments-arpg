@@ -20,6 +20,9 @@ class Quality {
 		given, as the file's 8 there is libwgf's most. */
 	public final lightLimit:Null<Int>;
 
+	/** Gets a value indicating whether the hall's lights that stay in their place are baked: `hall_bake`, where `lights.others` is plain. */
+	public var baked(get, never):Bool;
+
 	/** Gets the props' metalness, as a part of their files'. */
 	public var metal(get, never):Float;
 
@@ -107,10 +110,12 @@ class Quality {
 		all.set("quality", level);
 		// 0 where every light that reaches a pixel lights it (docs/SPEC.md, "The still test").
 		all.set("lights_a_piece", lightLimit == null ? 0 : lightLimit);
-		// Gyre doesn't have baked lights, so the hall's are live at every level.
-		all.set("hall_bake", "off");
+		all.set("hall_bake", baked ? "on" : "off");
 		return all;
 	}
+
+	function get_baked():Bool
+		return word("hall_bake") == "on" && word("lights.others") == "plain";
 
 	function get_metal():Float
 		return word("highlights") == "all" ? 1 : DULL;
