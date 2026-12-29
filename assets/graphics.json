@@ -1,6 +1,6 @@
 {
 	"default": "high",
-	"recommended": {"fps": 30, "spare": 0.1, "try": ["high", "medium", "low"]},
+	"recommended": {"fps": 30, "spare": 0.25, "try": ["ultra", "high", "medium", "low"]},
 	"levels": {
 		"low": {
 			"scale": 0.75,
@@ -37,6 +37,23 @@
 			"bloom": "off"
 		},
 		"high": {
+			"scale": 1,
+			"msaa": 0,
+			"lights": {"self": "shadows", "players": "shadows", "others": "shadows"},
+			"casting": 4,
+			"max_shadows": 8,
+			"hall_lights": 8,
+			"hall_bake": "off",
+			"item_lights": 8,
+			"highlights": "all",
+			"shadows": {"self": "cast", "players": "cast", "others": "cast"},
+			"shadowmap": 2048,
+			"shadowfilter": "softer",
+			"detail": "high",
+			"decals": "full",
+			"bloom": "off"
+		},
+		"ultra": {
 			"scale": 1.5,
 			"msaa": 4,
 			"lights": {"self": "shadows", "players": "shadows", "others": "nearest"},

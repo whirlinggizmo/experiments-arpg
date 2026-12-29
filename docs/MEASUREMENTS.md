@@ -75,7 +75,7 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `scale_3d` | The scale the 3D scene is drawn at, relative to `resolution`: 1 when it isn't scaled. |
 | `msaa` | The MSAA samples a pixel the screen was granted: 4 asked for (docs/SPEC.md), 1 without. |
 | `counts` | What the milestone's example contained: the counts its bar names (`monsters`, `lights`, `labels`, `players`). |
-| `settings` | From M4, the graphics settings of the run: `quality`, its level's name in assets/graphics.json, or `custom`, and every setting by its name there. Runs are compared at the same level. |
+| `settings` | From M4, the graphics settings of the run: `quality`, its level's name in assets/graphics.json, or `custom`, and every setting by its name there. Runs are compared at the same level. A line of before 2026-12-29 that says `high` was run at the level named `ultra` since: `high` is a lighter level from that day. |
 | `lights`, `casting` | From M4, how many of the hall's lights' ranges reach the camera's view, and how many lights cast shadows: the means over the timed frames. |
 | `decals` | From M4, the mean number of the fight's blood stains on the floor over the timed frames. |
 | `shadow_mb` | From M4, the most MiB the shadow maps of the lights casting at once took over the timed frames. |

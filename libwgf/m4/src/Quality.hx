@@ -77,7 +77,7 @@ class Quality {
 	public static var metal(get, never):Float;
 
 	/** The levels a player can choose. **/
-	public static final LEVELS = ["recommended", "low", "medium", "high", "custom"];
+	public static final LEVELS = ["recommended", "low", "medium", "high", "ultra", "custom"];
 
 	// Those that are as they were when the game started until it starts again: the window's, and the files loaded.
 	static final STARTS = ["msaa", "detail"];
@@ -281,9 +281,9 @@ class Quality {
 		Store.save(haxe.Json.stringify(saved));
 	}
 
-	// Returns every setting, a missing or a wrong one replaced by the built-in file's high level's.
+	// Returns every setting, a missing or a wrong one replaced by the built-in file's ultra level's.
 	static function checked(from:Dynamic):Map<String, Dynamic> {
-		final built = flat(haxe.Json.parse(haxe.Resource.getString("graphics")).levels.high), given = flat(from);
+		final built = flat(haxe.Json.parse(haxe.Resource.getString("graphics")).levels.ultra), given = flat(from);
 		for (name => value in given)
 			if (!built.exists(name))
 				warn('there is no setting $name');
