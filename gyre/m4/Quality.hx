@@ -107,6 +107,8 @@ class Quality {
 		all.set("quality", level);
 		// 0 where every light that reaches a pixel lights it (docs/SPEC.md, "The still test").
 		all.set("lights_a_piece", lightLimit == null ? 0 : lightLimit);
+		// Gyre doesn't have baked lights, so the hall's are live at every level.
+		all.set("hall_bake", "off");
 		return all;
 	}
 
