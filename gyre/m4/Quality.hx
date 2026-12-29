@@ -16,7 +16,7 @@ class Quality {
 	/** Gets every setting by its name, an entry's after its setting's: `shadows.others`. */
 	public final settings = new haxe.DynamicAccess<Dynamic>();
 
-	/** Gets the most lights that light a pixel, `hall_lights`, or null for every light that reaches it: at the high level, unless the option is
+	/** Gets the most lights that light a pixel, `hall_lights`, or null for every light that reaches it: at the ultra level, unless the option is
 		given, as the file's 8 there is libwgf's most. */
 	public final lightLimit:Null<Int>;
 
@@ -53,7 +53,7 @@ class Quality {
 				mixed = true;
 			}
 		level = mixed ? "custom" : name;
-		lightLimit = name == "high" && !config.hasOption("hall_lights") ? null : Std.int(number("hall_lights"));
+		lightLimit = name == "ultra" && !config.hasOption("hall_lights") ? null : Std.int(number("hall_lights"));
 	}
 
 	/** Returns a setting that is a word.
