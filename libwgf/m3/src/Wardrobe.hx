@@ -52,7 +52,7 @@ class Wardrobe {
 	}
 
 	/**
-		Returns what a zombie of a body casts into a light's shadow map while it wears what the file gives it: the low parts of the first of
+		Returns what every zombie of a body casts into a light's shadow map, whatever it wears: the low parts of the first of
 		its body, merged on the skeleton their own meshes have. A light's view then has one draw for all that cast it, each in its own pose.
 	**/
 	public function shadow(body:String):Mesh

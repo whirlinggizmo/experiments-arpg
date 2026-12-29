@@ -72,9 +72,8 @@ class Zombie extends Monster {
 
 	function dress(model:Model) {
 		model.setMaskTint(skin);
-		// As the file dressed it, it casts its body's shared shadow mesh; with a part changed, its own meshes, as a new model does.
-		if (swaps % 2 == 0)
-			model.setShadowMesh(wardrobe.shadow(wears));
+		// Every zombie of a body casts its one shadow mesh, whatever it wears: a part changed for another doesn't change its shape enough to show.
+		model.setShadowMesh(wardrobe.shadow(wears));
 		drawn(model);
 	}
 }
