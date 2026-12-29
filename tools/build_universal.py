@@ -36,6 +36,7 @@ FPS, MONSTER = 30, 6000
 # Each body's outfits: the file, and whether it is the hero's (its head trimmed under the hood, a sword in its hand) or a monster's.
 # BARE outfits leave the forearms and hands to the base character.
 BARE = {("male", "Peasant")}
+ARMS = ("lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
 BODIES = {
     "female": {"head": "Regular_Female_OnlyHead", "outfits": [("Ranger", True), ("Peasant", False), ("Wizard", False)]},
     "male": {"head": "Regular_Male_OnlyHead", "outfits": [("Peasant", False), ("Wizard", False)]},
@@ -181,7 +182,10 @@ def dress(body, outfit, head):
     meshes = [o for o in objects + others if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]
     for o in meshes:
         if o in others:
-            o.data.transform(Matrix.Translation(o.matrix_world.to_3x3().inverted() @ shift))
+            if bare and "Regular" in o.name:
+                rebind(o, theirs, own, shift)
+            else:
+                o.data.transform(Matrix.Translation(o.matrix_world.to_3x3().inverted() @ shift))
             o.parent = own
             for m in o.modifiers:
                 if m.type == "ARMATURE":
@@ -196,6 +200,30 @@ def dress(body, outfit, head):
     return own, meshes
 
 
+def rebind(skin, theirs, own, shift):
+    """
+    Moves a base character's bare forearms and hands from its rest pose to the outfit's, whose bones are elsewhere: each vertex by its
+    bones' weights, (the outfit's bone at rest) x (the base character's)^-1. A hand left where its own skeleton has it would turn about
+    points beside its fingers' joints, and stretch as they bend. The head and neck are moved by `shift`, as a head alone is.
+    """
+    names = {g.index: g.name for g in skin.vertex_groups}
+    moves = {i: at(own, n) @ at(theirs, n).inverted() for i, n in names.items() if n in own.data.bones and n in theirs.data.bones}
+    world, far = skin.matrix_world, 0.0
+    back, arms = world.inverted(), {}
+    for v in skin.data.vertices:
+        weights = [(g.group, g.weight) for g in v.groups if g.group in moves and g.weight > 0]
+        total = sum(w for _, w in weights)
+        if total > 0 and sum(w for g, w in weights if names[g].startswith(ARMS)) >= total / 2:
+            place = world @ v.co
+            arms[v.index] = moved = sum(((moves[g] @ place) * (w / total) for g, w in weights), Vector())
+            far = max(far, (moved - place - shift).length)
+    skin.data.transform(Matrix.Translation(world.to_3x3().inverted() @ shift))
+    for index, moved in arms.items():
+        skin.data.vertices[index].co = back @ moved
+    skin.data.update()
+    print("REBOUND", skin.name, "its forearms and hands, up to", round(far, 4), "m from where the head's shift put them")
+
+
 def clean(mesh):
     """Removes the vertex colors, some of them black, which an engine multiplies the material's color by, and every UV set but the first."""
     while mesh.color_attributes:
@@ -208,7 +236,7 @@ def clean(mesh):
 
 def uncover(skin):
     """Keeps the upper body's head, forearms and hands, and removes what the outfit covers."""
-    kept = {g.index for g in skin.vertex_groups if g.name.startswith(("Head", "neck", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky"))}
+    kept = {g.index for g in skin.vertex_groups if g.name.startswith(("Head", "neck") + ARMS)}
     bm = bmesh.new()
     bm.from_mesh(skin.data)
     weights = bm.verts.layers.deform.active

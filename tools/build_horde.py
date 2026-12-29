@@ -37,7 +37,7 @@ SHARES = {"Head": 380, "Arms": 500, "Body": 480, "Legs": 260, "Feet": 280, "Body
           "Legs_Armor": 480, "Feet_Armor": 560}  # plates, which tear apart at the cloth ones' counts
 KINDS = {"Body_Armor": "Body", "Body_Cloth": "Body"}
 HIGH = 3
-HANDS = ("lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+HANDS = u.ARMS
 
 size = (ROWS * CELL, COLUMNS * CELL)
 color = np.zeros(size + (3,), dtype=np.float32)
