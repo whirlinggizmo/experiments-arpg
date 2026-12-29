@@ -104,7 +104,7 @@ def build():
         if theirs is None or not meshes:
             print("SKIPPED", file, "(no skin)")
             continue
-        # A part of M5's hero has three bones more, where a held model is put, which nothing is skinned to and no clip moves.
+        # A part may have bones the clips don't move. The nodes of M5's hero where a held model is put aren't bones, and aren't kept.
         if not set(bones) <= set(b.name for b in theirs.data.bones):
             sys.exit(f"{file} isn't on Animations.glb's skeleton")
         apart = max((bones[b.name].translation - b.matrix_local.translation).length for b in theirs.data.bones if b.name in bones)

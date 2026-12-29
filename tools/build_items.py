@@ -11,7 +11,8 @@ Animations.glb      the hero's clips of assets/models/universal/female/Animation
 <Weapon>.glb        the LowPoly Medieval Weapons in WEAPONS, each at its length, its grip at the origin; a shield's back is there
 Arrow.glb           to the bows' scale, its nock at the origin, pointing up
 
-The skeleton has three nodes that nothing is skinned to, where a held model is put as it is: grip_r, grip_l and shield_l. Under a grip,
+Each part's file has three nodes under the hands' bones, which aren't joints of its skin, where a held model is put as it is: grip_r, grip_l
+and shield_l. Under a grip,
 +y runs up the hand, from the little finger to the first, and -x points ahead of the knuckles, as an axe's edge and a bow's belly. Under
 shield_l, +z does. A contributor's tool, run in Blender.
 """
@@ -55,6 +56,7 @@ WEAPONS_MADE = {
 }
 SHIELDS = {"Shield_Heater": 0.8, "Shield_Heater_2": 0.8, "Shield_Celtic_Golden": 0.95}
 BOWS = ("Bow_Wooden", "Bow_Golden", "Bow_Evil")
+UNTURNED = Matrix.Rotation(-math.pi / 2, 4, "X")
 
 
 def fresh():
@@ -86,15 +88,19 @@ def grips(own, actions):
 
 
 def add_sockets(own, sockets):
-    bpy.context.view_layer.objects.active = own
-    bpy.ops.object.mode_set(mode="EDIT")
+    """Adds each socket as an empty under its bone: a node of the file, not a joint of the skin. Returns them. The body is at rest."""
+    made = []
     for name, (hand, place, up, x) in sockets.items():
-        parent = own.data.edit_bones[hand]
-        bone = own.data.edit_bones.new(name)
-        bone.head, bone.tail, bone.use_deform = (0, 0, 0), (0, 0.08, 0), False
-        bone.matrix = parent.matrix @ Matrix.LocRotScale(place, Matrix((x, up, x.cross(up))).transposed().to_quaternion(), None)
-        bone.parent = parent
-    bpy.ops.object.mode_set(mode="OBJECT")
+        socket = bpy.data.objects.new(name, None)
+        bpy.context.scene.collection.objects.link(socket)
+        socket.parent, socket.parent_type, socket.parent_bone = own, "BONE", hand
+        bpy.context.view_layer.update()
+        turn = Matrix((x, up, x.cross(up))).transposed().to_quaternion()
+        # An object's axes are turned as the file is written, y up, and a bone's aren't: the turn back keeps a socket's as a bone's were.
+        socket.matrix_world = own.matrix_world @ own.data.bones[hand].matrix_local @ Matrix.LocRotScale(place, turn, None) @ UNTURNED
+        made.append(socket)
+    bpy.context.view_layer.update()
+    return made
 
 
 def adopt(own, path, moved=False):
@@ -149,7 +155,7 @@ def parts(sockets):
             fresh()
             own = skeleton()
             u.rested(own)
-            add_sockets(own, sockets)
+            held = add_sockets(own, sockets)
             meshes = [o for piece in pieces for o in adopt(own, os.path.join(PARTS, f"Female_{piece}.gltf"))]
             if part == "Head":
                 head = adopt(own, os.path.join(u.HEADS, "Regular_Female_OnlyHead.gltf"), True)
@@ -161,7 +167,7 @@ def parts(sockets):
             shrink()
             count, mesh = u.triangles(meshes), u.join(meshes, f"{name}_{part}")
             print("PART", mesh.name, count, "triangles,", [m.name for m in mesh.data.materials])
-            u.select([own, mesh])
+            u.select([own, mesh] + held)
             bpy.ops.export_scene.gltf(filepath=os.path.join(u.OUT, mesh.name + ".gltf"), export_format="GLTF_SEPARATE", use_selection=True,
                                       export_yup=True, export_animations=False, export_image_format="JPEG", export_jpeg_quality=90)
 

@@ -150,7 +150,8 @@ spells' and the throw's added, and the LowPoly Medieval Weapons, each at its siz
 
     blender -b --factory-startup --python tools/build_items.py -- <packs folder> <360run's hero.glb> assets/items
 
-The hero's skeleton has three nodes more, grip_r, grip_l and shield_l, under which a held model is put as it is. Not used: the pack's spear, which
+Each part's file has three nodes under the hands' bones, grip_r, grip_l and shield_l, under which a held model is put as it is. They are nodes
+alone, not joints of the skin, so the parts have the 65 bones of every Universal character. Not used: the pack's spear, which
 needs a thrust, and its plain round shields, small axe, second dagger and second wooden bow.
 
 What is worn has the head or the limbs in it. A hood, a helm and a body's clothes are there without them too, for the floor and the inventory's
