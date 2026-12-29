@@ -2,7 +2,7 @@ import wgf.*;
 
 /**
 	The zombies' parts, assets/models/horde/: files on each body's whole skeleton, whose textures are in one atlas. A zombie wears its parts
-	merged into one mesh, so it is one draw. Every part the run may use, the swaps' too, is loaded before the fight.
+	merged into one mesh, so it is one draw, and casts its body's one shadow mesh. Every part the run may use, the swaps' too, is loaded before the fight.
 **/
 class Wardrobe {
 	final detail:String;
@@ -10,6 +10,7 @@ class Wardrobe {
 	final color = Loads.texture("models/horde/BaseColor.png");
 	final normal = Loads.texture("models/horde/Normal.jpg");
 	final surface = Loads.texture("models/horde/ORM.jpg");
+	final shadows:Map<String, Mesh> = [];
 
 	/** Loads what the first `count` monsters of the file wear, at a detail: low or high. **/
 	public function new(count:Int, detail:String) {
@@ -19,6 +20,8 @@ class Wardrobe {
 			for (name in one.parts)
 				part(one.body, name);
 			part(one.body, one.swap);
+			if (!shadows.exists(one.body))
+				shadows[one.body] = Mesh.createMerged([for (name in one.parts) part(one.body, name, "low")], part(one.body, "Head"));
 		}
 	}
 
@@ -48,7 +51,15 @@ class Wardrobe {
 		}
 	}
 
-	function part(body:String, name:String):Mesh {
+	/**
+		Returns what a zombie of a body casts into a light's shadow map while it wears what the file gives it: the low parts of the first of
+		its body, merged on the skeleton their own meshes have. A light's view then has one draw for all that cast it, each in its own pose.
+	**/
+	public function shadow(body:String):Mesh
+		return shadows[body];
+
+	function part(body:String, name:String, ?detail:String):Mesh {
+		detail ??= this.detail;
 		final path = 'models/horde/$detail/$body/$name.glb';
 		if (!parts.exists(path))
 			parts[path] = Loads.mesh(path);
