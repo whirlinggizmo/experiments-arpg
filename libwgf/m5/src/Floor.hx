@@ -38,12 +38,11 @@ class Lying {
 
 /** The items and the gold on the hall's floor: what falls, where it lands, and what the mouse points at. **/
 class Floor {
-	static inline final APART = 0.6;
-	// The seconds a thing falls, and how high it goes.
-	static inline final FALLS = 0.4;
-	static inline final RISES = 1.2;
-	// How near a wall's face one may land.
-	static inline final CLEAR = 0.4;
+	static var play(get, never):Table.Play;
+
+	static inline function get_play():Table.Play
+		return Table.shared.play;
+
 	static final TURN = Math.PI * (3 - Math.sqrt(5));
 	static final low = new Vec3();
 	static final high = new Vec3();
@@ -116,8 +115,8 @@ class Floor {
 	/** Goes on with what falls. **/
 	public function show(delta:Float) {
 		for (one in all)
-			if (one.fallen < FALLS) {
-				one.fallen = Math.min(FALLS, one.fallen + delta);
+			if (one.fallen < play.fall_seconds) {
+				one.fallen = Math.min(play.fall_seconds, one.fallen + delta);
 				place(one);
 			}
 	}
@@ -137,8 +136,8 @@ class Floor {
 	}
 
 	static function place(one:Lying) {
-		final part = one.fallen / FALLS;
-		one.actor.setPosition(one.fromX + (one.x - one.fromX) * part, 4 * RISES * part * (1 - part), one.fromZ + (one.z - one.fromZ) * part);
+		final part = one.fallen / play.fall_seconds;
+		one.actor.setPosition(one.fromX + (one.x - one.fromX) * part, 4 * play.fall_height * part * (1 - part), one.fromZ + (one.z - one.fromZ) * part);
 	}
 
 	// Returns a place near one that is apart from what lies there and has no wall between, going around it farther and farther out.
@@ -147,7 +146,7 @@ class Floor {
 		for (i in 0...400) {
 			final far = 0.45 * Math.sqrt(i + 1), angle = start + i * TURN, dx = Math.cos(angle), dz = Math.sin(angle);
 			final to = {x: x + dx * far, z: z + dz * far};
-			if (isApart(to.x, to.z) && (layer : Collider).castRay(x, 0.3, z, dx, 0, dz, far + CLEAR, Room.SOLID, actors, hits) == 0)
+			if (isApart(to.x, to.z) && (layer : Collider).castRay(x, 0.3, z, dx, 0, dz, far + play.drops_clear, Room.SOLID, actors, hits) == 0)
 				return to;
 		}
 		return {x: x, z: z};
@@ -155,7 +154,7 @@ class Floor {
 
 	function isApart(x:Float, z:Float):Bool {
 		for (one in all)
-			if ((one.x - x) * (one.x - x) + (one.z - z) * (one.z - z) < APART * APART)
+			if ((one.x - x) * (one.x - x) + (one.z - z) * (one.z - z) < play.drops_apart * play.drops_apart)
 				return false;
 		return true;
 	}

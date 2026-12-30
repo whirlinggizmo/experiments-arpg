@@ -1,5 +1,6 @@
 {
 	"note": "M5's items, things and drops, shared by both engines; docs/SPEC.md says how it is read. An item, a thing and a kind of gold name a model by its key in models, so a look is swapped here alone. A model's file always exists: where the suite lacks the right one, the closest stands in, and wants says what for. Meters and seconds. size is inventory cells, across and down.",
+	"play": {"reach": 1.1, "drops_apart": 0.6, "drops_clear": 0.4, "fall_seconds": 0.4, "fall_height": 1.2, "launch_up": 1.35, "launch_ahead": 0.45, "launch_thick": 0.12, "trail_past": 0.7},
 	"models": {
 		"sword_steel": {"file": "keep/Sword_Steel.gltf", "hold": "grip_r", "low": "items/low/Sword_Steel.gltf"},
 		"sword_bronze": {"file": "keep/Sword_Bronze.gltf", "hold": "grip_r", "low": "items/low/Sword_Bronze.gltf"},

@@ -18,7 +18,7 @@ import wgf.*;
 	of the file's places are filled (50); `feet=1` logs where the hero's
 	toes are each frame; `zoom` brings the camera closer; `trail=0` leaves out the sword's trail, which a timed run does, and `trail=1` has it there too;
 	`selflight` is the strength of the hero's own light (1); `blood_color` (rrggbb) and `blood_roughness` try other blood; `bloodied` (1 to 7) has every zombie as bloody as that from the start; `smoke=0`, `dust=0` and `marker=0` leave out the torches' smoke, the dead's dust, and the marker under the hero;
-	`loot` scatters that many items around the hero at the start; `lay` puts the items it names, by commas, by the hero; `carry` has the hero carry those it names; `labels=0` starts with the labels hidden; `bag=1` starts with the inventory open;
+	`loot` scatters that many items around the hero at the start; `lay` puts the items it names, by commas, by the hero; `carry` has the hero carry those it names; `labels=0` starts with the labels hidden; `bag=1` starts with the inventory open, and makes a timed run the second one (docs/SPEC.md);
 	`seed` has chance go the same way in each run;
 	`hx` and `hz` start the hero at another place;
 	`quality` is the picture's level: one of assets/graphics.json's, recommended or custom, and each setting has an option of its own (Quality).
@@ -48,6 +48,7 @@ class Main {
 	static final pack = new Pack();
 	static var floor:Floor;
 	static var labels:Labels;
+	static var font:Font;
 	static var labelled = true;
 	static final KEYS = [KeyboardKey.KEY_1, KeyboardKey.KEY_2, KeyboardKey.KEY_3, KeyboardKey.KEY_4];
 	static var bag:Bag;
@@ -61,8 +62,7 @@ class Main {
 	static var pointed:Null<Lying> = null;
 	static var thing:Null<Thing> = null;
 	static var aimed:Null<Zombie> = null;
-	// What the hero goes to pick up or to use, its way there, how near it must be, and how many it has picked up.
-	static inline final REACH = 1.1;
+	// What the hero goes to pick up or to use, its way there, and how many it has picked up.
 	static var wanted:Null<Lying> = null;
 	static var used:Null<Thing> = null;
 	static var route:Null<Route> = null;
@@ -172,6 +172,8 @@ class Main {
 		gore = new Gore(blood.roughness, blood.color);
 
 		Table.load();
+		font = Font.create("JetBrainsMono.ttf");
+		Loads.add("JetBrainsMono.ttf", font);
 		floor = new Floor(layer);
 		things = new Things(layer, floor);
 		room = new Room(layer);
@@ -300,6 +302,7 @@ class Main {
 		if (stage == LOADING && Loads.getFailed().length > 0 && Loads.isSettled())
 			stage = FAILED;
 		if (stage == LOADING && isLoaded()) {
+			font.setDefault();
 			prepare();
 			stage = WARMING;
 			if (hero.trailed) {
@@ -365,6 +368,12 @@ class Main {
 					Log.message(LogLevel.ERROR, 'lay: there is no item $id');
 		final all = Table.names(Table.shared.items), rarities = Table.names(Table.shared.rarities), count = App.getOptionInt("loot", measurement != null ? TIMED_ITEMS : 0);
 		final timed = measurement != null;
+		// The second timed run's inventory: each item in turn, where it fits.
+		if (timed && bag.open) {
+			for (id in all)
+				pack.add({id: id, rarity: Table.shared.items[id].rarity ?? "common"});
+			measurement.mark("bag");
+		}
 		for (i in 0...count) {
 			final angle = i * 2.399963, far = (timed ? TIMED_SPREAD : SPREAD) * Math.sqrt((i + 0.5) / count);
 			final x = (timed ? TIMED_X : hero.x) + Math.cos(angle) * far, z = (timed ? TIMED_Z : hero.z) + Math.sin(angle) * far;
@@ -375,6 +384,9 @@ class Main {
 	// Finds what the mouse is over, and outlines it: a label first, then what lies on the floor, then a monster.
 	static function point() {
 		Mouse.getPosition(mouse);
+		// A timed run ignores the mouse.
+		if (measurement != null)
+			mouse.set(-1e6, -1e6);
 		if (Keyboard.isPressed(KeyboardKey.L))
 			labelled = !labelled;
 		if (Keyboard.isPressed(KeyboardKey.I) || Keyboard.isPressed(KeyboardKey.TAB))
@@ -400,6 +412,8 @@ class Main {
 					thing = things.point(from, along);
 			}
 		}
+		if (measurement != null && bag.open)
+			pointed = nearest();
 		if (was != pointed) {
 			// One that was picked up is gone with its model.
 			if (was != null && floor.all.contains(was))
@@ -416,6 +430,19 @@ class Main {
 			before.body.setOutline(Outline.NONE);
 		if (aimed != null)
 			outline(aimed.body, Color.make(255, 60, 48, 255));
+	}
+
+	// The item nearest to the hero, the first of two as near, which the second timed run outlines.
+	static function nearest():Null<Lying> {
+		var found:Null<Lying> = null, best = Math.POSITIVE_INFINITY;
+		for (one in floor.all) {
+			final far = (one.x - hero.x) * (one.x - hero.x) + (one.z - hero.z) * (one.z - hero.z);
+			if (far < best) {
+				best = far;
+				found = one;
+			}
+		}
+		return found;
 	}
 
 	static function outline(model:Model, color:Int) {
@@ -688,11 +715,11 @@ class Main {
 			if (pointed != null && Mouse.isPressed(MouseButton.LEFT)) {
 				pressing = true;
 				wanted = pointed;
-				route = new Route(room.nav, hero, wanted.x, wanted.z, REACH);
+				route = new Route(room.nav, hero, wanted.x, wanted.z, Table.shared.play.reach);
 			} else if (thing != null && Mouse.isPressed(MouseButton.LEFT)) {
 				pressing = true;
 				used = thing;
-				route = new Route(room.nav, hero, used.x, used.z, REACH + used.radius);
+				route = new Route(room.nav, hero, used.x, used.z, Table.shared.play.reach + used.radius);
 			}
 		}
 		if (length > 0 || holding)

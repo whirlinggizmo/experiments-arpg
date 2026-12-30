@@ -44,11 +44,12 @@ private typedef Burning = {
 	step's way swept, so that nothing is flown through; a frame draws it between two steps.
 **/
 class Shots {
-	// Where a launch begins: how high, and how far ahead of the hero.
-	static inline final HEIGHT = 1.35;
-	static inline final AHEAD = 0.45;
-	// How thick a flying one is to a monster, and the seconds a fire takes to go out.
-	static inline final THICK = 0.12;
+	static var play(get, never):Table.Play;
+
+	static inline function get_play():Table.Play
+		return Table.shared.play;
+
+	// The seconds a fire takes to go out.
 	static inline final DIES = 0.7;
 	static final actors:Array<Actor> = [0];
 	static final hits:Array<Float> = [for (_ in 0...7) 0.0];
@@ -81,8 +82,8 @@ class Shots {
 		final row = Table.shared.launches[skill.launches], foot = hero.y - Walker.HEIGHT / 2;
 		final dx = x - hero.x, dz = z - hero.z, far = Math.max(1e-6, Math.sqrt(dx * dx + dz * dz)), ax = dx / far, az = dz / far;
 		// It never begins behind a wall the hero stands at.
-		final ahead = wall(hero.x, foot + HEIGHT, hero.z, ax, 0, az, AHEAD) ? 0 : AHEAD;
-		final from = [hero.x + ax * ahead, foot + HEIGHT, hero.z + az * ahead], speed = row.speed ?? 0.0;
+		final ahead = wall(hero.x, foot + play.launch_up, hero.z, ax, 0, az, play.launch_ahead) ? 0 : play.launch_ahead;
+		final from = [hero.x + ax * ahead, foot + play.launch_up, hero.z + az * ahead], speed = row.speed ?? 0.0;
 		final actor = Actor.create();
 		actor.setParent(layer);
 		actor.setPosition(from[0], from[1], from[2]);
@@ -230,7 +231,7 @@ class Shots {
 		if (!arcs)
 			for (i => monster in monsters)
 				if (monster.isAlive()) {
-					final at = crosses(shot, dx, dy, dz, monster.x, monster.y, monster.z, Walker.RADIUS + THICK, Walker.HEIGHT / 2);
+					final at = crosses(shot, dx, dy, dz, monster.x, monster.y, monster.z, Walker.RADIUS + play.launch_thick, Walker.HEIGHT / 2);
 					if (at >= 0 && at <= part) {
 						part = at;
 						met = i;

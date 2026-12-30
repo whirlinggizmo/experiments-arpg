@@ -32,6 +32,7 @@ class Measurement {
 	final means:Map<String, Array<Float>> = [];
 	final mosts:Map<String, Array<Float>> = [];
 	final leasts:Map<String, Float> = [];
+	final marks:Array<String> = [];
 	var draws = 0.0;
 	var triangles = 0.0;
 	var last = 0.0;
@@ -97,6 +98,10 @@ class Measurement {
 			mosts[name] = [];
 		mosts[name].push(value);
 	}
+
+	/** Has the line say `true` under a name. **/
+	public function mark(name:String)
+		marks.push(name);
 
 	/** Notes a figure of this frame's, whose least over the timed frames is in the line under its name. For the usual run alone. **/
 	public function lowest(name:String, value:Float) {
@@ -168,6 +173,8 @@ class Measurement {
 			Reflect.setField(line, name, round(mean(values.slice(-timed))));
 		for (name => values in mosts)
 			Reflect.setField(line, name, round(most(values.slice(-timed))));
+		for (name in marks)
+			Reflect.setField(line, name, true);
 		for (name => value in leasts)
 			Reflect.setField(line, name, round(value));
 		if (views > 0) {

@@ -1,4 +1,6 @@
 graphics.json
+JetBrainsMono.ttf
+JetBrainsMono-OFL.txt
 models/universal/female/Animations.glb
 models/universal/male/Animations.glb
 models/horde/BaseColor.png

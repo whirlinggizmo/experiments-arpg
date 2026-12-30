@@ -28,6 +28,11 @@ class Label {
 
 	public var planY = 0.0;
 
+	/** Which it was asked for in this frame, from 0, and how far from the camera it is, squared. **/
+	public var order = 0;
+
+	public var far = 0.0;
+
 	/** The last frame it was asked for. **/
 	public var asked = -1;
 
@@ -79,6 +84,7 @@ class Labels {
 	var size = 0.0;
 	var shape = 0.0;
 	var frame = 0;
+	var orders = 0;
 
 	/** How many are on the screen. **/
 	public var count(get, never):Int;
@@ -96,6 +102,7 @@ class Labels {
 	/** Begins a frame's. **/
 	public function begin() {
 		frame++;
+		orders = 0;
 		seen.resize(0);
 		waiting.resize(0);
 	}
@@ -106,6 +113,7 @@ class Labels {
 		if (label.asked != frame - 1 || label.over.x != x || label.over.y != y || label.over.z != z)
 			waiting.push(label);
 		label.asked = frame;
+		label.order = orders++;
 		label.counts = counts;
 		label.over.set(x, y, z);
 	}
@@ -146,17 +154,20 @@ class Labels {
 				placed.push(label);
 			}
 		}
+		(camera : Actor).getPosition(along);
 		for (label in placed) {
 			camera.worldToScreen(label.over.x, label.over.y, label.over.z, at);
 			if (at.z < 0 || at.z > 1)
 				continue;
 			label.x = at.x + label.asideX;
 			label.y = at.y + label.asideY;
-			if (label.x < view.x + view.z && label.x + label.width > view.x && label.y < view.y + view.w && label.y + label.height > view.y)
+			if (label.x < view.x + view.z && label.x + label.width > view.x && label.y < view.y + view.w && label.y + label.height > view.y) {
 				seen.push(label);
+				final dx = label.over.x - along.x, dy = label.over.y - along.y, dz = label.over.z - along.z;
+				label.far = dx * dx + dy * dy + dz * dz;
+			}
 		}
-		// What is nearer to the camera is lower on the screen.
-		seen.sort((a, b) -> a.y - a.asideY < b.y - b.asideY ? -1 : a.y - a.asideY > b.y - b.asideY ? 1 : 0);
+		seen.sort((a, b) -> a.far != b.far ? (a.far > b.far ? -1 : 1) : a.order - b.order);
 	}
 
 	// Measures the plan, from the floor at the middle of the screen.

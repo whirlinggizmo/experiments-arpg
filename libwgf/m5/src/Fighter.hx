@@ -7,8 +7,6 @@ import wgf.*;
 	their nodes. A change shows once its mesh is merged, going on in the clip as before.
 **/
 class Fighter extends Hero {
-	// How far past a weapon's end its trail goes, which is about as far as a stroke hits.
-	static inline final PAST = 0.7;
 	// The armor that halves a hit.
 	static inline final HALVES = 50.0;
 	static final PARTS = ["head", "body", "feet"];
@@ -221,7 +219,7 @@ class Fighter extends Hero {
 			if (slot == "weapon" && trailed) {
 				model.getBoundsMax(high);
 				trail.setParent(body.findNode(look.hold));
-				trail.setEdge(0, 0.15, 0, 0, high.y + PAST, 0);
+				trail.setEdge(0, 0.15, 0, 0, high.y + Table.shared.play.trail_past, 0);
 			}
 		}
 		final kind = pack.kind() ?? "melee";

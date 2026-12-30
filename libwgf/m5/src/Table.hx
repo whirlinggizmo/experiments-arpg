@@ -92,8 +92,25 @@ typedef Ground = {
 	damage:Float
 };
 
+/**
+	The numbers of play: how near an item is picked up from; how far apart drops land and how far from a wall's face; the seconds one falls and how high it
+	goes; where a launch begins, over the floor and ahead of the hero, and how thick it is to a monster; and how far past a weapon's end its trail goes.
+**/
+typedef Play = {
+	reach:Float,
+	drops_apart:Float,
+	drops_clear:Float,
+	fall_seconds:Float,
+	fall_height:Float,
+	launch_up:Float,
+	launch_ahead:Float,
+	launch_thick:Float,
+	trail_past:Float
+};
+
 /** What both engines' M5 read, assets/items.json. **/
 typedef TableData = {
+	play:Play,
 	models:DynamicAccess<Look>,
 	rarities:DynamicAccess<{color:String, weight:Float}>,
 	gold:{color:String, model:String, many:{from:Int, model:String}},

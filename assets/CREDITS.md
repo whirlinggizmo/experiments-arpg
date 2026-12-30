@@ -16,6 +16,7 @@ Every file in assets/, with its author, source and licence. A file is added here
 | keep/T_Trim_* and the other pieces, but for the floor, the glow and the marker | Based on Quaternius's work | Fantasy Props MegaKit (the Pro version) | CC0 1.0, its licence file kept as keep/License_Props.txt |
 | keep/Flagstones* | Based on Kenney's work (www.kenney.nl) | Retro Textures Fantasy 1.0, its floor_stone_pattern textures, redrawn by tools/build_keep.py | CC0 1.0, its licence file kept as keep/License_Floor.txt |
 | keep/Blood_*.png, keep/Scorch.png | The suite's own | Drawn by tools/make_decals.py | CC0 1.0 |
+| JetBrainsMono.ttf | The JetBrains Mono Project Authors | JetBrains Mono, github.com/JetBrains/JetBrainsMono, cut to printable ASCII | SIL Open Font License 1.1, kept as JetBrainsMono-OFL.txt |
 | keep/Glow.png, keep/Marker_*.png | The suite's own, and the runes from Quaternius's work | Glow.png by hand, the marker by tools/make_marker.py, its runes from Fantasy Props MegaKit | CC0 1.0 |
 
 models/female/License.txt is the pack's own, as it came. Its title names the Ultimate Modular Males pack, the file Quaternius ships
