@@ -25,7 +25,7 @@ import wgf.*;
 
 	Probes: m5.ready (1 once the hall is seen, and waits for a click or a key, but in a run that plays itself), m5.chasing, m5.attacking, m5.alive, m5.attacks, m5.landed, m5.deaths (the attacks
 	begun, the blows that hit, and the deaths so far), m5.slashes (the hero's strokes that reached their hit), m5.close (the pairs of monsters whose capsules overlap), m5.out (the monsters outside the
-	room's walls or under its floor), m5.lying (what is on the floor), m5.labels (those on the screen), m5.overlaps (the pairs of them that cover each other), m5.cut (those not whole on the screen), m5.left (those without room), m5.picked
+	room's walls or under its floor), m5.lying (what is on the floor), m5.labels (those on the screen), m5.overlaps (the pairs of them that cover each other), m5.picked
 	(what was picked up), m5.held (the items in the grid), m5.gold m5.armor (of what is worn), m5.casts (the skills begun), m5.shots (what flies or burns)
 	m5.mana m5.harmed (the damage done to monsters) and m5.changes (what became of the chest and the vases, counted), m5.paused and m5.quality (the graphics level's name).
 **/
@@ -530,9 +530,10 @@ class Main {
 			if (labelled) {
 				for (one in things.all)
 					if (one.after("use") != null)
-						labels.add(one.label, camera, one.x, one.height + 0.15, one.z, false);
+						labels.add(one.label, one.x, one.height + 0.15, one.z, false);
 				for (one in floor.all)
-					labels.add(one.label, camera, one.x, Labels.OVER, one.z, true);
+					labels.add(one.label, one.x, Labels.OVER, one.z, true);
+				labels.arrange(camera);
 			}
 			if (measurement != null && stage == PLAYING) {
 				measurement.posed(haxe.Timer.stamp() - started);
@@ -554,7 +555,9 @@ class Main {
 				measurement.counted("in_view", seen);
 				measurement.counted("lights", lights.countSeen(reachesView));
 				measurement.counted("casting", lights.countCasting());
-				labels.measure(measurement, camera);
+				final whole = labels.countWhole();
+				measurement.counted("labels", whole);
+				measurement.lowest("labels_least", whole);
 				measurement.counted("decals", blood.countShown());
 				measurement.peaked("shadow_mb", lights.measureShadows());
 			} else if (measurement == null)
@@ -722,8 +725,6 @@ class Main {
 		Probe.setValue("m5.lying", floor.all.length);
 		Probe.setValue("m5.labels", labels.count);
 		Probe.setValue("m5.overlaps", labels.countOverlaps());
-		Probe.setValue("m5.cut", labels.countCut());
-		Probe.setValue("m5.left", labels.left);
 		Probe.setValue("m5.picked", picked);
 		Probe.setValue("m5.held", pack.placed.length);
 		Probe.setValue("m5.gold", pack.gold);

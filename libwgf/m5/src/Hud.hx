@@ -8,9 +8,6 @@ class Hud {
 	static inline final BOX = 64.0;
 	static final view = new Vec4();
 
-	/** How many boxes `cover` fills. **/
-	public static inline final BOXES = 3;
-
 	/** Filled by a measure of a text. **/
 	public static final measured = new Vec2();
 
@@ -29,15 +26,6 @@ class Hud {
 		bar(hero, chosen, view.x + view.z / 2, view.y + view.w);
 		Draw.textAligned(Font.getDefault(), '${hero.pack.gold} gold', right - RADIUS - 14, view.y + view.w - 24, text(16),
 			Data.color(Table.shared.gold.color), TextHalign.RIGHT, TextValign.MIDDLE);
-	}
-
-	/** Fills the boxes that it covers: the globes, the gold beside one of them, and the skill bar. **/
-	public static function cover(boxes:Array<Label>) {
-		Presentation.getVisible(view);
-		final globe = 2 * RADIUS + 10, bar = Table.shared.bar.length * (BOX + 8) - 8, gold = text(16) * 6;
-		boxes[0].place(view.x + 15, view.y + view.w - globe - 11, globe, globe + 11);
-		boxes[1].place(view.x + view.z - 15 - globe - gold, view.y + view.w - globe - 11, globe + gold, globe + 11);
-		boxes[2].place(view.x + view.z / 2 - bar / 2, view.y + view.w - BOX - 14, bar, BOX + 14);
 	}
 
 	/** Shows a line over the skill bar. **/
