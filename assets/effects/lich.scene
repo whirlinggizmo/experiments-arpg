@@ -1,0 +1,14 @@
+wgf-scene 2
+# The lich's effects, which markers on his clips spawn: `fx.slam_ring@staff:floor` is this prefab where his
+# staff is, on the floor. Ring (main.js) throws `count` flames outward, to `reach` meters by the end of their
+# lives (or, with reach_min, each its own way between the two), rising at up to `lift` meters a second.
+
+prefab slam_ring
+  emitter3d texture="keep/Glow.png" max=420 life=0.72,0.85 size=0.46,0.2,0.3 drag=2.4 ending=true color_keys=0:#BEF54696,0.55:#82D71ED2,1:#195A0500
+  behavior name=Ring count=420 reach=5.2 lift=1.5 gap=0.4
+end
+# what it leaves behind it
+prefab slam_ring/embers
+  emitter3d texture="keep/Glow.png" max=260 life=0.4,0.8 size=0.42,0.06,0.3 drag=2.4 color=#96E128E6,#195A0500
+  behavior name=Ring count=260 reach=4.8 reach_min=0.6 lift=1.8 gap=0.4
+end

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lich in the Keep</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#04060c;color:#e6dcc8;font:15px/1.4 system-ui,sans-serif}
+#canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;outline:none;touch-action:none}
+#top{position:fixed;left:12px;top:10px;pointer-events:none;text-shadow:0 0 4px #000,0 1px 2px #000;font-variant-numeric:tabular-nums}
+#bar{position:fixed;left:0;right:0;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;padding:0 10px}
+#bar div{display:flex}button{font:600 14px system-ui,sans-serif;color:#e6dcc8;background:#11131be0;border:1px solid #4b4538;padding:10px 12px;cursor:pointer;margin-left:-1px}
+button[aria-pressed=true]{background:#8a2a1c;color:#fff}button:focus-visible{outline:2px solid #ffd09a}
+</style></head><body>
+<canvas id="canvas" tabindex="-1"></canvas><div id="top">Loading…</div>
+<div id="bar"><div data-k="show"><button data-v="both">Both</button><button data-v="full">25k</button><button data-v="lite">9k</button></div>
+<div data-k="cam"><button data-v="play">Game camera</button><button data-v="near">Close</button></div>
+<div data-k="q"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div>
+<div><button data-act="move">Move</button><button data-act="cast">Throw</button><button data-act="combo">Combo</button><button data-act="thrust">Thrust</button><button data-act="slam">Slam</button><button data-act="summon">Summon</button><button data-act="hurt">Hurt</button><button data-act="death">Death</button></div></div>
+<script type="module" src="./main.js"></script></body></html>
