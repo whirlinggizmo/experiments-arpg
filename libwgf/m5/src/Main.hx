@@ -107,8 +107,8 @@ class Main {
 	// The items a timed run lays out, about which place, and how far from it (docs/SPEC.md): so that all are on the screen wherever the hero goes.
 	static inline final TIMED_ITEMS = 200;
 	static inline final TIMED_X = -0.75;
-	static inline final TIMED_Z = 1.0;
-	static inline final TIMED_SPREAD = 1.5;
+	static inline final TIMED_Z = 1.75;
+	static inline final TIMED_SPREAD = 1.0;
 
 	static final mouse = new Vec2();
 	static final from = new Vec3();
