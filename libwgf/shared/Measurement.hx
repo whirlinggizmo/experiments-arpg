@@ -31,6 +31,7 @@ class Measurement {
 	final alive:Array<Float> = [];
 	final means:Map<String, Array<Float>> = [];
 	final mosts:Map<String, Array<Float>> = [];
+	final leasts:Map<String, Float> = [];
 	var draws = 0.0;
 	var triangles = 0.0;
 	var last = 0.0;
@@ -80,7 +81,7 @@ class Measurement {
 			alive.push(count);
 
 	/** Notes a count of this frame's, whose mean over the timed frames is in the line under its name. **/
-	public function counted(name:String, count:Int) {
+	public function counted(name:String, count:Float) {
 		if (!counting)
 			return;
 		if (!means.exists(name))
@@ -95,6 +96,13 @@ class Measurement {
 		if (!mosts.exists(name))
 			mosts[name] = [];
 		mosts[name].push(value);
+	}
+
+	/** Notes a figure of this frame's, whose least over the timed frames is in the line under its name. For the usual run alone. **/
+	public function lowest(name:String, value:Float) {
+		// The frames noted before the first record of a timed one are the warm-up's.
+		if (counting && frame.length > 0 && (!leasts.exists(name) || value < leasts[name]))
+			leasts[name] = value;
 	}
 
 	/** Records the frame before's figures, and prints the line after the last timed frame.
@@ -160,6 +168,8 @@ class Measurement {
 			Reflect.setField(line, name, round(mean(values.slice(-timed))));
 		for (name => values in mosts)
 			Reflect.setField(line, name, round(most(values.slice(-timed))));
+		for (name => value in leasts)
+			Reflect.setField(line, name, round(value));
 		if (views > 0) {
 			line.still = true;
 			line.views = [
