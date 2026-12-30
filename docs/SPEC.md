@@ -448,8 +448,8 @@ and how high they go, where a launch starts, how thick it is, and how far a trai
 - **The pause menu** stops the whole game, and has the graphics settings: recommended, low, medium, high, ultra and custom, each setting under "advanced". A
   change shows at once and is kept for the next start, but where an engine needs a start for it, which the menu then says.
 - **The timed run** is M4's, with 200 items on the floor and their labels shown. Item i, from 0, is the item whose id is number i modulo their count, in the
-  order of the characters' codes, and its rarity likewise. It lies exactly 1.5 sqrt((i + 0.5) / 200) m from x -0.75, z 1 in the hall's own coordinates, at
-  the angle 2.399963 i radians from +x toward +z, so that every label is on the screen wherever the hero goes (in libwgf, 21 units from its edge or more).
+  order of the characters' codes, and its rarity likewise. It lies exactly 1.0 sqrt((i + 0.5) / 200) m from x -0.75, z 1.75 in the hall's own coordinates, at
+  the angle 2.399963 i radians from +x toward +z, so that every label is on the screen wherever the hero goes (30 units from its edge or more in libwgf, 22 in Gyre).
   The dead drop nothing in it.
   - Its labels aren't arranged: each is right over its item, its lower edge's middle at the point 0.35 m over the floor, so both engines draw the same.
     Other than that they are drawn as in play.
