@@ -79,6 +79,8 @@ The example warms up for 120 frames, then times 600, its input scripted and its 
 | `lights`, `casting` | From M4, how many of the hall's lights' ranges reach the camera's view, and how many lights cast shadows: the means over the timed frames. |
 | `decals` | From M4, the mean number of the fight's blood stains on the floor over the timed frames. |
 | `shadow_mb` | From M4, the most MiB the shadow maps of the lights casting at once took over the timed frames. |
+| `labels`, `labels_least` | In M5, how many items' labels were whole on the screen: the mean over the timed frames, and the least in one. |
+| `bag` | In M5, true for the second timed run, with the inventory open, and absent in the first. |
 | `alive` | From M2, the monsters alive, the mean over the timed frames. `counts.monsters` is how many the milestone places. |
 | `frame_ms`, `interval_ms` | The frame's time and the time between frames: their means and 95th percentiles over the timed frames. |
 | `stalls` | How many of the times between frames were over 250 ms, and their sum in milliseconds, 0 and 0 without any. They stay in `interval_ms`. A run with one is run again, as a browser may stop drawing a page for seconds, whatever the page does. Stalls that repeat are the engine's or the example's, and their run is kept. The still test's `views` have it for each view. |

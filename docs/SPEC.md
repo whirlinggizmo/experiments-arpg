@@ -377,12 +377,17 @@ machine's page, and the medium level, the hero's light casting them, holds 30 on
 Monsters drop items, each labelled on the ground. The player picks them up into an inventory grid. The screen has health and mana
 globes and a skill bar.
 
-An engine needs: labels placed at a 3D place on the screen and kept apart so they don't overlap, an inventory grid with drag and drop,
+An engine needs: labels placed at a 3D place on the screen, an inventory grid with drag and drop,
 the globes and the skill bar.
 
-Passes when: 200 labels on the screen cost no frame over budget, and every text is readable at every size the UI scales to.
+Passes when, at 1920x1080 with at least 200 labels drawn in every timed frame: the ultra level holds 60 frames a second on the desk machine's page, and
+the medium level holds 30 on the laptop's. That is the time between frames, `interval_ms`: its mean at most 16.7 and 33.3 ms, and its 95th percentile
+at most 20 and 40 ms, so that no more than 1 frame in 20 misses the display's refresh. And when every text's line is at least 13 of the screen's own
+pixels high at 1920x1080, 1280x720 and 854x480.
 
-It is M4's hall and fight, with these. Its data is assets/items.json, and no item, thing or model is named in an engine's code.
+It is M4's hall and fight, with these. Its data is assets/items.json, and no item, thing or model is named in an engine's code. The
+numbers of play are there too, for both engines to read: the reach of picking up, how far apart drops land and how far from a wall, how long they fall,
+where a launch starts, how thick it is, and how far a trail is past the weapon's end.
 
 - **Keys.** The left button and Space use the weapon's attack; 1, 2 and 3 the bar's skills, toward the mouse; the right button the bar's skill used
   last, the first one to begin with. I or Tab opens the inventory, L hides the labels and shows them again, Shift held stands still, and Escape
@@ -400,7 +405,15 @@ It is M4's hall and fight, with these. Its data is assets/items.json, and no ite
 - **Drops.** A dead monster, an opened chest and a broken vase roll their table in `drops`: `chance` that anything falls, then `rolls`
   picks by weight, `gear` being any item with a slot, its rarity by weight, and an item with a `rarity` of its own only
   when that is rolled: the rarity is rolled first, and then one is picked evenly among the items with a slot that have no `rarity`, or have that one. What falls lands apart on the floor, where the hero can reach.
-- **Labels.** Each item on the floor has its name in its rarity's color, always shown, kept apart from the others. A key hides them.
+- **Labels.** Each item on the floor has its name in its rarity's color, always shown. A key hides them. The font is assets/JetBrainsMono.ttf in both
+  engines, its line 18 units high in the 1280x720 design size, on a plate 1.4 times that high and once that wider than the text, #100c0a at an opacity of
+  190 of 255. Where the window is so small that a text's line would be under 13 of its pixels, that text is made larger, up to 13, the labels' and
+  every other.
+  - They are arranged so that none covers another near the hero, once, as something comes to lie on the floor or is taken away. From then on each stays
+    where it is beside its item, and moves with it as the hero walks, off the screen too. Farther up the screen, where things are closer together, one
+    may cover a part of another. How the places are found is each engine's own.
+  - They are drawn from the one whose point is farthest from the camera to the nearest, of two as far the lower i first, each one's plate and then its
+    text, so a nearer label covers a farther one's text. The one the mouse is over is drawn last, its plate #4a3e34 at 235 of 255 and its text as it was.
 - **Picking up.** A click on an item or its label sends the hero to it, and it is picked up in reach. Gold is picked up the same
   way, its label its amount ("37 gold"), and is added to a total, without a cell in the inventory. An item that doesn't fit stays, and the
   player is told. On the way there, a left press that isn't on a monster, an item or a thing
@@ -434,9 +447,23 @@ It is M4's hall and fight, with these. Its data is assets/items.json, and no ite
   - A bolt and burning ground carry a light and are brighter than white, so bloom shows on them where a level has it on.
 - **The pause menu** stops the whole game, and has the graphics settings: recommended, low, medium, high, ultra and custom, each setting under "advanced". A
   change shows at once and is kept for the next start, but where an engine needs a start for it, which the menu then says.
-- **The timed run** is M4's, with 200 items on the floor and their labels shown. Item i, from 0, is the item whose id is number i modulo their count, in the order of
-  the characters' codes, and its rarity likewise. It lies exactly at the hero's start plus 5 sqrt((i + 0.5) / 200) m, at the angle 2.399963 i radians from +x toward +z. The dead
-  drop nothing in it. The line has `labels`, how many were on the screen.
+- **The timed run** is M4's, with 200 items on the floor and their labels shown. Item i, from 0, is the item whose id is number i modulo their count, in the
+  order of the characters' codes, and its rarity likewise. It lies exactly 1.5 sqrt((i + 0.5) / 200) m from x -0.75, z 1 in the hall's own coordinates, at
+  the angle 2.399963 i radians from +x toward +z, so that every label is on the screen wherever the hero goes (in libwgf, 21 units from its edge or more).
+  The dead drop nothing in it.
+  - Its labels aren't arranged: each is right over its item, its lower edge's middle at the point 0.35 m over the floor, so both engines draw the same.
+    Other than that they are drawn as in play.
+  - The globes, the gold and the skill bar are shown, the inventory is closed, nothing is outlined, the mouse is ignored, the hero uses the weapon's own
+    attack alone, and it has no trail. An item on the floor casts no shadow and takes no stains. `item_lights` is the most lights that light one item in
+    libwgf, and one pixel in Gyre.
+  - The line has `labels`, how many items' labels were whole on the screen as a mean, and `labels_least`, the least in a frame, which is at least 200. A
+    thing's label is shown and drawn in the same order, and isn't in these.
+- **The second timed run**, `measure=1&bag=1`, is the timed run with the inventory open and an item outlined. It reports what they cost and isn't a bar.
+  - The inventory contains the items in the order of their ids' characters' codes, each at the first place it fits, going down a column and then to the
+    next; one that doesn't fit is left out. Each is common, or of the rarity it has of its own.
+  - The outline is on the item nearest to the hero in that frame, the lower i of two as near, in its rarity's color, 2 of the screen's pixels wide. Its
+    label is drawn as the one the mouse is over.
+  - The line is the usual one, with `bag` true.
 
 ### M6. A level, not a room
 
