@@ -1,6 +1,6 @@
 # The lich
 
-A boss for M5, original to this suite. [libwgf/lich](../../../libwgf/lich/) shows him in M4's hall.
+A boss for M5, original to this suite: by Whirling Gizmo, AI-assisted, CC0 1.0. [libwgf/lich](../../../libwgf/lich/) shows him in M4's hall.
 
 **build_lich.py is his source.** It makes him from nothing: his body, 59 joints, 9 clips, and their events. The .blend files are what it
 last made, to look at him in Blender: **each run overwrites them**, so a change made by hand there is lost unless it is made in the script.
