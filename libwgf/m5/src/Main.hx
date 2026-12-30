@@ -47,7 +47,7 @@ class Main {
 	static var hero:Fighter;
 	static final pack = new Pack();
 	static var floor:Floor;
-	static final labels = new Labels();
+	static var labels:Labels;
 	static var labelled = true;
 	static final KEYS = [KeyboardKey.KEY_1, KeyboardKey.KEY_2, KeyboardKey.KEY_3, KeyboardKey.KEY_4];
 	static var bag:Bag;
@@ -102,11 +102,13 @@ class Main {
 	**/
 	static inline final SAMPLED = 5;
 
-	// The items a timed run lays out, and how far from the hero (docs/SPEC.md).
-	static inline final TIMED_ITEMS = 200;
+	// How far from the hero `loot` lays items out.
 	static inline final SPREAD = 5.0;
-	// How many a timed run has within that; the rest lie farther out, as dense.
-	static inline final DENSE = 200;
+	// The items a timed run lays out, about which place, and how far from it (docs/SPEC.md): so that all are on the screen wherever the hero goes.
+	static inline final TIMED_ITEMS = 200;
+	static inline final TIMED_X = -0.75;
+	static inline final TIMED_Z = 1.0;
+	static inline final TIMED_SPREAD = 1.5;
 
 	static final mouse = new Vec2();
 	static final from = new Vec3();
@@ -184,6 +186,7 @@ class Main {
 		hero.launch = (skill, x, z) -> shots.launch(skill, hero, x, z);
 		circle = ring();
 		bag = new Bag(pack, item -> floor.drop(item, 0, hero.x, hero.z), item -> hero.drink(item));
+		labels = new Labels(!measured);
 		labelled = App.getOptionInt("labels", 1) == 1;
 		bag.open = App.getOptionInt("bag", 0) == 1;
 		if (App.getOptionInt("marker", 1) == 1)
@@ -361,11 +364,11 @@ class Main {
 				else
 					Log.message(LogLevel.ERROR, 'lay: there is no item $id');
 		final all = Table.names(Table.shared.items), rarities = Table.names(Table.shared.rarities), count = App.getOptionInt("loot", measurement != null ? TIMED_ITEMS : 0);
+		final timed = measurement != null;
 		for (i in 0...count) {
-			// Around the hero, within what the camera sees.
-			final angle = i * 2.399963, far = SPREAD * Math.sqrt((i + 0.5) / (measurement != null ? DENSE : count));
-			final x = hero.x + Math.cos(angle) * far, z = hero.z + Math.sin(angle) * far;
-			floor.drop({id: all[i % all.length], rarity: rarities[i % rarities.length]}, 0, x, z, measurement != null);
+			final angle = i * 2.399963, far = (timed ? TIMED_SPREAD : SPREAD) * Math.sqrt((i + 0.5) / count);
+			final x = (timed ? TIMED_X : hero.x) + Math.cos(angle) * far, z = (timed ? TIMED_Z : hero.z) + Math.sin(angle) * far;
+			floor.drop({id: all[i % all.length], rarity: rarities[i % rarities.length]}, 0, x, z, timed);
 		}
 	}
 

@@ -83,7 +83,12 @@ class Labels {
 	/** How many are on the screen. **/
 	public var count(get, never):Int;
 
-	public function new() {}
+	// Whether they are kept apart.
+	final apart:Bool;
+
+	/** @param apart  Whether they are kept apart; else each is right over its thing, as in a timed run (docs/SPEC.md). **/
+	public function new(apart:Bool)
+		this.apart = apart;
 
 	inline function get_count():Int
 		return seen.length;
@@ -133,7 +138,13 @@ class Labels {
 				}
 		for (label in waiting) {
 			label.measure(Font.getDefault(), size, Hud.measured);
-			settle(label);
+			if (apart)
+				settle(label);
+			else {
+				label.asideX = -label.width / 2;
+				label.asideY = -label.height;
+				placed.push(label);
+			}
 		}
 		for (label in placed) {
 			camera.worldToScreen(label.over.x, label.over.y, label.over.z, at);
