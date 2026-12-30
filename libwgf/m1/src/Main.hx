@@ -63,9 +63,9 @@ class Main {
 	static inline final LEVEL_LAYER = 1;
 	// The mask's bone: the waist up attacks, the hips and the legs run on.
 	static inline final UPPER_BODY = "Abdomen";
-	// The slash's moment of striking, a fraction of its clip, as Gyre's, and its event's number.
+	// The slash's moment of striking, a fraction of its clip, as Gyre's, and its event's name.
 	static inline final HIT_AT = 0.4;
-	static inline final HIT = 1;
+	static inline final HIT = "hit";
 	// The hero's capsule, as the navmesh's agent: its radius, its height, the step it climbs, and the slope it walks up, in degrees.
 	static inline final RADIUS = 0.35;
 	static inline final HEIGHT = 1.8;
@@ -93,7 +93,6 @@ class Main {
 
 	static var running:BlendSpace;
 	static var slash = -1;
-	static final events = [0, 0, 0, 0, 0, 0, 0, 0];
 
 	// The hero's facing (radians about y, 0 along +z), and its move in its own directions, eased.
 	static var facing = 0.0;
@@ -359,7 +358,7 @@ class Main {
 				{name: "Torso", share: 0.35},
 				{name: "Chest", share: 0.35}
 			], [{name: "Neck", share: 0.4}, {name: "Head", share: 0.6}]);
-		clips.setAnimationEvent(slash, body.getAnimationDuration(slash) * HIT_AT, HIT);
+		clips.addAnimationEvent(slash, body.getAnimationDuration(slash) * HIT_AT, HIT);
 		Probe.setValue("m1.ready", 1);
 		return true;
 	}
@@ -562,12 +561,14 @@ class Main {
 		}
 
 		// The clips' events: the slash's hit, at its event's time.
-		final count = body.popAnimationEvents(events);
-		for (i in 0...count)
-			if (events[i] == HIT) {
+		var event = body.popAnimationEvent();
+		while (event != "") {
+			if (event == HIT) {
 				hits++;
 				Log.message(LogLevel.INFO, 'hit at ${Math.round(attackTime * 100) / 100} s of Sword_Slash');
 			}
+			event = body.popAnimationEvent();
+		}
 		Probe.setValue("m1.grounded", hero.isGrounded() ? 1 : 0);
 		final moved = hero.getVelocity(velocity);
 		Probe.setValue("m1.speed", Math.sqrt(moved.x * moved.x + moved.z * moved.z));
