@@ -386,8 +386,8 @@ at most 20 and 40 ms, so that no more than 1 frame in 20 misses the display's re
 pixels high at 1920x1080, 1280x720 and 854x480.
 
 It is M4's hall and fight, with these. Its data is assets/items.json, and no item, thing or model is named in an engine's code. The
-numbers of play are there too, for both engines to read: the reach of picking up, how far apart drops land and how far from a wall, how long they fall,
-where a launch starts, how thick it is, and how far a trail is past the weapon's end.
+numbers of play are there too, for both engines to read: the reach of picking up, how far apart drops land and how far from a wall, how long they fall
+and how high they go, where a launch starts, how thick it is, and how far a trail is past the weapon's end.
 
 - **Keys.** The left button and Space use the weapon's attack; 1, 2 and 3 the bar's skills, toward the mouse; the right button the bar's skill used
   last, the first one to begin with. I or Tab opens the inventory, L hides the labels and shows them again, Shift held stands still, and Escape
