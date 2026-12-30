@@ -78,7 +78,7 @@ class Levels extends Scene {
 
 /** What the hall is doing. */
 enum abstract Stage(Int) {
-	/** The hall is drawn behind the cover, so its shaders are compiled. */
+	/** The hall's shaders are compiled behind the cover, and its light is baked. */
 	var Warming;
 
 	/** The hall is seen, and waits for the player. */
@@ -90,8 +90,6 @@ enum abstract Stage(Int) {
 /** M4's fight: its hall, its lights and its zombies. */
 class KeepScene extends ZombieFight {
 	static final keep = Keep.shared;
-	// Gyre doesn't say when a shader is compiled, so a fixed number of frames is drawn behind the cover.
-	static inline final WARM_FRAMES = 10;
 
 	final quality:Quality;
 	var hall:Hall;
@@ -106,10 +104,10 @@ class KeepScene extends ZombieFight {
 	var shadowMiB = 0.;
 	var stage = Playing;
 	var cover:Null<Cover> = null;
-	var warmed = 0;
+	// Whether the hall's shaders are being compiled.
+	var compiling = true;
 	// Whether the hall's lights are being baked.
 	var baking = false;
-	var stained:Null<helix.gyre.Decal3d> = null;
 	// The seconds before the fight, which the lights go on from.
 	var waited = 0.;
 	// The camera's view, for the count of the lights in it.
@@ -178,6 +176,9 @@ class KeepScene extends ZombieFight {
 			smoke.clear();
 		}
 		stage = Warming;
+		// The lights that cast shadows are chosen first, as the shaders are compiled for as many as cast at the call.
+		lamps.tick(0, 1, hero, monsters);
+		compileShaders(() -> compiling = false);
 		// A run that plays itself starts once its shaders are compiled, without a cover.
 		if (scripted)
 			return;
@@ -196,32 +197,16 @@ class KeepScene extends ZombieFight {
 		}
 		waited += step;
 		lamps.tick(waited, step, hero, monsters);
-		if (stage == Warming)
-			lamps.warm();
 	}
 
 	// What is before the fight, in a frame.
 	function wait(delta:Float):Void {
 		if (stage == Warming) {
-			if (!room.navigation.ready || baking)
+			if (cover != null)
+				cover.load(shaderProgress);
+			if (!room.navigation.ready || baking || compiling)
 				return;
-			// What the fight draws later is drawn now, so its shaders are compiled: the blade's trail and the spray's drops, out of sight
-			// behind the cover, a stain on a wall that opens, and such a wall's shadow (Lamps.warm).
-			warmed++;
-			// A measured run's blade leaves none.
-			if (hero.trail != null)
-				hero.trail.emitting = warmed < WARM_FRAMES;
-			if (warmed == 1) {
-				spray.warm(hero.transform.position);
-				if (quality.word("decals") != "none")
-					stained = blood.warm(hero.transform.position.x, hero.transform.position.z);
-			}
-			if (warmed > WARM_FRAMES && stained != null) {
-				stained.dispose();
-				stained = null;
-			}
-			if (warmed > WARM_FRAMES)
-				stage = scripted ? Playing : Waiting;
+			stage = scripted ? Playing : Waiting;
 			// Each such run is lit alike, however many ticks the warming had.
 			if (stage == Playing)
 				waited = 0;

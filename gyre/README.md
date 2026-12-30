@@ -84,6 +84,7 @@ is off at every level of assets/graphics.json, and the grading changes nothing a
 figures. High isn't timed yet, nor is Ultra on the laptop. A native run is full screen, and
 was timed on a desktop without anything else drawing: with a browser and another application beside it, it held 58.3 to 59.0.
 
-A game starts behind a cover, which names a file that fails to load. Behind it the scene draws once what the fight draws later, so no shader is
-compiled during it: a stain on a wall that opens, that wall's shadow, the blade's trail and a drop of the spray. A measured run does the same,
-without the cover.
+A game starts behind a cover, which names a file that fails to load. Behind it Gyre compiles what the fight is drawn with, hidden things too
+(`Scene.compileShaders`), so no shader is compiled during it, and the cover's bar shows how far that is. On the laptop, at Medium with nothing
+cached, the longest stop while it loads went from 2.9 s to 0.2 s with it. The lights that cast shadows are chosen before the call, as the shaders are
+compiled for as many as cast then. A measured run does the same, without the cover.

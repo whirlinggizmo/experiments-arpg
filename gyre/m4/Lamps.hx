@@ -72,13 +72,6 @@ class Lamps {
 		}
 	}
 
-	/** Lights a wall that opens with the hero's light, so what its shadow is drawn with is compiled before the hero comes near one. */
-	public function warm():Void {
-		var wall = Lambda.find(data.walls, wall -> wall.opens == true), from = data.hero_light.offset;
-		if (wall != null)
-			own.transform.position.set(wall.at[0], wall.at[1] + from[1], wall.at[2]);
-	}
-
 	/** Moves and flickers the lights in a tick of the fight, and chooses those that cast.
 
 		@param seconds  The fight's seconds.

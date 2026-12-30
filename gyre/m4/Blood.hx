@@ -53,28 +53,6 @@ class Blood {
 		}
 	}
 
-	/** Lays a stain against the wall nearest a place of those that open, so what draws one there is compiled before the fight.
-
-		@param x  A place in view.
-		@param z  A place in view.
-		@return  The stain, for the caller to remove, or null in a hall without such a wall. */
-	public function warm(x:Float, z:Float):Null<Decal3d> {
-		var nearest:Null<Array<Float>> = null, least = 0.;
-		for (wall in Keep.shared.walls)
-			if (wall.opens == true) {
-				var dx = wall.at[0] - x, dz = wall.at[2] - z;
-				if (nearest == null || dx * dx + dz * dz < least) {
-					nearest = wall.at;
-					least = dx * dx + dz * dz;
-				}
-			}
-		if (nearest == null)
-			return null;
-		var decal = lay(data.hit.pictures[0], 4, data.roughness);
-		decal.transform.position.set(nearest[0], nearest[1], nearest[2]);
-		return decal;
-	}
-
 	/** Lays a blow's blood behind a monster that lives through it.
 
 		@param x  The monster's place.

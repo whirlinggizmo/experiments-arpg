@@ -56,12 +56,6 @@ class Spray {
 		}
 	}
 
-	/** Draws one drop where it isn't seen, so its picture is on the GPU before the first death.
-
-		@param at  A place in view. */
-	public function warm(at:Vector3):Void
-		emitters[0].burst(1, at.x, at.y, at.z);
-
 	/** Throws the blood of a monster that died, for some of them.
 
 		@param x  The monster's place.
