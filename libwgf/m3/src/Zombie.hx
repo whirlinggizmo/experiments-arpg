@@ -53,11 +53,27 @@ class Zombie extends Monster {
 		final off = names[slot];
 		names[slot] = other;
 		other = off;
+		put();
+		swaps++;
+	}
+
+	/** Begins to change its parts for the same at the wardrobe's detail; `redress` ends it. **/
+	public function refit() {
+		// A part it is changing already stays changed.
+		if (next != null)
+			next.destroy(ActorDestroy.DESTROY_CHILDREN);
+		put();
+	}
+
+	/** Returns whether its next look waits for its mesh. **/
+	public function isChanging():Bool
+		return next != null;
+
+	function put() {
 		final mesh = wardrobe.merge(wears, names);
 		next = Model.create(mesh);
 		Resource.release(mesh);
 		next.setAnimations(clips);
-		swaps++;
 	}
 
 	/** Shows the new look once it is merged, going on in the clip as the old one was. **/

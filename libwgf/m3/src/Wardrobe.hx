@@ -5,7 +5,10 @@ import wgf.*;
 	merged into one mesh, so it is one draw, and casts its body's one shadow mesh. Every part the run may use, the swaps' too, is loaded before the fight.
 **/
 class Wardrobe {
-	final detail:String;
+	/** The parts' detail: low or high. **/
+	public var detail(default, null):String;
+
+	final count:Int;
 	final parts:Map<String, Mesh> = [];
 	final color = Loads.texture("models/horde/BaseColor.png");
 	final normal = Loads.texture("models/horde/Normal.jpg");
@@ -14,15 +17,27 @@ class Wardrobe {
 
 	/** Loads what the first `count` monsters of the file wear, at a detail: low or high. **/
 	public function new(count:Int, detail:String) {
+		this.count = count;
+		change(detail);
+		for (i in 0...count) {
+			final one = Horde.shared.monsters[i];
+			if (!shadows.exists(one.body))
+				shadows[one.body] = Mesh.createMerged([for (name in one.parts) part(one.body, name, "low")], part(one.body, "Head"));
+		}
+	}
+
+	/** Begins to load the parts at a detail, which every mesh merged from now on has. Returns whether it is another than before. **/
+	public function change(detail:String):Bool {
+		if (this.detail == detail)
+			return false;
 		this.detail = detail;
 		for (i in 0...count) {
 			final one = Horde.shared.monsters[i];
 			for (name in one.parts)
 				part(one.body, name);
 			part(one.body, one.swap);
-			if (!shadows.exists(one.body))
-				shadows[one.body] = Mesh.createMerged([for (name in one.parts) part(one.body, name, "low")], part(one.body, "Head"));
 		}
+		return true;
 	}
 
 	/** Returns whether every part and the atlas are loaded. **/

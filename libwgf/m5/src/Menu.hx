@@ -25,6 +25,8 @@ class Menu {
 
 	public var open(default, null) = false;
 
+	// The press that opened it is still down in its first frame, and doesn't close it.
+	var opening = false;
 	var advanced = false;
 	var finding = false;
 	final apply:() -> Void;
@@ -36,6 +38,7 @@ class Menu {
 	/** Opens it, which stops the game, or closes it. **/
 	public function toggle() {
 		open = !open;
+		opening = open;
 		Loop.setSuspended(open);
 	}
 
@@ -59,21 +62,23 @@ class Menu {
 		if (advanced)
 			settings();
 		// A line in any case, so that nothing moves from under the mouse.
-		Ui.label(finding ? "The next start finds the best level, by playing each briefly." : Quality.isWaiting() ? "Models' detail waits for the next start." : "Changes show at once and are kept.",
+		Ui.label(finding ? "The next start finds the best level, by playing each briefly." : "Changes show at once and are kept.",
 			0);
 		Ui.separator();
 		Ui.beginBox("ways", UiDirection.ROW);
 		Ui.setGap(12);
 		final resumes = Ui.button("resume", "Resume");
 		#if js
-		if ((finding || Quality.isWaiting()) && Ui.button("restart", "Start again now"))
+		if (finding && Ui.button("restart", "Start again now"))
 			Store.restart(["quality" => null]);
 		#end
 		if (App.canQuit() && Ui.button("quit", "Quit"))
 			App.quit();
 		Ui.endBox();
-		if (resumes || Ui.isModalCancelled())
+		if (resumes || Ui.isModalCancelled() && !opening)
 			toggle();
+		else
+			opening = false;
 		Ui.endModal();
 		Ui.end();
 	}

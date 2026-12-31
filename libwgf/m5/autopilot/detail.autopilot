@@ -1,0 +1,24 @@
+wgf-autopilot 1
+# The menu's levels change the models' detail while the game is stopped: High has the high ones, Medium the low ones, for every monster and what lies on
+# the floor, which stays in its place, and the fight goes on after. Run with --quality=medium --seed=5 --loot=20
+at 0 wait m5.ready == 1
+at 10 mouse click left
+at 60 expect m5.detail == 0
+at 60 expect m5.astray == 0
+at 61 key tap escape
+at 70 expect m5.paused == 1
+at 71 mouse move 681 334
+at 74 mouse click left
+at 76 expect m5.detail == 1
+at 77 wait m5.changing == 0
+at 85 expect m5.astray == 0
+at 90 mouse move 628 334
+at 93 mouse click left
+at 95 expect m5.detail == 0
+at 96 wait m5.changing == 0
+at 97 key tap escape
+at 105 expect m5.astray == 0
+at 105 expect m5.paused == 0
+at 105 expect m5.lying == 20
+at 600 expect m5.attacks > 0
+at 600 end

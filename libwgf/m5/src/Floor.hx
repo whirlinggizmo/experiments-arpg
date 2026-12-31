@@ -13,6 +13,10 @@ class Lying {
 	public final actor:Actor;
 
 	public final model:Model;
+
+	/** The model's name in the table. **/
+	public final look:String;
+
 	public final radius:Float;
 
 	/** Where it falls from, and the seconds since. **/
@@ -21,9 +25,10 @@ class Lying {
 	public final fromZ:Float;
 	public var fallen = 0.0;
 
-	public function new(item:Null<Carried>, gold:Int, model:Model, actor:Actor, radius:Float, x:Float, z:Float, fromX:Float, fromZ:Float) {
+	public function new(item:Null<Carried>, gold:Int, look:String, model:Model, actor:Actor, radius:Float, x:Float, z:Float, fromX:Float, fromZ:Float) {
 		this.item = item;
 		this.gold = gold;
+		this.look = look;
 		this.model = model;
 		this.actor = actor;
 		this.radius = radius;
@@ -52,6 +57,7 @@ class Floor {
 	public final all:Array<Lying> = [];
 
 	final layer:Layer3d;
+	var changing = false;
 
 	public function new(layer:Layer3d)
 		this.layer = layer;
@@ -72,23 +78,7 @@ class Floor {
 	/** Has an item, or gold where it is null, fall around a place, or exactly there. **/
 	public function drop(item:Null<Carried>, gold:Int, x:Float, z:Float, exactly = false):Lying {
 		final piles = Table.shared.gold, name = item != null ? Table.item(item).model : gold >= piles.many.from ? piles.many.model : piles.model;
-		final look = Table.shared.models[name], model = Model.create(Table.lying(name)), actor = Actor.create();
-		// What is held, and a body's clothes, lie on their flat side, the rest stands. It is drawn around its place, on the floor.
-		model.getBoundsMin(low);
-		model.getBoundsMax(high);
-		final wide = high.x - low.x, tall = high.y - low.y, deep = high.z - low.z;
-		final cx = (low.x + high.x) / 2, cy = (low.y + high.y) / 2, cz = (low.z + high.z) / 2;
-		final lies = look.hold != null || look.wear == "body";
-		var radius = Math.max(wide, tall) / 2;
-		if (lies && deep <= wide) {
-			model.setRotation(-Math.PI / 2, 0, 0);
-			model.setPosition(-cx, -low.z, cy);
-		} else if (lies) {
-			model.setRotation(0, 0, Math.PI / 2);
-			model.setPosition(cy, -low.x, -cz);
-			radius = Math.max(deep, tall) / 2;
-		} else
-			model.setPosition(-cx, -low.y, -cz);
+		final model = Model.create(Table.lying(name)), actor = Actor.create(), radius = lay(model, Table.shared.models[name]);
 		model.setShadowCasting(false);
 		// Blood goes under it.
 		model.setMaxDecals(0);
@@ -96,16 +86,44 @@ class Floor {
 		model.setParent(actor);
 		actor.setRotation(0, Rng.GLOBAL.nextRange(0, 2 * Math.PI), 0);
 		actor.setParent(layer);
-		final spot = exactly ? {x: x, z: z} : clear(x, z), one = new Lying(item, gold, model, actor, Math.max(0.25, Math.min(radius, 0.5)), spot.x, spot.z, x, z);
+		final spot = exactly ? {x: x, z: z} : clear(x, z), one = new Lying(item, gold, name, model, actor, Math.max(0.25, Math.min(radius, 0.5)), spot.x, spot.z, x, z);
 		all.push(one);
 		place(one);
 		return one;
 	}
 
 	/** Draws them as Quality has it. **/
-	public function apply()
+	public function apply() {
 		for (one in all)
 			one.model.setMaxLights(Std.int(Quality.number("item_lights")));
+		changing = true;
+	}
+
+	/** Gives them the models of the settings' detail, once these are loaded; call it each frame. **/
+	public function refit() {
+		if (!changing || !Table.isLying())
+			return;
+		changing = false;
+		for (one in all) {
+			one.model.setMesh(Table.lying(one.look));
+			lay(one.model, Table.shared.models[one.look]);
+		}
+	}
+
+	#if wgf_autopilot
+	/** Returns how many lie away from their place: a model's middle farther than 5 cm from it, or its lowest point from the floor. **/
+	public function countAstray():Int
+		return Lambda.count(all, one -> {
+			one.model.getBoundsMin(low);
+			one.model.getBoundsMax(high);
+			final x = (low.x + high.x) / 2 - one.x, z = (low.z + high.z) / 2 - one.z;
+			one.fallen >= play.fall_seconds && (x * x + z * z > 0.05 * 0.05 || Math.abs(low.y) > 0.05);
+		});
+	#end
+
+	/** Returns whether they wait for the models of the settings' detail. **/
+	public function isChanging():Bool
+		return changing;
 
 	public function remove(one:Lying) {
 		all.remove(one);
@@ -133,6 +151,27 @@ class Floor {
 			}
 		}
 		return found;
+	}
+
+	// Turns a model as it lies, around its place, on the floor: what is held, and a body's clothes, on their flat side; the rest stands. Returns its radius.
+	static function lay(model:Model, look:Table.Look):Float {
+		// The mesh's own box, as the model may be turned already.
+		final mesh = model.getMesh();
+		mesh.getBoundsMin(low);
+		mesh.getBoundsMax(high);
+		final wide = high.x - low.x, tall = high.y - low.y, deep = high.z - low.z;
+		final cx = (low.x + high.x) / 2, cy = (low.y + high.y) / 2, cz = (low.z + high.z) / 2;
+		final lies = look.hold != null || look.wear == "body";
+		if (lies && deep <= wide) {
+			model.setRotation(-Math.PI / 2, 0, 0);
+			model.setPosition(-cx, -low.z, cy);
+		} else if (lies) {
+			model.setRotation(0, 0, Math.PI / 2);
+			model.setPosition(cy, -low.x, -cz);
+			return Math.max(deep, tall) / 2;
+		} else
+			model.setPosition(-cx, -low.y, -cz);
+		return Math.max(wide, tall) / 2;
 	}
 
 	static function place(one:Lying) {

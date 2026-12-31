@@ -79,8 +79,6 @@ class Quality {
 	/** The levels a player can choose. **/
 	public static final LEVELS = ["recommended", "low", "medium", "high", "ultra", "custom"];
 
-	// Those that are as they were when the game started until it starts again: the files loaded.
-	static final STARTS = ["detail"];
 	static final STEPS:Map<String, Array<Float>> = [
 		"scale" => [0.5, 0.75, 1, 1.25, 1.5, 2],
 		"msaa" => [0, 4],
@@ -90,7 +88,6 @@ class Quality {
 		"item_lights" => [1, 2, 3, 4, 6, 8],
 		"shadowmap" => [512, 1024, 2048, 4096]
 	];
-	static var opened:Map<String, Dynamic>;
 	static var file:Dynamic;
 	static var saved:Saved;
 	static var frames = 0;
@@ -149,14 +146,6 @@ class Quality {
 		return true;
 	}
 
-	/** Returns whether a setting waits for the next start. **/
-	public static function isWaiting():Bool
-		return Lambda.exists(STARTS, name -> now[name] != opened[name]);
-
-	/** Returns a word setting as it was when the game started, which is what was loaded for. **/
-	public static function starts(name:String):String
-		return opened[name];
-
 	static function keep(name:String) {
 		level = name;
 		saved.level = name;
@@ -204,7 +193,6 @@ class Quality {
 		now = checked(from);
 		if (trying == null)
 			mix();
-		opened = now.copy();
 		return true;
 	}
 

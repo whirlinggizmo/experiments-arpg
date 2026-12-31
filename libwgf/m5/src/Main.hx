@@ -241,8 +241,12 @@ class Main {
 		floor.apply();
 		blood.apply();
 		hero.apply();
-		for (zombie in zombies)
+		final other = wardrobe.change(Quality.text("detail"));
+		for (zombie in zombies) {
 			Quality.dress(zombie.body, "others");
+			if (other)
+				zombie.refit();
+		}
 	}
 
 	static function file(body:String, name:String):Mesh
@@ -565,7 +569,11 @@ class Main {
 			waited += Loop.getFrameDeltaTime();
 		if (ready) {
 			final started = haxe.Timer.stamp();
-			// Behind the menu nothing moves. The lights go by the settings, which it changes.
+			// Behind the menu nothing moves. The lights and the models go by the settings, which it changes.
+			floor.refit();
+			if (menu.open)
+				for (zombie in zombies)
+					zombie.redress();
 			if (!menu.open)
 				shownAt = waited + (stage == PLAYING ? (ticks + Loop.getTickFraction()) * Loop.getTickDeltaTime() : 0);
 			lights.show(shownAt, hero.x, hero.z, monsters);
@@ -803,6 +811,11 @@ class Main {
 			hero.log();
 		Probe.setValue("m5.deaths", deaths);
 		Probe.setValue("m5.swaps", swaps);
+		Probe.setValue("m5.changing", Lambda.count(zombies, zombie -> zombie.isChanging()) + (floor.isChanging() ? 1 : 0));
+		#if wgf_autopilot
+		Probe.setValue("m5.astray", floor.countAstray());
+		#end
+		Probe.setValue("m5.detail", wardrobe.detail == "high" ? 1 : 0);
 		Probe.setValue("m5.alive", alive);
 		var chasing = 0, attacking = 0, close = 0, out = 0;
 		for (i in 0...monsters.length) {

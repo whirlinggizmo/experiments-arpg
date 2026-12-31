@@ -169,10 +169,23 @@ class Table {
 	public static function alone(model:String):Mesh
 		return whole(shared.models[model].alone ?? shared.models[model].file);
 
-	/** Returns the mesh a model lies on the floor as: the light one where the settings' detail is low. **/
+	/** Returns the mesh a model lies on the floor as: the light one where the settings' detail is low, or while that loads in the fight, the full one. **/
 	public static function lying(model:String):Mesh {
 		final low = shared.models[model].low;
-		return low != null && Quality.starts("detail") == "low" ? whole(low) : alone(model);
+		if (low == null || Quality.text("detail") != "low")
+			return alone(model);
+		final light = whole(low), full = alone(model);
+		return Resource.getStatus(light) != ResourceStatus.READY && Resource.getStatus(full) == ResourceStatus.READY ? full : light;
+	}
+
+	/** Returns whether what lies on the floor has loaded as the settings' detail has it, or failed; loads it. **/
+	public static function isLying():Bool {
+		var all = true;
+		if (Quality.text("detail") == "low")
+			for (model in shared.models)
+				if (model.low != null && Resource.getStatus(whole(model.low)) == ResourceStatus.PENDING)
+					all = false;
+		return all;
 	}
 
 	static function whole(path:String):Mesh {
