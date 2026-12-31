@@ -417,7 +417,8 @@ and how high they go, where a launch starts, how thick it is, and how far a trai
 - **Picking up.** A click on an item or its label sends the hero to it, and it is picked up in reach. Gold is picked up the same
   way, its label its amount ("37 gold"), and is added to a total, without a cell in the inventory. An item that doesn't fit stays, and the
   player is told. On the way there, a left press that isn't on a monster, an item or a thing
-  doesn't do anything, as the view moves from under the mouse. The keys that move the hero, an attack on a monster and a skill call the walk off.
+  doesn't do anything, as the view moves from under the mouse. The keys that move the hero, an attack on a monster and a skill call the walk off;
+  a key held already at the click does so only once the keys' direction changes to another. Let go, it doesn't.
 - **The inventory** is a grid, 12 cells by 5, an item covering its `size`. Items are dragged within it, onto the hero's slots, and
   out onto the floor. A right click in the grid wears an item, or uses up one that `restores`: it adds to health or mana, neither past its most, and isn't used where nothing
   would be added. `mana` on what is worn adds to the most there can be.
