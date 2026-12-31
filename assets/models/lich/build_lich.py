@@ -1,12 +1,26 @@
-# Builds the lich, an original character, from nothing: his body, joints, clips, and the markers on them that are his events. README.md has how to run it.
-#   WGF_HOME=<libwgf>/dist blender -b --factory-startup -P build_lich.py          lich.glb, his shadow's lich_shadow.glb, and lich.blend: 25k triangles
-#   LOW=1 WGF_HOME=... (the same)                                                  the same names with _low: 9k, for the game's camera
-#   SHEET=<folder>                                                                 and pictures of some poses, there
-import bpy, bmesh, math, random, sys, os
+"""Builds the lich, an original character, from nothing: his body, joints, clips, and the markers on them that are his events.
+
+    blender -b --factory-startup -P build_lich.py -- [--low] [--pictures FOLDER] [--wgf-home FOLDER]
+    python3 build_lich.py --help
+
+It writes lich.glb, his shadow's lich_shadow.glb and lich.blend beside itself, over what is there. README.md has his events."""
+import argparse, os, sys
+parser=argparse.ArgumentParser(prog='build_lich.py',usage='blender -b --factory-startup -P build_lich.py -- [options]',description=__doc__.split('\n')[0],
+    epilog='It writes the .glb files and the .blend beside itself, over what is there: a change made by hand in the .blend is lost.')
+parser.add_argument('--low',action='store_true',help="build the 9k version for the game's camera, lich_low and lich_shadow_low, rather than the 25k one")
+parser.add_argument('--pictures',metavar='FOLDER',help='also render some of his poses there, as .png')
+parser.add_argument('--check',action='store_true',help='also print what percentage of each of his parts is inside the shadow mesh')
+parser.add_argument('--wgf-home',metavar='FOLDER',default=os.environ.get('WGF_HOME'),help="the libwgf whose exporter writes the .glb files: an unpacked release, or a checkout's dist/ (default: $WGF_HOME)")
+try: import bpy
+except ImportError: bpy=None
+args=parser.parse_args(sys.argv[1:] if bpy is None else sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])   # Blender's own arguments end at --
+if bpy is None: parser.error('it runs in Blender')
+if not args.wgf_home: parser.error('name a libwgf with --wgf-home or $WGF_HOME')
+if not os.path.isfile(os.path.join(args.wgf_home,'tools','libwgf_export.zip')): parser.error(f'{args.wgf_home} has no tools/libwgf_export.zip')
+import bmesh, math, random
 from mathutils import Vector as V, Matrix, noise
 HERE=os.path.dirname(os.path.abspath(__file__))
-if not os.environ.get('WGF_HOME'): raise SystemExit('WGF_HOME: name the libwgf whose exporter to use, an unpacked release or a checkout\'s dist/')
-LOW=bool(os.environ.get('LOW'))   # LOW=1 builds the version for the game camera: fewer, bolder shapes on the same joints
+LOW=args.low   # fewer, bolder shapes on the same joints
 def lo(high,low): return low if LOW else high
 random.seed(7); bpy.ops.wm.read_factory_settings(use_empty=True)
 S=bpy.context.scene; pi=math.pi
@@ -395,7 +409,7 @@ def inside(fn):
         v=np.array([o.matrix_world@q.co for q in o.data.vertices]); k=o.name.split('.')[0]; a=r.setdefault(k,[0,0]); a[0]+=int((fn(v[:,None,None,:]).ravel()<-.006).sum()); a[1]+=len(v)
     return {k:round(100*a/b) for k,(a,b) in r.items()}
 bpy.context.view_layer.update()
-if os.environ.get('CHECK'): print('INSIDE fat ',inside(fatshade)); print('INSIDE slim',inside(shade))
+if args.check: print('INSIDE fat ',inside(fatshade)); print('INSIDE slim',inside(shade))
 CUR[:]=['*']; TRI=lo(3000,1400); sculpt('shadow',(-1.35,-1.05,-.02),(1.05,.85,3.40),.022,shade,'shroud'); TRI=0; SHADOW=list(HERO); HERO.clear()
 # ======== the armature and the weights
 arm_d=bpy.data.armatures.new('lich'); A=bpy.data.objects.new('lich',arm_d); S.collection.objects.link(A); bpy.context.view_layer.objects.active=A; A.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
@@ -619,7 +633,7 @@ bake('idle',4.0); bake('cast',2.4); bake('move',1.6); bake('slam',2.45); bake('s
 for pb in A.pose.bones: pb.matrix_basis=Matrix()
 # libwgf's own exporter, straight from its build and for this run alone: Blender's settings aren't touched
 import tempfile,zipfile,importlib,addon_utils
-ADDON=os.path.join(os.environ['WGF_HOME'],'tools/libwgf_export.zip'); TMP=tempfile.TemporaryDirectory(prefix='lich-addon-')
+ADDON=os.path.abspath(os.path.join(args.wgf_home,'tools','libwgf_export.zip')); TMP=tempfile.TemporaryDirectory(prefix='lich-addon-')
 zipfile.ZipFile(ADDON).extractall(TMP.name+'/libwgf_export')
 bpy.context.preferences.extensions.repos.new(name='lich build',module='lich_build',custom_directory=TMP.name,source='USER')
 addon_utils.enable('bl_ext.lich_build.libwgf_export',default_set=True); wgf=importlib.import_module('bl_ext.lich_build.libwgf_export.command')
@@ -631,14 +645,14 @@ import json,struct   # an exporter that drops an event says nothing, and he woul
 g=open(OUT+lo('lich.glb','lich_low.glb'),'rb').read(); g=json.loads(g[20:20+struct.unpack('<I',g[12:16])[0]]); got={a['name']:sum(len(v) if isinstance(v,list) else 1 for v in a.get('extras',{}).values()) for a in g['animations']}
 if any(got.get(c)!=len(e) for c,e in EVENTS.items()): raise SystemExit(f'EVENTS LOST {got}')
 bpy.context.preferences.filepaths.save_version=0; bpy.ops.wm.save_as_mainfile(filepath=OUT+lo('lich.blend','lich_low.blend'))
-if not os.environ.get('SHEET'): sys.exit()
+if not args.pictures: sys.exit()
 # a contact sheet, to check the poses
 shad.hide_render=True; W=S.world=bpy.data.worlds.new('w'); W.use_nodes=True; bg=next(n for n in W.node_tree.nodes if n.type=='BACKGROUND'); bg.inputs[0].default_value=(.03,.04,.07,1)
 for loc,c,e in (((-2.5,-3.5,5),(1,.8,.6),700),((3,3,3.5),(.5,.65,1),500),((0,-5,1.5),(1,.9,.8),120)):
     l=bpy.data.lights.new('l','AREA'); l.energy=e; l.color=c; l.size=1; o=bpy.data.objects.new('l',l); o.location=loc; o.rotation_euler=(V((0,0,1.4))-V(loc)).to_track_quat('-Z','Y').to_euler(); S.collection.objects.link(o)
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); S.collection.objects.link(cam); S.camera=cam; cam.location=(-1.2,-7.4,2.2); cam.rotation_euler=(V((0,-.1,1.7))-cam.location).to_track_quat('-Z','Y').to_euler(); cam.data.lens=62
 S.render.engine='CYCLES'; S.cycles.samples=24; S.cycles.use_denoising=True; S.render.resolution_x=520; S.render.resolution_y=640
-SPD=os.environ.get('SHEET')
+SPD=os.path.abspath(args.pictures)
 for i,(c,f) in enumerate((('idle',0),('cast',23),('cast',26))):
     A.animation_data.action=bpy.data.actions[c]
     if hasattr(A.animation_data,'action_slot') and A.animation_data.action_slot is None: A.animation_data.action_slot=bpy.data.actions[c].slots[0]

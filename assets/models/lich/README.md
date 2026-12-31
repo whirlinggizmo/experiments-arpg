@@ -11,12 +11,13 @@ last made, to look at him in Blender: **each run overwrites them**, so a change 
 | lich_low.glb, lich_low.blend | 9k triangles, for the game's camera, on the same joints and clips |
 | lich_shadow.glb, lich_shadow_low.glb | the simple mesh that casts his shadow, on the same joints |
 
-To build both, with Blender 5.1 (`WGF_HOME` as in libwgf's README; its exporter writes the .glb files, and isn't installed in your Blender):
+To build both, with Blender 5.1 (`WGF_HOME` as in libwgf's README; its exporter writes the .glb files, and isn't installed in your Blender). `python3 build_lich.py --help` lists
+its options:
 
 ```sh
 export WGF_HOME=<libwgf>/dist
 blender -b --factory-startup -P build_lich.py
-LOW=1 blender -b --factory-startup -P build_lich.py
+blender -b --factory-startup -P build_lich.py -- --low
 ```
 
 ## Events
