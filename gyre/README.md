@@ -100,8 +100,8 @@ M5 holds its bar on both machines at 1920x1080, with 200 labels whole in every t
 
 The desk's page runs are headless, as M4's were. In full screen on the desk's own display, drawn through OpenGL, Ultra just misses the mean, 16.83, and meets
 the 95th percentile, 18.48: the median of three runs that aren't in results.jsonl. That display's refresh is 59.93 Hz, so its best mean is 16.69.
-Through Vulkan, which tools/run_web.cjs selects, it was 21.49 and 25.77. Chromium then puts a window's page together on the CPU and reads each frame
-back for it, 11.9 ms in Gyre, so a run in a window is timed with `--angle gl`.
+Through Vulkan, which tools/run_web.cjs selected then, it was 21.49 and 25.77. Chromium then puts a window's page together on the CPU and reads each frame
+back for it, 11.9 ms in Gyre, so a run in a window has Chromium's own choice, which is GL there, unless `--angle` is given.
 
 libwgf was timed the same night, the engines alternating. It is level with Gyre headless on the desk, on the laptop, and in full screen through OpenGL,
 16.85 and 19.75. Its GPU work at Ultra is less: headless, the GPU was about 40% busy with either, at 2400 MHz and about 85 W with Gyre, and at about 1000

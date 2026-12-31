@@ -1,7 +1,7 @@
 // Runs a milestone's page once and completes its measurement line (docs/MEASUREMENTS.md) with the page's sizes.
 //
 //   node tools/run_web.cjs DIRECTORY [--query measure=1] [--machine desk] [--out results.jsonl] [--timeout 180]
-//       [--width 1920] [--height 1080] [--angle vulkan] [--headed]
+//       [--width 1920] [--height 1080] [--angle A] [--headed]
 //
 // It serves DIRECTORY on 127.0.0.1, on a port the system selects, cross-origin isolated (COOP same-origin, COEP require-corp), so
 // every file the page fetches is the directory's. It opens index.html?QUERY in Chromium and waits for the page's line:
@@ -10,7 +10,9 @@
 // every other file. It prints the line, and appends it to --out when given. --machine is added to the query as machine=NAME.
 //
 // Chromium is Playwright's: the package ARPG_PLAYWRIGHT names, or the playwright package Node resolves. The page runs headless,
-// off screen, unless --headed is given, which opens a window on the display. The exit code is 0 when the line arrived, 1 otherwise.
+// off screen, unless --headed is given, which opens a window on the display. --angle is ANGLE's
+// back end: vulkan headless unless it is given, and Chromium's own choice in a window, where vulkan may have the page composited
+// in software, and its canvas read back each frame. The exit code is 0 when the line arrived, 1 otherwise.
 'use strict';
 const path = require('path'), http = require('http'), fs = require('fs'), zlib = require('zlib');
 
@@ -21,7 +23,7 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 
 // Reads the command line: one directory, options with a value, and --headed.
 function readArguments(argv) {
-	const options = {query: 'measure=1', machine: null, out: null, timeout: '180', width: '1920', height: '1080', angle: 'vulkan', headed: false};
+	const options = {query: 'measure=1', machine: null, out: null, timeout: '180', width: '1920', height: '1080', angle: null, headed: false};
 	let directory = null;
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
@@ -77,8 +79,9 @@ async function main() {
 	// A session bus lets Chromium reach the desktop's portals, so the page's process is kept off it.
 	const env = Object.assign({}, process.env);
 	delete env.DBUS_SESSION_BUS_ADDRESS;
+	const angle = options.angle || (options.headed ? null : 'vulkan');
 	const browser = await chromium.launch({headless: !options.headed, env,
-		args: ['--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required', `--use-angle=${options.angle}`]});
+		args: ['--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...(angle ? [`--use-angle=${angle}`] : [])]});
 	let line = null;
 	try {
 		const page = await browser.newPage({viewport: {width: Number(options.width), height: Number(options.height)}});
