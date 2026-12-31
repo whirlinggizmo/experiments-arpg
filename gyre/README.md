@@ -86,6 +86,33 @@ is off at every level of assets/graphics.json, and the grading changes nothing a
 figures. High isn't timed yet, nor is Ultra on the laptop. A native run is full screen, and
 was timed on a desktop without anything else drawing: with a browser and another application beside it, it held 58.3 to 59.0.
 
+M5 holds its bar on both machines at 1920x1080, with 200 labels whole in every timed frame. The bar is on the time between frames, its mean and
+95th percentile. Each figure is the median of three runs in [results.jsonl](results.jsonl), at helix-gyre 667a6228, in milliseconds:
+
+| Machine, level, run | Between frames, mean / p95 | Bar | Main thread, mean |
+| --- | --- | --- | --- |
+| Desk, page, Ultra | 16.67 / 17.78 | 16.7 / 20 | 8.0 |
+| Desk, page, Ultra, inventory open | 16.67 / 17.64 | | 8.1 |
+| Desk, page, Ultra, at 0.25 of the size without MSAA | 16.67 / 17.84 | | 8.0 |
+| Laptop, page, Medium | 26.10 / 28.79 | 33.3 / 40 | 6.9 |
+| Laptop, page, Medium, inventory open | 27.50 / 30.61 | | 7.4 |
+| Laptop, page, Medium, at 0.25 of the size without MSAA | 16.67 / 17.31 | | 6.7 |
+
+The desk's page runs are headless, as M4's were. In full screen on the desk's own display Ultra doesn't hold 60: 21.49 between frames and 25.77 at the 95th
+percentile, the median of three runs that aren't in results.jsonl. The GPU was then at 2400 MHz and under half busy, and why frames are missed isn't known.
+Headless it was at 2400 MHz too, about 40% busy at about 85 W.
+
+libwgf was timed the same night, the engines alternating. It is level with Gyre headless on the desk and on the laptop, and closer to the bar in full screen,
+17.33 and 21.53. Its GPU work at Ultra is less: about 1000 to 1100 MHz and 31 to 35 W headless, as busy. The two don't draw the same at Ultra:
+
+- Gyre filters the shadows of all 16 casting lights with 9 lookups over 5 by 5 texels. libwgf does that filter's full work for the hero's light alone, a
+  spot light. The others are point lights, whose shadows always have 4 samples.
+- Gyre lights each pixel by every light that reaches it, and libwgf each model by 8. At Medium the limits are 8 and 3.
+- Gyre draws the zombies' full models into the shadow maps, as it has no setting for a simpler one. libwgf's cast one low mesh a body.
+
+The first run on the laptop stopped twice, for 2.0 s in all, so its mean is 29.20, and the other eight didn't stop. The first of an earlier set stopped 8
+times, for 7.4 s. The cause isn't known.
+
 A game starts behind a cover, which names a file that fails to load. Behind it Gyre compiles what the fight is drawn with, hidden things too
 (`Scene.compileShaders`), so no shader is compiled during it, and the cover's bar shows how far that is. On the laptop, at Medium with nothing
 cached, the longest stop while it loads went from 2.9 s to 0.2 s with it. The lights that cast shadows are chosen before the call, as the shaders are
