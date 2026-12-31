@@ -1,6 +1,6 @@
 """Makes bin/web/, served by any static server: the page, libwgf's web build, and the suite's assets that assets.txt lists.
 
-    python3 libwgf/lich/build.py [--wgf-home FOLDER]"""
+    python3 libwgf/lich/build_page.py [--wgf-home FOLDER]"""
 import argparse, os, shutil
 from pathlib import Path
 
