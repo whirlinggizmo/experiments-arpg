@@ -2,7 +2,7 @@
 """Writes assets/m4_still.json, M4's still test (docs/SPEC.md, "The still test"): the hero's places, the zombies' and the stains', which both
 engines draw alike. The places are drawn from one seed, so the file is the same each time.
 
-    python3 tools/make_still.py
+    python3 tools/gen_still_test_scene.py
 
 A view's hero stands clear of the hall's solids, with every wall out of the way of the straight lines from the camera to it, so none opens.
 The zombies stand near the views, clear of the solids, of each other and of each view's hero."""
@@ -10,6 +10,8 @@ import json
 import math
 import random
 from pathlib import Path
+
+import arguments
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
 VIEWS, ZOMBIES, STAINS = 10, 50, 24
@@ -40,6 +42,7 @@ def hits(a, b, box, wider):
 
 
 def main():
+    arguments.Parser(__doc__, __file__).parse()
     keep = json.loads((ASSETS / 'm4.json').read_text())
     chance = random.Random(4)
     solids = keep['solids']
@@ -84,7 +87,7 @@ def main():
 
     monsters = [{'feet': [x, 0, z], 'yaw_degrees': chance.randrange(360), 'clip': clip, 'seconds': round(chance.uniform(0, 2), 2),
                  'blood': chance.choice([0, 0, 1, 3, 5, 7]), 'side': chance.randrange(8)} for (x, z), clip in zip(zombies, clips)]
-    text = ('{\n\t"note": "M4\'s still test, written by tools/make_still.py; docs/SPEC.md says how it is read.",\n'
+    text = ('{\n\t"note": "M4\'s still test, written by tools/gen_still_test_scene.py; docs/SPEC.md says how it is read.",\n'
             '\t"settle_frames": 60,\n\t"timed_frames": 240,\n\t"hero": {"clip": "Sword_Idle", "seconds": 0},\n'
             '\t"views": [\n' + ',\n'.join(row({'hero': [x, 0, z], 'yaw_degrees': chance.randrange(360)}) for x, z in views)
             + '\n\t],\n\t"monsters": [\n' + ',\n'.join(map(row, monsters)) + '\n\t],\n\t"stains": [\n' + ',\n'.join(map(row, stains)) + '\n\t]\n}\n')

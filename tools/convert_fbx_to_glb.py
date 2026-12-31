@@ -1,9 +1,22 @@
 """Converts a Quaternius pack's separate FBX pieces and its Animations.fbx to .glb, through one import and export setting,
-so every file's skeleton rests alike: blender -b --factory-startup --python tools/fbx_to_glb.py -- <fbx dir> <out dir>
+so every file's skeleton rests alike: blender -b --factory-startup --python tools/convert_fbx_to_glb.py -- <fbx dir> <out dir>
 Pieces keep their skinned meshes and armature, without clips; Animations.glb keeps the armature and every clip. The FBX
 importer's leaf bones (*_end) aren't made. A contributor's tool, run in Blender."""
-import bpy, glob, os, sys
-src, out = sys.argv[sys.argv.index("--") + 1:]
+import glob
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
+
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_argument("source", metavar="SOURCE", help="the pack's folder of FBX files")
+parser.add_argument("out", metavar="OUT", help="the folder to write")
+args = parser.parse()
+
+import bpy  # noqa: E402
+
+src, out = args.source, args.out
 
 
 def convert(path, target, animations):

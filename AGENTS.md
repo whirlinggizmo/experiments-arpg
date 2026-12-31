@@ -10,8 +10,9 @@ changing one. In short:
 - Python 3, never a shell script, with commonly used libraries (Pillow, NumPy) where they are required. Anything else needs an exception, listed below.
 - Named `<verb>_<noun>.py`, both specific: `convert_fbx_to_glb.py`, not `convert_fbx.py`. Code that tools share is a module, named in one word.
 - `--help` answers with the usage and does nothing else, and an unknown argument is refused. In Blender, a tool's arguments come after `--`.
+- `build_` puts something together from the packs' files, `gen_` makes something new from numbers or rules, and `convert_` writes the same content in another format.
 
-Many of the tools in tools/ predate these rules and don't follow them yet, so `--help` may run one: read a tool's docstring first.
+`python3 tools/check_tools.py` checks the names, the imports and `--help`. A tool's parser is `arguments.Parser`, whose help is the tool's docstring.
 
 Exceptions granted:
 

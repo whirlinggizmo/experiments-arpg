@@ -28,7 +28,7 @@ PROPS = ("Torch_Metal", "Chandelier", "CandleStick_Stand", "Candle_1", "Barrel",
          "Potion_1", "Potion_2", "Potion_4", "Coin", "Coin_Pile_2", "Vase_2")
 SEED = 11
 DOOR, LINTEL = 0.62, 2.3  # half a doorway's width, and how high its back is open
-TALL, THICK, LOW = 3.12, 0.4, 1.0  # a wall's height and depth in meters, as tools/make_keep_data.py has them, and the low one's height
+TALL, THICK, LOW = 3.12, 0.4, 1.0  # a wall's height and depth in meters, as tools/gen_keep_data.py has them, and the low one's height
 T, N, METERS = 512, 2048, 8  # a Kenney tile's side, the floor's, in pixels, and the floor's in meters
 WIDTH = 5  # a seam's width in pixels, 4 mm each
 CRACKS, DARKNESS, SOFTNESS = 2.2, 0.22, 2.5  # the seams' depth in the normals, their darkness, and their blur in pixels

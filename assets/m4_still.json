@@ -1,5 +1,5 @@
 {
-	"note": "M4's still test, written by tools/make_still.py; docs/SPEC.md says how it is read.",
+	"note": "M4's still test, written by tools/gen_still_test_scene.py; docs/SPEC.md says how it is read.",
 	"settle_frames": 60,
 	"timed_frames": 240,
 	"hero": {"clip": "Sword_Idle", "seconds": 0},

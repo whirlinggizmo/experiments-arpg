@@ -44,14 +44,14 @@ link between the .blend files is relative, so a folder may move as a whole.
 
 ## The steps
 
-Every tool is in tools/. The Python ones run on Python's standard library alone; the others run in Blender (`blender -b
---factory-startup --python <tool> -- <arguments>`). Each step is run on both packs, `<pack>` the pack's folder of .glb files
+Every tool is in tools/. Each answers `--help`. Some run on Python's standard library alone, those that make pictures also
+require Pillow and NumPy, and the others run in Blender (`blender -b --factory-startup --python <tool> -- <arguments>`). Each step is run on both packs, `<pack>` the pack's folder of .glb files
 as it comes (or as converted, for the men) and `<folder>` its folder in assets/models/.
 
 1. **The men's pack only:** its FBX converted to .glb, and its weapons made rigid.
 
-       blender -b --factory-startup --python tools/fbx_to_glb.py -- <men's FBX folder> <pack>
-       blender -b --factory-startup --python tools/rigid_weapon.py -- <pack>/Sword.glb
+       blender -b --factory-startup --python tools/convert_fbx_to_glb.py -- <men's FBX folder> <pack>
+       blender -b --factory-startup --python tools/unskin_weapon.py -- <pack>/Sword.glb
 
 2. **The clips' fixes:** loops closed, feet moved to the shins (in the clips and every piece), footfalls aligned. Each tool's
    `--check` confirms its edit.
@@ -62,11 +62,11 @@ as it comes (or as converted, for the men) and `<folder>` its folder in assets/m
 
 3. **The eight runs**, made by tools/steer_clip.py for each. Each pack's stride figures are in the tool.
 
-       python3 tools/make_runs.py <pack>/Animations.glb --pack female
+       python3 tools/gen_run_clips.py <pack>/Animations.glb --pack female
 
 4. **The .blend files**, built from the .glb files: the shared armature first, as the others link it.
 
-       blender -b --factory-startup --python tools/build_character.py -- <pack> <pack>/Animations.glb <folder> armature
+       blender -b --factory-startup --python tools/convert_character_glb_to_blend.py -- <pack> <pack>/Animations.glb <folder> armature
        (then animations, parts, and weapons, as the last argument)
 
 5. **The toes:** the bones, each outfit's weights, then the runs' keys.
@@ -85,7 +85,7 @@ as it comes (or as converted, for the men) and `<folder>` its folder in assets/m
 
 8. **The .glb files**, written from the .blend files into the folder. This step alone is run again after a change to a .blend file.
 
-       blender -b --factory-startup --python tools/export_character.py -- <folder> <folder>
+       blender -b --factory-startup --python tools/convert_character_blend_to_glb.py -- <folder> <folder>
 
 ## Checks after an export
 
@@ -100,7 +100,7 @@ assets/models/universal/ holds the characters on Quaternius's Universal skeleton
 .glb, one mesh with a base character's head, and `Animations.glb`, the clips fitted to that body, without a mesh. One tool builds all of it
 from his source packs and 360run's reworked runs, and its header says how:
 
-    blender -b --factory-startup --python tools/build_universal.py -- <packs folder> <360run's hero.glb> assets/models/universal
+    blender -b --factory-startup --python tools/build_universal_characters.py -- <packs folder> <360run's hero.glb> assets/models/universal
 
 The two bodies have the same 65 bones by name in different proportions, so a body's clips are for its own outfits. The monsters' outfits are
 reduced to about 6,000 triangles and one material, their textures 512 pixels each, side by side in one of 1024, and their skin is
@@ -110,15 +110,15 @@ textures at 1024. The tool also prints how far each swing steps, whose figures a
 
 A body's clips are changed by hand in Blender. Its folder has .blend files laid out as assets/models/female/'s are: `<body>.blend`, the shared
 armature alone; an `<Outfit>.blend` for each outfit, its mesh on that armature, linked; and `animations.blend`, the clips as actions on the linked
-armature, with one outfit's mesh linked to see the motion on a body (the Ranger's for the female body). One tool writes them, and writes
-`Animations.glb` back from `animations.blend`:
+armature, with one outfit's mesh linked to see the motion on a body (the Ranger's for the female body). One tool writes them, and another
+writes `Animations.glb` back from `animations.blend`:
 
-    blender -b --factory-startup --python tools/universal_blend.py -- assets/models/universal/female build
-    blender -b --factory-startup --python tools/universal_blend.py -- assets/models/universal/female export --check
-    blender -b --factory-startup --python tools/universal_blend.py -- assets/models/universal/female export
+    blender -b --factory-startup --python tools/convert_universal_character_glb_to_blend.py -- assets/models/universal/female
+    blender -b --factory-startup --python tools/convert_universal_character_blend_to_glb.py -- assets/models/universal/female --check
+    blender -b --factory-startup --python tools/convert_universal_character_blend_to_glb.py -- assets/models/universal/female
 
-`export --check` says how the clips in `animations.blend` differ from the folder's `Animations.glb`: nothing, until one is changed. Once a clip
-is changed, `animations.blend` is the clips' source: `build` and tools/build_universal.py would write over the change. A clip has a key on every
+The second's `--check` says how the clips in `animations.blend` differ from the folder's `Animations.glb`: nothing, until one is changed. Once a clip
+is changed, `animations.blend` is the clips' source: the first and tools/build_universal_characters.py would write over the change. A clip has a key on every
 frame, and a looping one's last key is its first pose, so both are changed alike. Both engines read the same `Animations.glb`.
 
 assets/items/, M5's hero in parts, has the same files, written by the same tool: `items.blend`, a .blend for each skinned part
@@ -139,8 +139,8 @@ assets/keep/ holds M4's walls, props and floor, made from the packs as they are 
 
 The kits' textures are made 1024 and shared by name. The walls' plaster side is left out, and their hollow tops, ends and backs are closed with their
 own stone. The floor's slabs are laid out as Kenney's flagstones, and drawn by the tool: their shades, wear, dirt and thin seams, 2048 for 8 m.
-`python3 tools/make_marker.py` draws the marker under the hero. The hall itself, its lights and its monsters' places are in assets/m4.json, written
-by `python3 tools/make_keep_data.py`, whose `--plan` draws it from above.
+`python3 tools/gen_hero_marker.py` draws the marker under the hero. The hall itself, its lights and its monsters' places are in assets/m4.json, written
+by `python3 tools/gen_keep_data.py`, whose `--plan` draws it from above.
 
 ## M5's items
 
@@ -169,4 +169,4 @@ one atlas for them all. They are built from the same packs, in Blender:
 
     blender -b --factory-startup --python tools/build_horde.py -- <packs folder> <360run's hero.glb> assets/models/horde
 
-Which parts each zombie wears, and M3's room, are in assets/m3.json, written by `python3 tools/make_horde_data.py`.
+Which parts each zombie wears, and M3's room, are in assets/m3.json, written by `python3 tools/gen_horde_data.py`.

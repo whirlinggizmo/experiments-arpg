@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python tools/build_items.py -- <packs folder> <360run's hero.glb> assets/items
 
-<packs folder> is as tools/build_universal.py's, with lowpoly-medieval-weapons beside the others. It writes:
+<packs folder> is as tools/build_universal_characters.py's, with lowpoly-medieval-weapons beside the others. It writes:
 
 <Set>_<Part>.gltf   a head, a body or feet of a set (Bare, Ranger, Knight), skinned to the female body's whole skeleton, so that any three
                     make a hero. The textures are 1024, beside them, each once. Every head goes with every body
@@ -20,11 +20,17 @@ import math
 import os
 import sys
 
-import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
+
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_packs()
+parser.parse()
+
+import bpy  # noqa: E402
 from mathutils import Matrix, Vector
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build_universal as u  # noqa: E402  (reads the same arguments)
+import universal as u  # noqa: E402
 
 PARTS = os.path.join(u.PACKS, "modular-character-outfits-fantasy-source/Exports/glTF (Godot-Unreal)/Modular Parts")
 HAIR = os.path.join(u.PACKS, "universal-base-characters-source/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Female/Hair_Ponytail_2.gltf")

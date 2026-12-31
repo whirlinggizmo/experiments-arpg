@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Replaces a Quaternius pack's four runs with eight, made from its Run and Run_Back by tools/steer_clip.py.
 
-    python3 tools/make_runs.py <pack>/Animations.glb --pack female
-    python3 tools/make_runs.py <pack>/Animations.glb --pack male
+    python3 tools/gen_run_clips.py <pack>/Animations.glb --pack female
+    python3 tools/gen_run_clips.py <pack>/Animations.glb --pack male
 
 The runs are Run_Forward, Run_ForwardRight, Run_Right, Run_BackwardRight, Run_Backward, Run_BackwardLeft, Run_Left and
 Run_ForwardLeft. Each is its source run with the hips turned toward its direction (into the travel ahead and to the sides,
@@ -20,8 +20,8 @@ import os
 import subprocess
 import sys
 
-from reparent_feet import Glb
-from steer_clip import find
+from glb import find, Glb
+
 
 # Each run: its source, the hips' turn (degrees, anticlockwise from above), the chest's share of it, and the lean (degrees
 # ahead and to the right of the facing).

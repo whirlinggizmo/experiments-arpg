@@ -12,13 +12,20 @@ import re
 import struct
 import sys
 
-import bmesh
-import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
+
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_argument("assets", metavar="ASSETS", help="the suite's assets folder")
+args = parser.parse()
+
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
 
 TRIANGLES = 200
 # Those that lose their shape with so few: of many loose pieces, or of flat ones whose edges are their colors'.
 MORE = {"ranger_boots": 900, "ranger_body": 600, "shield_heater": 500, "shield_cross": 700, "hammer_great": 450, "hammer_war": 450, "axe_great": 350}
-ASSETS = sys.argv[sys.argv.index("--") + 1]
+ASSETS = args.assets
 
 
 def read(path):

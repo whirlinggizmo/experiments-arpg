@@ -8,8 +8,16 @@ Rotation on Foot.<side> from the control. The armature's custom property leg_ik 
 of them, off by default: the clips, keyed on the thighs and shins, play as they are; on, the controls lead the legs. A contributor's tool, run in Blender.
 """
 import math
+import os
+import sys
 
-import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
+
+parser = arguments.Parser(__doc__, __file__, blender=True)
+args = parser.parse()
+
+import bpy  # noqa: E402
 from mathutils import Vector
 
 armature = next(o for o in bpy.data.objects if o.type == "ARMATURE")

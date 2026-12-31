@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python tools/build_horde.py -- <packs folder> <360run's hero.glb> <out folder>
 
-The arguments are tools/build_universal.py's, whose functions it uses. It writes, for each detail (low, high) and body (female, male):
+The arguments are tools/build_universal_characters.py's, whose functions it uses. It writes, for each detail (low, high) and body (female, male):
 
 <detail>/<body>/<Part>.glb   a part on the body's whole skeleton (Head, Knight_Arms, Wizard_Body...), reduced to its share of a dressed
                              zombie, about 2,000 triangles at low and 6,000 at high. Its material has no textures: white, metallic 1, roughness 1, one-sided
@@ -16,12 +16,18 @@ import glob
 import os
 import sys
 
-import bmesh
-import bpy
-import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build_universal as u
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_packs()
+parser.parse()
+
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+
+import universal as u  # noqa: E402
 
 PARTS = os.path.join(u.PACKS, "modular-character-outfits-fantasy-source/Exports/glTF (Godot-Unreal)/Modular Parts")
 OUTFITS = ("Knight", "Noble", "Peasant", "Wizard")

@@ -20,7 +20,7 @@ edits a .glb's chunks directly.
 import argparse
 import sys
 
-from reparent_feet import Glb
+from glb import Glb
 
 TOLERANCE = 1e-4
 
