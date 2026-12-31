@@ -382,7 +382,7 @@ the globes and the skill bar.
 
 Passes when, at 1920x1080 with at least 200 labels drawn in every timed frame: the ultra level holds 60 frames a second on the desk machine's page, and
 the medium level holds 30 on the laptop's. That is the time between frames, `interval_ms`: its mean at most 16.7 and 33.3 ms, and its 95th percentile
-at most 20 and 40 ms, so that no more than 1 frame in 20 misses the display's refresh. And when every text's line is at least 13 of the screen's own
+at most 20 and 40 ms, so that no more than 1 frame in 20 misses the display's refresh. And when every text's line is at least 13 CSS
 pixels high at 1920x1080, 1280x720 and 854x480.
 
 It is M4's hall and fight, with these. Its data is assets/items.json, and no item, thing or model is named in an engine's code. The
@@ -407,8 +407,8 @@ and how high they go, where a launch starts, how thick it is, and how far a trai
   when that is rolled: the rarity is rolled first, and then one is picked evenly among the items with a slot that have no `rarity`, or have that one. What falls lands apart on the floor, where the hero can reach.
 - **Labels.** Each item on the floor has its name in its rarity's color, always shown. A key hides them. The font is assets/JetBrainsMono.ttf in both
   engines, its line 18 units high in the 1280x720 design size, on a plate 1.4 times that high and once that wider than the text, #100c0a at an opacity of
-  190 of 255. Where the window is so small that a text's line would be under 13 of its pixels, that text is made larger, up to 13, the labels' and
-  every other.
+  190 of 255. Where the window is so small that a text's line would be under 13 CSS pixels, that text is made larger, up to 13, the labels' and
+  every other. A CSS pixel is as many of the screen's physical ones as its pixel ratio, 2 or 3 on a phone and 1 on the desk and the laptop.
   - They are arranged so that none covers another near the hero, once, as something comes to lie on the floor or is taken away. From then on each stays
     where it is beside its item, and moves with it as the hero walks, off the screen too. Farther up the screen, where things are closer together, one
     may cover a part of another. How the places are found is each engine's own.
