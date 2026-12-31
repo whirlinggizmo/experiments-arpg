@@ -85,6 +85,8 @@ class Main {
 		Window.setResizable(true);
 		if (Quality.number("msaa") > 0)
 			Window.setFlags(WindowFlag.MSAA);
+		// The page is drawn at up to 2 pixels to a CSS pixel each way, its text too.
+		Window.setMaxDpiScale(2);
 		Presentation.set(PresentationMode.EXPAND, 1280, 720);
 		Runtime.run(init, tick, frame, null);
 	}

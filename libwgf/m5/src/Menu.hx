@@ -59,7 +59,7 @@ class Menu {
 		if (advanced)
 			settings();
 		// A line in any case, so that nothing moves from under the mouse.
-		Ui.label(finding ? "The next start finds the best level, by playing each briefly." : Quality.isWaiting() ? "Smooth edges and models' detail wait for the next start." : "Changes show at once and are kept.",
+		Ui.label(finding ? "The next start finds the best level, by playing each briefly." : Quality.isWaiting() ? "Models' detail waits for the next start." : "Changes show at once and are kept.",
 			0);
 		Ui.separator();
 		Ui.beginBox("ways", UiDirection.ROW);

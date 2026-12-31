@@ -130,8 +130,8 @@ class Main {
 			return;
 		Window.setTitle("libwgf: ARPG M5");
 		Window.setResizable(true);
-		if (Quality.number("msaa") > 0)
-			Window.setFlags(WindowFlag.MSAA);
+		// The page is drawn at up to 2 pixels to a CSS pixel each way, its text too.
+		Window.setMaxDpiScale(2);
 		Presentation.set(PresentationMode.EXPAND, 1280, 720);
 		Runtime.run(init, tick, frame, null);
 	}
@@ -228,6 +228,7 @@ class Main {
 
 	static function glow() {
 		Render.set3dScale(Quality.number("scale"));
+		Render.set3dMsaaSamples(Quality.number("msaa") > 0 ? 4 : 1);
 		layer.setBloom(Quality.text("bloom") == "on" ? App.getOptionFloat("bloom_strength", Keep.shared.bloom.strength) : 0);
 	}
 
