@@ -41,6 +41,10 @@ A page may use several cores through a `SharedArrayBuffer` where it is cross-ori
 `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, or a service worker shim adds them). A
 page that isn't isolated must still run, on the cores it has without shared memory.
 
+A page is drawn at its size in CSS pixels times its screen's pixel ratio, and at most 2 times, in each direction: the text and the UI too.
+Where the screen has more, the browser enlarges the page to it. A `scale` of 1 draws the 3D scene at that size. The desk and the laptop
+have a ratio of 1 at a browser zoom of 100%, which timed runs are at, so nothing changes there.
+
 ## 2. The budget and the measurements
 
 A frame's budget is 16.7 ms at 60 frames a second, split roughly:
