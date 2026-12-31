@@ -38,7 +38,7 @@
 		},
 		"high": {
 			"scale": 1,
-			"msaa": 0,
+			"msaa": 4,
 			"lights": {"self": "shadows", "players": "shadows", "others": "shadows"},
 			"casting": 4,
 			"max_shadows": 8,
