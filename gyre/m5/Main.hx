@@ -13,7 +13,12 @@ import helix.gyre.Application;
 	for the machine, found by trying each the first time, and `again=1` finds it anew. */
 class Main {
 	static function main():Void {
-		var application = new Application({title: "Gyre: ARPG M5", designWidth: 1280, designHeight: 720});
+		var application = new Application({
+			title: "Gyre: ARPG M5",
+			designWidth: 1280,
+			designHeight: 720,
+			maxPixelRatio: 2
+		});
 		// A file that fails is listed over the cover.
 		application.failedLoadsDisplayed = true;
 		application.defaultFontHandle = application.resources.loadFontData("assets/JetBrainsMono.ttf", 20);

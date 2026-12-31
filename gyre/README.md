@@ -36,6 +36,7 @@ node tools/run_web.cjs gyre/m1/web --out gyre/results.jsonl   # from the reposit
   setting's name as an option changes that one (`?quality=medium&shadowmap=1024`).
 - [m5](m5/): loot and UI in M4's hall: labels, an inventory, skills and a menu. `?loot=30` lays 30 items around the hero, and `?monsters=0`
   leaves the zombies out. `?measure=1&bag=1` is the second timed run, with the inventory open.
+  M4's and M5's pages are drawn at the screen's pixel ratio, at most 2 (docs/SPEC.md, section 1).
 - [shared](shared/): what the milestones share: the fight with its hero, monsters and room, the zombies from M3 on with what they wear,
   the hall of M4 and M5 with its lights, effects and graphics levels, the measurement, the assets copied, the warped turn.
   Its text is in JetBrains Mono, the suite's assets/JetBrainsMono.ttf.
@@ -110,10 +111,11 @@ to 1100 MHz and 31 to 35 W with libwgf. The two don't draw the same at Ultra:
 - Gyre filters the shadows of all 16 casting lights with 9 lookups over 5 by 5 texels. libwgf does that filter's full work for the hero's light alone, a
   spot light. The others are point lights, whose shadows always have 4 samples.
 - Gyre lights each pixel by every light that reaches it, and libwgf each model by 8. At Medium the limits are 8 and 3.
-- Gyre draws the zombies' full models into the shadow maps, as it has no setting for a simpler one. libwgf's cast one low mesh a body.
+- Gyre draws the zombies' full models into the shadow maps, where libwgf's cast one low mesh a body. Gyre has a setting for that now
+  (`Model3d.shadowModelHandle`), which M5 doesn't use: it halved the triangles at Ultra and took 5% off a frame without a limit.
 
 The first run on the laptop stopped twice, for 2.0 s in all, so its mean is 29.20, and the other eight didn't stop. The first of an earlier set stopped 8
-times, for 7.4 s. The cause isn't known.
+times, for 7.4 s. One of libwgf's runs there stopped 8 times too, for 8.1 s, so it isn't Gyre's page alone. The cause isn't known.
 
 A game starts behind a cover, which names a file that fails to load. Behind it Gyre compiles what the fight is drawn with, hidden things too
 (`Scene.compileShaders`), so no shader is compiled during it, and the cover's bar shows how far that is. On the laptop, at Medium with nothing

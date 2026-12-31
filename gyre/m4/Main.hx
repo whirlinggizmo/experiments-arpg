@@ -9,7 +9,12 @@ import helix.gyre.Application;
 	name (`Quality`). */
 class Main {
 	static function main():Void {
-		var application = new Application({title: "Gyre: ARPG M4", designWidth: 1280, designHeight: 720});
+		var application = new Application({
+			title: "Gyre: ARPG M4",
+			designWidth: 1280,
+			designHeight: 720,
+			maxPixelRatio: 2
+		});
 		// A file that fails is listed over the cover.
 		application.failedLoadsDisplayed = true;
 		application.defaultFontHandle = application.resources.loadFontData("assets/JetBrainsMono.ttf", 20);

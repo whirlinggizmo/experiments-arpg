@@ -146,7 +146,7 @@ class Measurement {
 			target: #if js "web" #else "native" #end,
 			machine: machine,
 			threads: 1,
-			resolution: [application.window.viewportWidth, application.window.viewportHeight, 1],
+			resolution: [application.window.viewportWidth, application.window.viewportHeight, application.window.pixelRatio],
 			scale_3d: application.graphicsSettings.resolutionScale,
 			msaa: application.graphicsSettings.msaaSampleCount,
 			frames: timed,

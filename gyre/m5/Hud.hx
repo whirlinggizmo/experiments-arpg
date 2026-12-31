@@ -11,7 +11,7 @@ import Table.ItemData;
 
 /** What is always on the screen: the globes of the hero's health and mana, the gold, and the skill bar. */
 class Hud {
-	// The least a text's line is high, in the screen's own pixels.
+	// The least a text's line is high, in CSS pixels (docs/SPEC.md).
 	static inline final LEAST = 13.;
 	static inline final RADIUS = 56.;
 	static inline final BOX = 64.;
@@ -33,7 +33,7 @@ class Hud {
 		@param window  The application's window.
 		@return  The size, in design pixels. */
 	public static function textSize(size:Float, window:Window):Float
-		return Math.max(size, LEAST / window.scaleY);
+		return Math.max(size, LEAST * window.pixelRatio / window.scaleY);
 
 	/** Creates it.
 
