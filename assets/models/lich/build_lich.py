@@ -192,7 +192,7 @@ SH,EL={},{};
 SR,ER_,WR=V((-.40,.04,2.22)),V((-.56,.15,1.74)),V((-.70,-.37,1.72)); SL,EL_,WL=V((.40,.04,2.22)),V((.615,.17,1.71)),V((.74,-.33,1.58))
 jt('upperarm_r','chest',*SR); jt('lowerarm_r','upperarm_r',*ER_); jt('hand_r','lowerarm_r',*WR)
 jt('upperarm_l','chest',*SL); jt('lowerarm_l','upperarm_l',*EL_); jt('hand_l','lowerarm_l',*WL)
-STX,STY=.74,-.47; jt('staff','root',STX,STY,1.58)
+STX,STY=.74,-.47; jt('staff','root',STX,STY,1.58); jt('staff_top','staff',STX,STY,2.86)   # nothing hangs on staff_top: it is where the staff's head is, for the fire it throws
 # ======== head, a tenth larger, everything on it half again as thick
 HX=T((0,-.30,2.49),(14,0,7),(.168,.168,.168)); on_('head'); TRI=lo(2600,1150)
 sculpt('skull',(-1,-1.35,-1.05),(1,1.5,1.6),.05,lambda p:skull(p,0),'bone',HX,.022,2.6,.24,bonetint)
@@ -400,7 +400,7 @@ CUR[:]=['*']; TRI=lo(3000,1400); sculpt('shadow',(-1.35,-1.05,-.02),(1.05,.85,3.
 # ======== the armature and the weights
 arm_d=bpy.data.armatures.new('lich'); A=bpy.data.objects.new('lich',arm_d); S.collection.objects.link(A); bpy.context.view_layer.objects.active=A; A.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
 KID={n:[k for k,(p,_) in J.items() if p==n] for n in J}; TAIL={}
-LAST={'head':V((0,-.30,2.72)),'jaw':V((0,-.46,2.29)),'staff':V((STX,STY,2.7)),'hand_r':WR+V((0,-.16,.05)),'hand_l':WL+V((0,-.14,0)),'fire':FIRE+V((0,0,.1)),'pelvis':J['spine_01'][1],'chest':J['neck'][1],'root':V((0,0,.2))}
+LAST={'head':V((0,-.30,2.72)),'jaw':V((0,-.46,2.29)),'staff':V((STX,STY,2.7)),'staff_top':V((STX,STY,3.0)),'hand_r':WR+V((0,-.16,.05)),'hand_l':WL+V((0,-.14,0)),'fire':FIRE+V((0,0,.1)),'pelvis':J['spine_01'][1],'chest':J['neck'][1],'root':V((0,0,.2))}
 for n,(p,c) in J.items():
     t=LAST.get(n)
     if t is None and n.startswith('finger') and n.endswith('b'): t=F[int(n[7])][2]
@@ -416,7 +416,7 @@ NAMES=list(J); HEADS=np.array([J[n][1] for n in NAMES]); TAILS=np.array([TAIL[n]
 def weigh(o,power=5):
     v=np.array([o.matrix_world@x.co for x in o.data.vertices]); b=list(o['b'])
     if b==['*']:   # the shadow: the nearest of the joints that hold its shapes
-        b=[n for n in NAMES if n not in('root','jaw','fire') and not n.startswith('trophy')]
+        b=[n for n in NAMES if n not in('root','jaw','fire','staff_top') and not n.startswith('trophy')]
     ix=[NAMES.index(n) for n in b]; D=[]
     for i in ix:
         h,t=HEADS[i],TAILS[i]; d=t-h; u=np.clip(((v-h)@d)/(d@d),0,1); D.append(np.linalg.norm(v-h-u[:,None]*d,axis=1))
@@ -571,8 +571,8 @@ def pose(clip,t,T_,cloth,live=False):
 FPS=30; S.render.fps=FPS; A.animation_data_create()
 # what the game is told of, and when (s): a marker on the clip, which the .glb has as an event. fx.NAME@JOINT spawns that prefab of assets/effects/lich.scene there (:floor, below it on the floor). 'done' is when he may go back to what he was doing
 EVENTS=dict(cast=[(2.28,'done')], slam=[(HIT,'hit'),(HIT,'fx.slam_ring@staff:floor'),(2.33,'done')], summon=[(1.6,'raise'),(3.6,'release'),(4.55,'done')], hurt=[(.5,'done')],
-    combo=[(.52,'swing'),(.78,'swing.end'),(1.02,'swing'),(1.28,'swing.end'),(2.02,'swing'),(2.17,'smash'),(2.2,'swing.end'),(2.96,'swing'),(3.16,'swing.end'),(4.25,'done')],
-    thrust=[(.72,'swing'),(.92,'swing.end'),(1.88,'done')], death=[(1.7,'swell'),(GONE,'burst'),(5.3,'dark')])
+    combo=[(.52,'swing'),(.78,'swing.end'),(1.02,'swing'),(1.28,'swing.end'),(2.02,'swing'),(2.17,'smash'),(2.17,'fx.smash_ring@staff_top:floor'),(2.2,'swing.end'),(2.96,'swing'),(3.16,'swing.end'),(4.25,'done')],
+    thrust=[(.72,'swing'),(.92,'swing.end'),(1.88,'done')], death=[(1.7,'swell'),(GONE,'burst'),(GONE,'fx.death_ring@chest:floor'),(5.3,'dark')])
 def bake(clip,T_):
     n=round(T_*FPS); st_={c:[0,0,0,0] for c in CH}; hist=[]; sub=4; dt=1/FPS/sub
     def drive(t,o,i):
@@ -605,7 +605,7 @@ def bake(clip,T_):
     for f in range(n+1):
         cl=hist[f]
         if clip in KEYS and clip!='death' and f/n>.85: k=ss((f/n-.85)/.15); cl={c:tuple(x+(y-x)*k for x,y in zip(cl[c],hist[0][c])) for c in cl}
-        D=pose(clip,f/FPS,T_,cl)
+        D=pose(clip,f/FPS,T_,cl); D['staff_top']=D['staff']
         for b in ORDER:
             pb=A.pose.bones[b]; p_=J[b][0]; Mb=D[b]@RESTM[b]; loc=(RESTM[p_].inverted()@RESTM[b]).inverted()@((D[p_]@RESTM[p_]).inverted()@Mb) if p_ else RESTM[b].inverted()@Mb
             l,q,s=loc.decompose()
@@ -613,7 +613,7 @@ def bake(clip,T_):
             last[b]=q; pb.location=l; pb.rotation_quaternion=q; pb.scale=s; pb.keyframe_insert('rotation_quaternion',frame=f)
             pb.keyframe_insert('location',frame=f)
             if b=='fire': pb.keyframe_insert('scale',frame=f)
-    for at,name in EVENTS.get(clip,()): act.pose_markers.new(name).frame=math.ceil(at*FPS-1e-6) if name=='burst' else round(at*FPS)   # he is in pieces from the first frame past GONE
+    for at,name in EVENTS.get(clip,()): act.pose_markers.new(name).frame=math.ceil(at*FPS-1e-6) if at==GONE else round(at*FPS)   # he is in pieces from the first frame past GONE
     tr=A.animation_data.nla_tracks.new(); tr.name=clip; tr.strips.new(clip,0,act); tr.mute=True; A.animation_data.action=None
 bake('idle',4.0); bake('cast',2.4); bake('move',1.6); bake('slam',2.45); bake('summon',4.7); bake('combo',4.4); bake('thrust',2.0); print('MISS',{c:[x for x in m if max(x[1:])>.03] for c,m in MISS.items()}); bake('hurt',.55); bake('death',6.0)
 for pb in A.pose.bones: pb.matrix_basis=Matrix()

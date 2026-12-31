@@ -1,14 +1,33 @@
 wgf-scene 2
 # The lich's effects, which markers on his clips spawn: `fx.slam_ring@staff:floor` is this prefab where his
-# staff is, on the floor. Ring (main.js) throws `count` flames outward, to `reach` meters by the end of their
-# lives (or, with reach_min, each its own way between the two), rising at up to `lift` meters a second.
+# staff is, on the floor. Each is a burst that ends itself, and what is under it, so the first emitter of
+# each lives the longest. A flat ellipsoid's shell with a normal velocity is a ring that widens; with drag,
+# it goes normal_velocity / drag * (1 - e^(-drag * life)) meters.
 
+# the slam: a ring to 5 m, and what it leaves behind it
 prefab slam_ring
-  emitter3d texture="keep/Glow.png" max=420 life=0.72,0.85 size=0.46,0.2,0.3 drag=2.4 ending=true color_keys=0:#BEF54696,0.55:#82D71ED2,1:#195A0500
-  behavior name=Ring count=420 reach=5.2 lift=1.5 gap=0.4
+  emitter3d texture="keep/Glow.png" max=640 burst=640 ending=true spawn_ellipsoid=0.4,0,0.4 spawn_shell=true normal_velocity=14.3,0.02 velocity=0,0.75,0,0,1 drag=2.4 life=0.72,0.85 size=0.46,0.2,0.3 color_keys=0:#BEF54696,0.55:#82D71ED2,1:#195A0500
 end
-# what it leaves behind it
 prefab slam_ring/embers
-  emitter3d texture="keep/Glow.png" max=260 life=0.4,0.8 size=0.42,0.06,0.3 drag=2.4 color=#96E128E6,#195A0500
-  behavior name=Ring count=260 reach=4.8 reach_min=0.6 lift=1.8 gap=0.4
+  emitter3d texture="keep/Glow.png" max=260 burst=260 spawn_ellipsoid=0.4,0,0.4 spawn_shell=true normal_velocity=7.6,0.8 velocity=0,0.9,0,0,1 drag=2.4 life=0.4,0.8 size=0.42,0.06,0.3 color=#96E128E6,#195A0500
+end
+
+# the combo's smash: a small one, to 2 m, from the staff's head
+prefab smash_ring
+  emitter3d texture="keep/Glow.png" max=280 burst=280 ending=true spawn_ellipsoid=0.2,0,0.2 spawn_shell=true normal_velocity=7.4,0.03 velocity=0,0.6,0,0,1 drag=3 life=0.42,0.52 size=0.4,0.16,0.3 color_keys=0:#BEF54696,0.55:#82D71ED2,1:#195A0500
+end
+prefab smash_ring/embers
+  emitter3d texture="keep/Glow.png" max=110 burst=110 spawn_ellipsoid=0.2,0,0.2 spawn_shell=true normal_velocity=4,0.8 velocity=0,1.4,0,0,1 drag=3 life=0.25,0.5 size=0.4,0.06,0.3 color=#96E128E6,#195A0500
+end
+
+# his death: over the whole floor, to 8 m, and the fire that breaks out of him, as tall as he was
+prefab death_ring
+  emitter3d texture="keep/Glow.png" max=1100 burst=1100 ending=true spawn_ellipsoid=0.5,0,0.5 spawn_shell=true normal_velocity=19.5,0.02 velocity=0,0.9,0,0,1 drag=2.2 life=0.95,1.1 size=0.62,0.26,0.3 color_keys=0:#BEF54696,0.55:#82D71ED2,1:#195A0500
+end
+prefab death_ring/embers
+  emitter3d texture="keep/Glow.png" max=460 burst=460 spawn_ellipsoid=0.5,0,0.5 spawn_shell=true normal_velocity=10.5,0.85 velocity=0,1.3,0,0,1 drag=2.2 life=0.5,1.05 size=0.5,0.06,0.3 color=#96E128E6,#195A0500
+end
+prefab death_ring/column
+  transform position=0,2,0
+  emitter3d texture="keep/Glow.png" max=380 burst=380 spawn_ellipsoid=0.6,1.9,0.6 normal_velocity=2.6,0.6 velocity=0,2.2,0,0,0.8 drag=2.2 life=0.4,0.95 size=0.62,0.06,0.4 color=#BEF546D2,#195A0500
 end

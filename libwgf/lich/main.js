@@ -1,7 +1,7 @@
 // The lich in M4's hall: the 25k version and the 9k one for the game camera side by side, from M1's camera, at the suite's graphics levels.
 // The hall is read from the suite's own m4.json, as libwgf/m4's Room, Lights and Flames read it (without its opening walls).
 import createWgfHost from "./wgf-host.js";
-import { AlphaMode, App, Asset, Behavior, Camera3d, Color, Emitter3d, Layer3d, Layer3dTonemap, Light, LightType, LightVolume, Loop, Mesh, Model, Render,
+import { AlphaMode, App, Asset, Camera3d, Color, Emitter3d, Layer3d, Layer3dTonemap, Light, LightType, LightVolume, Loop, Mesh, Model, Render,
     Resource, ResourceStatus, SceneFile, Texture, Window, WindowFlag, attach } from "./wgf-typed.js";
 
 const query = new URLSearchParams(location.search);
@@ -63,8 +63,8 @@ function init() {
         m.setShadowMesh(shadow); Resource.release(shadow);
         const light = (hex, range) => { const l = Light.create(LightType.POINT); l.setColor(color(hex)); l.setRange(range); l.setIntensity(0); l.setParent(layer); return l; }; // no priority: bright they win their place among a piece's 8 lights by strength, and dim they don't take a spell's
         const blaze = flames(glow, 700, 0.28, 0.55, 0.24, 0.03, 0.95), core = flames(glow, 400, 0.14, 0.28, 0.13, 0.02, 0.7);
-        blaze.setColor(Color.make(125, 215, 30, 210), Color.make(25, 90, 5, 0)); blaze.setSpawnSphere(0.06);
-        core.setColor(Color.make(225, 255, 130, 220), Color.make(110, 200, 20, 0)); core.setSpawnSphere(0.035);
+        blaze.setColor(Color.make(125, 215, 30, 210), Color.make(25, 90, 5, 0)); blaze.setSpawnEllipsoid(0.06, 0.06, 0.06);
+        core.setColor(Color.make(225, 255, 130, 220), Color.make(110, 200, 20, 0)); core.setSpawnEllipsoid(0.035, 0.035, 0.035);
         blaze.setEmitting(false); core.setEmitting(false);
         const ring = flames(glow, 2400, 0.28, 0.62, 0.5, 0.06, 1.5); ring.setEmitting(false);
         ring.setColor(Color.make(150, 225, 40, 230), Color.make(25, 90, 5, 0));
@@ -123,7 +123,7 @@ function start() {
 function burn(l) {
     l.shard ??= l.m.findNode("fire"); if (!l.shard) return;
     const now = act ? l.m.getAnimationTime() : 0, at = act === "cast" ? now : 0, flying = at >= 1 && at < 1.34, on = l.shown && !(at >= 1.34 && at < 1.95) && !("burst" in l.seen) && !(act === "combo" && now > .1 && now < 4.05) && !(act === "thrust" && now > .1 && now < 1.72);
-    const p = l.shard.getWorldPosition(), d = l.shard.getWorldDirection(0, 1, 0), wound = Math.min(1, Math.max(0, at / .9)) * (at < 1 ? 1 : 0), call = act === "summon" ? Math.min(1, now / 1.35) * Math.max(0, 1 - Math.max(0, after(l, "release", now)) / .4) : 0, hit = after(l, "hit", now), slam = hit >= 0 ? Math.exp(-hit * 4) : 0, burst = after(l, "smash", now) / .35, smash = burst >= 0 ? Math.exp(-burst * .35 * 6) : 0, up = flying ? .5 : .05 + .04 * wound; // in flight it leads by the frame it is behind
+    const p = l.shard.getWorldPosition(), d = l.shard.getWorldDirection(0, 1, 0), wound = Math.min(1, Math.max(0, at / .9)) * (at < 1 ? 1 : 0), call = act === "summon" ? Math.min(1, now / 1.35) * Math.max(0, 1 - Math.max(0, after(l, "release", now)) / .4) : 0, hit = after(l, "hit", now), slam = hit >= 0 ? Math.exp(-hit * 4) : 0, struck = after(l, "smash", now), smash = struck >= 0 ? Math.exp(-struck * 6) : 0, up = flying ? .5 : .05 + .04 * wound; // in flight it leads by the frame it is behind
     for (const e of [l.blaze, l.core]) {
         if (on !== l.burning) { e.setEmitting(on); e.skipTrail(); }
         e.setPosition(p.x + d.x * up, p.y + d.y * up, p.z + d.z * up);
@@ -141,7 +141,6 @@ function burn(l) {
     for (const [mat, x, y, z] of l.lit) mat.setVec3("emissive", x * l.dim, y * l.dim, z * l.dim); // his eyes, heart and stones go out too
     const top = { x: q.x + w.x * 1.28, y: q.y + w.y * 1.28, z: q.z + w.z * 1.28 }, from = l.top ?? top; l.top = top;
     if (l.shown && l.swinging) for (let i = 0; i < 14; i++) { const k = (i + Math.random()) / 14, b = 1 - .3 * Math.random() * Math.random(); l.ring.burstAt(1, q.x + (from.x + (top.x - from.x) * k - q.x) * b, q.y + (from.y + (top.y - from.y) * k - q.y) * b, q.z + (from.z + (top.z - from.z) * k - q.z) * b); }
-    if (l.shown && burst >= 0 && burst < 1) for (let i = 0; i < 22; i++) { const a = (i + Math.random()) / 22 * 2 * Math.PI, d = .2 + 1.7 * (1 - (1 - burst) * (1 - burst)); l.ring.burstAt(1, top.x + d * Math.cos(a), .1, top.z + d * Math.sin(a)); }
     l.soul.setPosition(q.x + w.x * 1.28, q.y + w.y * 1.28 - 1.9 * Math.min(1, slam * 2), q.z + w.z * 1.28); l.soul.setRange(slam > .02 || smash > .02 ? 7 : 3.6); l.soul.setIntensity(l.shown ? (1.1 + 40 * slam + 16 * smash + 6 * call) * l.dim : 0);
 }
 // What his clips tell the game as they play, from the markers build_lich.py puts on them (EVENTS there): `seen` has when each came in this move, on the clip's clock.
@@ -153,17 +152,6 @@ function spawn(l, e) {
     if (!l.shown) return;
     const p = node.getWorldPosition(); prefab.spawnAt(layer, p.x, floor ? l.m.getPosition().y + .12 : p.y, p.z, 0);
 }
-// Throws an emitter's flames outward in a flat ring, which its own settings can't: its velocity is one way, or a cone. The numbers are in the scene file.
-Behavior.register("Ring", class extends Behavior {
-    onCreate() {
-        const e = this.actor, n = Math.round(this.getParamNumber("count") * (state.q === "low" ? .5 : 1)), far = this.getParamNumber("reach"), near = this.hasParam("reach_min") ? this.getParamNumber("reach_min") : far;
-        const lift = this.getParamNumber("lift"), gap = this.getParamNumber("gap"), drag = e.getDrag(), life = e.getLife().y, slows = drag > 0 ? drag / (1 - Math.exp(-drag * life)) : 1 / life, p = e.getWorldPosition();
-        for (let i = 0; i < n; i++) {
-            const a = (i + Math.random()) / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), h = Math.random(), speed = (near + (far - near) * Math.random()) * slows;
-            e.setVelocity(speed * c, lift * h * h, speed * s, 0, .03); e.burstAt(1, p.x + gap * c, p.y, p.z + gap * s);
-        }
-    }
-});
 const heard = []; // the last of them, for a look from the console
 function hear(l) {
     for (let e; (e = l.m.popAnimationEvent());) {
@@ -176,17 +164,11 @@ function hear(l) {
     }
 }
 const after = (l, e, now) => e in l.seen ? now - l.seen[e] : -1; // seconds since, or -1 before it
-// The fire that held him together breaks out of him, bursts, and runs over the whole floor.
+// The fire that held him together gathers in him, and flickers in what is left. What bursts out of him and runs over the floor is death_ring, in the scene file.
 function dying(l, now, swell, blast, gone) {
     l.chest ??= l.m.findNode("chest"); l.skull ??= l.m.findNode("head"); const c = l.chest.getWorldPosition(), few = state.q === "low" ? .5 : 1, any = (r) => (Math.random() - .5) * 2 * r;
     const at = blast ? l.burst ?? c : c; if (swell) l.burst = { x: c.x, y: c.y, z: c.z };
     for (let i = 0; i < 12 * swell * swell * few; i++) l.ring.burstAt(1, c.x + any(.35), c.y - .15 + any(.55), c.z + any(.35));
-    const age = gone / .9;
-    if (age >= 0 && age < .16) for (let i = 0; i < 46 * few; i++) { const a = Math.random() * 2 * Math.PI, d = Math.random() * .9; l.ring.burstAt(1, at.x + d * Math.cos(a), .2 + Math.random() * 4.2, at.z + d * Math.sin(a)); }
-    if (age >= 0 && age < 1) {
-        const out = .4 + 8 * (1 - (1 - age) * (1 - age)), n = Math.round(64 * few * (1 - .4 * age));
-        for (let i = 0; i < n; i++) { const a = (i + Math.random()) / n * 2 * Math.PI, d = out - .4 * Math.random(); l.ring.burstAt(1, at.x + d * Math.cos(a), .1, at.z + d * Math.sin(a)); }
-    }
     if (blast && !("dark" in l.seen) && Math.random() < .35) { const s = l.skull.getWorldPosition(); l.ring.burstAt(1, s.x + any(.1), s.y + .1, s.z + any(.1)); }
     l.gleam.setPosition(at.x + .5 * fx, at.y + .3, at.z + .5 * fz); l.gleam.setRange(9); l.gleam.setIntensity(30 * swell * swell * (.8 + .2 * Math.sin(now * 41)) + 90 * blast);
 }
