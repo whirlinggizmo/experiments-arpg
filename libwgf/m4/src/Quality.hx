@@ -21,7 +21,7 @@ private typedef Saved = {
 	The settings, some with an entry each for `self` (this player), `players` (the other ones, whom M7 brings: no effect before) and `others`:
 
 	| `scale`        | the 3D scene's size, as a part of the screen's: 0.25 to 2, above 1 drawn larger and scaled down |
-	| `msaa`         | the samples a pixel for smoothed edges: 0 or 4 |
+	| `msaa`         | the samples a pixel for the 3D scene's smoothed edges: 0 or 4 |
 	| `lights`       | a hero's own light: none, plain, or shadows (it casts them). For `others`, the hall's: plain, shadows (the three torches m4.json names cast), or nearest (those that light the monsters around the hero most do, up to `casting`) |
 	| `casting`      | the lights that cast shadows at once, the hero's among them, where `lights.others` is nearest: 1 to 16 |
 	| `max_shadows`  | how many lights can shadow each thing: 0 to 8, the strongest there of those that cast |
@@ -31,7 +31,7 @@ private typedef Saved = {
 	| `highlights`   | the lights whose highlight shows: none, few (the hero's and the spells'), torches (the torches' too) or all |
 	| `shadows`      | what a hero, or for `others` a monster, casts where a light casts shadows: none, blob (an ellipse) or cast (its shape) |
 	| `shadowmap`    | the side of the casting lights' shared shadow map: 256 to 4096, a power of two |
-	| `shadowfilter` | the edge of the shadows of the hero's light: hard, soft or softer. A torch's is always soft. |
+	| `shadowfilter` | the edge of the shadows of the hero's light: hard, soft or softer. A torch's is by 4 samples at each, spread wider at softer |
 	| `detail`       | the monsters' models: low, or high, which are for a close camera |
 	| `decals`       | the blood and the soot on the floor: none, simple (a stain, neither wet nor bumpy) or full (lit as the floor is, and wet) |
 	| `bloom`        | the glow around what is brighter than white: off or on. How it looks is m4.json's, the same at every level |
@@ -79,8 +79,8 @@ class Quality {
 	/** The levels a player can choose. **/
 	public static final LEVELS = ["recommended", "low", "medium", "high", "ultra", "custom"];
 
-	// Those that are as they were when the game started until it starts again: the window's, and the files loaded.
-	static final STARTS = ["msaa", "detail"];
+	// Those that are as they were when the game started until it starts again: the files loaded.
+	static final STARTS = ["detail"];
 	static final STEPS:Map<String, Array<Float>> = [
 		"scale" => [0.5, 0.75, 1, 1.25, 1.5, 2],
 		"msaa" => [0, 4],

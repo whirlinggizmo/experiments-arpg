@@ -1,14 +1,19 @@
 """Writes the puff that M4's smoke and dust are drawn with, assets/keep/Smoke.png:
 
-    python3 tools/make_smoke.py
+    python3 tools/gen_smoke_sprites.py
 
 16 pictures, 4 across and 4 down, played in order over a particle's life: a puff that billows and thins out. White, for the engine to color, its
 shape in the alpha. The suite's own. Requires NumPy and Pillow.
 """
 import os
 
-import numpy as np
-from PIL import Image
+import arguments
+
+parser = arguments.Parser(__doc__, __file__, requires=("numpy", "PIL"))
+args = parser.parse()
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "keep", "Smoke.png")
 N, SIDE = 64, 4

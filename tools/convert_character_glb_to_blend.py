@@ -1,6 +1,6 @@
 """Builds a character's .blend files from the pack's .glb files, into a folder named for it (female/, male/):
 
-    blender -b --factory-startup --python tools/build_character.py -- <pack dir> <pack dir>/Animations.glb <out dir> STEP
+    blender -b --factory-startup --python tools/convert_character_glb_to_blend.py -- <pack dir> <pack dir>/Animations.glb <out dir> STEP
 
 STEP is armature, animations, parts or weapons, run in that order (each later one links the first's file):
 
@@ -15,17 +15,26 @@ animations.blend  the clips as actions (each kept with a fake user), and the arm
                   (under Middle1.R) parented to that bone of the linked armature, where it was
 
 Every link is relative, so the folder may move as a whole. A contributor's tool, run in Blender: the suite's engines read
-the .glb files tools/export_character.py writes from these, not the .blend files.
+the .glb files tools/convert_character_blend_to_glb.py writes from these, not the .blend files.
 """
 import glob
 import os
 import sys
 
-import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
+
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_argument("pack", metavar="PACK", help="the pack's folder of .glb files")
+parser.add_argument("clips", metavar="CLIPS", help="its Animations.glb")
+parser.add_argument("out", metavar="OUT", help="the character's folder")
+parser.add_argument("step", choices=("armature", "animations", "parts", "weapons"))
+args = parser.parse()
+
+import bpy  # noqa: E402
 
 ARMATURE = "CharacterArmature"
-args = sys.argv[sys.argv.index("--") + 1:]
-characters, clips, out, what = args
+characters, clips, out, what = args.pack, args.clips, args.out, args.step
 # The shared armature's file is named for the folder: female/female.blend, male/male.blend.
 shared = os.path.join(out, os.path.basename(os.path.normpath(out)) + ".blend")
 

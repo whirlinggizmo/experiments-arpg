@@ -34,9 +34,11 @@ node tools/run_web.cjs gyre/m1/web --out gyre/results.jsonl   # from the reposit
 - [m3](m3/): the horde, 300 to 600 zombies dressed in parts that change as they fight.
 - [m4](m4/): the lit hall, 50 zombies among 100 lights. `?quality=low`, `medium`, `high` or `ultra` picks a level of assets/graphics.json, and a
   setting's name as an option changes that one (`?quality=medium&shadowmap=1024`).
-- [shared](shared/): what the milestones share: the fight with its hero, monsters and room, the zombies of M3 and M4 with what they wear,
-  the measurement, the assets copied, the warped turn.
-  Its text is in JetBrains Mono (JetBrainsMono.ttf, printable ASCII, under the SIL Open Font License beside it), the font of the libwgf version's.
+- [m5](m5/): loot and UI in M4's hall: labels, an inventory, skills and a menu. `?loot=30` lays 30 items around the hero, and `?monsters=0`
+  leaves the zombies out. `?measure=1&bag=1` is the second timed run, with the inventory open.
+- [shared](shared/): what the milestones share: the fight with its hero, monsters and room, the zombies from M3 on with what they wear,
+  the hall of M4 and M5 with its lights, effects and graphics levels, the measurement, the assets copied, the warped turn.
+  Its text is in JetBrains Mono, the suite's assets/JetBrainsMono.ttf.
 
 M3 is accepted on the desk machine by its means, not by its 95th percentiles, which docs/SPEC.md also asks for (helix-gyre 7fc50252, four runs
 of each in [results.jsonl](results.jsonl), the laptop's at e5f2f0ba). The ranges are over the runs, in milliseconds, and animation and skins are the sum of the two parts'
@@ -83,6 +85,35 @@ is off at every level of assets/graphics.json, and the grading changes nothing a
 `?bloom=on` draws it, which took about 2 ms more a frame at Medium on the laptop. A measured run leaves out the blade's trail, the health bar and the
 figures. High isn't timed yet, nor is Ultra on the laptop. A native run is full screen, and
 was timed on a desktop without anything else drawing: with a browser and another application beside it, it held 58.3 to 59.0.
+
+M5 holds its bar on both machines at 1920x1080, with 200 labels whole in every timed frame. The bar is on the time between frames, its mean and
+95th percentile. Each figure is the median of three runs in [results.jsonl](results.jsonl), at helix-gyre 667a6228, in milliseconds:
+
+| Machine, level, run | Between frames, mean / p95 | Bar | Main thread, mean |
+| --- | --- | --- | --- |
+| Desk, page, Ultra | 16.67 / 17.78 | 16.7 / 20 | 8.0 |
+| Desk, page, Ultra, inventory open | 16.67 / 17.64 | | 8.1 |
+| Desk, page, Ultra, at 0.25 of the size without MSAA | 16.67 / 17.84 | | 8.0 |
+| Laptop, page, Medium | 26.10 / 28.79 | 33.3 / 40 | 6.9 |
+| Laptop, page, Medium, inventory open | 27.50 / 30.61 | | 7.4 |
+| Laptop, page, Medium, at 0.25 of the size without MSAA | 16.67 / 17.31 | | 6.7 |
+
+The desk's page runs are headless, as M4's were. In full screen on the desk's own display, drawn through OpenGL, Ultra just misses the mean, 16.83, and meets
+the 95th percentile, 18.48: the median of three runs that aren't in results.jsonl. That display's refresh is 59.93 Hz, so its best mean is 16.69.
+Through Vulkan, which tools/run_web.cjs selected then, it was 21.49 and 25.77. Chromium then puts a window's page together on the CPU and reads each frame
+back for it, 11.9 ms in Gyre, so a run in a window has Chromium's own choice, which is GL there, unless `--angle` is given.
+
+libwgf was timed the same night, the engines alternating. It is level with Gyre headless on the desk, on the laptop, and in full screen through OpenGL,
+16.85 and 19.75. Its GPU work at Ultra is less: headless, the GPU was about 40% busy with either, at 2400 MHz and about 85 W with Gyre, and at about 1000
+to 1100 MHz and 31 to 35 W with libwgf. The two don't draw the same at Ultra:
+
+- Gyre filters the shadows of all 16 casting lights with 9 lookups over 5 by 5 texels. libwgf does that filter's full work for the hero's light alone, a
+  spot light. The others are point lights, whose shadows always have 4 samples.
+- Gyre lights each pixel by every light that reaches it, and libwgf each model by 8. At Medium the limits are 8 and 3.
+- Gyre draws the zombies' full models into the shadow maps, as it has no setting for a simpler one. libwgf's cast one low mesh a body.
+
+The first run on the laptop stopped twice, for 2.0 s in all, so its mean is 29.20, and the other eight didn't stop. The first of an earlier set stopped 8
+times, for 7.4 s. The cause isn't known.
 
 A game starts behind a cover, which names a file that fails to load. Behind it Gyre compiles what the fight is drawn with, hidden things too
 (`Scene.compileShaders`), so no shader is compiled during it, and the cover's bar shows how far that is. On the laptop, at Medium with nothing

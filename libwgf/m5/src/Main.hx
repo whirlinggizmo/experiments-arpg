@@ -62,10 +62,17 @@ class Main {
 	static var pointed:Null<Lying> = null;
 	static var thing:Null<Thing> = null;
 	static var aimed:Null<Zombie> = null;
+	// What is outlined.
+	static var lit:Null<Lying> = null;
+	static var litThing:Null<Thing> = null;
+	static var litZombie:Null<Zombie> = null;
 	// What the hero goes to pick up or to use, its way there, and how many it has picked up.
 	static var wanted:Null<Lying> = null;
 	static var used:Null<Thing> = null;
 	static var route:Null<Route> = null;
+	// The direction of the keys that were held as it was sent there: they don't call the walk off, until they change.
+	static var heldX = 0.0;
+	static var heldZ = 0.0;
 	static var picked = 0;
 	// The seconds a notice is still shown.
 	static var noticed = 0.0;
@@ -107,8 +114,8 @@ class Main {
 	// The items a timed run lays out, about which place, and how far from it (docs/SPEC.md): so that all are on the screen wherever the hero goes.
 	static inline final TIMED_ITEMS = 200;
 	static inline final TIMED_X = -0.75;
-	static inline final TIMED_Z = 1.0;
-	static inline final TIMED_SPREAD = 1.5;
+	static inline final TIMED_Z = 1.75;
+	static inline final TIMED_SPREAD = 1.0;
 
 	static final mouse = new Vec2();
 	static final from = new Vec3();
@@ -123,8 +130,8 @@ class Main {
 			return;
 		Window.setTitle("libwgf: ARPG M5");
 		Window.setResizable(true);
-		if (Quality.number("msaa") > 0)
-			Window.setFlags(WindowFlag.MSAA);
+		// The page is drawn at up to 2 pixels to a CSS pixel each way, its text too.
+		Window.setMaxDpiScale(2);
 		Presentation.set(PresentationMode.EXPAND, 1280, 720);
 		Runtime.run(init, tick, frame, null);
 	}
@@ -221,6 +228,7 @@ class Main {
 
 	static function glow() {
 		Render.set3dScale(Quality.number("scale"));
+		Render.set3dMsaaSamples(Quality.number("msaa") > 0 ? 4 : 1);
 		layer.setBloom(Quality.text("bloom") == "on" ? App.getOptionFloat("bloom_strength", Keep.shared.bloom.strength) : 0);
 	}
 
@@ -393,7 +401,32 @@ class Main {
 			bag.toggle();
 		if (bag.follow(mouse.x, mouse.y))
 			pressing = true;
-		final was = pointed, before = aimed, other = thing;
+		look();
+		if (measurement != null && bag.open)
+			pointed = nearest();
+		if (lit != pointed) {
+			// One that was picked up is gone with its model.
+			if (lit != null && floor.all.contains(lit))
+				lit.model.setOutline(Outline.NONE);
+			if (pointed != null)
+				outline(pointed.model, pointed.label.color);
+			lit = pointed;
+		}
+		if (litThing != null && litThing != thing)
+			litThing.model.setOutline(Outline.NONE);
+		litThing = thing;
+		if (thing != null)
+			outline(thing.model, Color.WHITE);
+		// Each frame, as a monster's model is another one once it changes a part.
+		if (litZombie != null && litZombie != aimed)
+			litZombie.body.setOutline(Outline.NONE);
+		litZombie = aimed;
+		if (aimed != null)
+			outline(aimed.body, Color.make(255, 60, 48, 255));
+	}
+
+	// Finds what the mouse is over.
+	static function look() {
 		pointed = null;
 		thing = null;
 		aimed = null;
@@ -412,24 +445,6 @@ class Main {
 					thing = things.point(from, along);
 			}
 		}
-		if (measurement != null && bag.open)
-			pointed = nearest();
-		if (was != pointed) {
-			// One that was picked up is gone with its model.
-			if (was != null && floor.all.contains(was))
-				was.model.setOutline(Outline.NONE);
-			if (pointed != null)
-				outline(pointed.model, pointed.label.color);
-		}
-		if (other != null && other != thing)
-			other.model.setOutline(Outline.NONE);
-		if (thing != null)
-			outline(thing.model, Color.WHITE);
-		// Each frame, as a monster's model is another one once it changes a part.
-		if (before != null && before != aimed)
-			before.body.setOutline(Outline.NONE);
-		if (aimed != null)
-			outline(aimed.body, Color.make(255, 60, 48, 255));
 	}
 
 	// The item nearest to the hero, the first of two as near, which the second timed run outlines.
@@ -702,6 +717,9 @@ class Main {
 		if (!held && !pressed)
 			pressing = false;
 		Mouse.getPosition(mouse);
+		// A finger wasn't over anything in the frame before it landed.
+		if (pressed)
+			look();
 		// The tick has a press before the frame that gives it to the inventory.
 		if (pressed && !Keyboard.isPressed(KeyboardKey.SPACE) && (bag.hand != null || bag.has(mouse.x, mouse.y)))
 			pressing = true;
@@ -721,9 +739,13 @@ class Main {
 				used = thing;
 				route = new Route(room.nav, hero, used.x, used.z, Table.shared.play.reach + used.radius);
 			}
+			heldX = mx;
+			heldZ = mz;
 		}
-		if (length > 0 || holding)
+		if (length > 0 && (mx != heldX || mz != heldZ) || holding)
 			stay();
+		if (length == 0)
+			heldX = heldZ = 0;
 		final to = aim(), kind = pack.kind(), own = kind == null ? null : Table.shared.skills[Table.shared.weapon_kinds[kind].attack];
 		if (own != null && own.launches != null && !pressing && striking)
 			hero.use(own, to.x, to.z);

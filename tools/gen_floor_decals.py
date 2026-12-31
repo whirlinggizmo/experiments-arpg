@@ -1,6 +1,6 @@
 """Writes the pictures M4 lays on the floor, assets/keep/Blood_*.png and Scorch.png:
 
-    python3 tools/make_decals.py
+    python3 tools/gen_floor_decals.py
 
 - Blood_Splat_*: a blow's blood, thrown toward the picture's top. Blood_Pool_*: what gathers under the dead. Both are white where the blood is
   thin and darker where it is thick, for the engine to tint, their shape in the alpha.
@@ -11,8 +11,13 @@ The suite's own. Requires NumPy and Pillow.
 """
 import os
 
-import numpy as np
-from PIL import Image
+import arguments
+
+parser = arguments.Parser(__doc__, __file__, requires=("numpy", "PIL"))
+args = parser.parse()
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "keep")
 N = 512

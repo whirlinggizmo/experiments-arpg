@@ -32,6 +32,8 @@ class Measurement {
 	final alive:Array<Float> = [];
 	// Each figure `count` was called with, by its name.
 	final counted = new Map<String, Array<Float>>();
+	// Each figure `countLeast` was called with, by its name.
+	final leasts = new Map<String, Array<Float>>();
 	// What the milestone adds to the line, by its name.
 	final added = new Map<String, Dynamic>();
 	var draws = 0.;
@@ -80,6 +82,16 @@ class Measurement {
 		if (!counted.exists(name))
 			counted.set(name, []);
 		counted.get(name).push(value);
+	}
+
+	/** Notes a count of this frame's, whose least over the timed frames is in the line under its name.
+
+		@param name  The name in the line: `labels_least`.
+		@param value  The count. */
+	public function countLeast(name:String, value:Int):Void {
+		if (!leasts.exists(name))
+			leasts.set(name, []);
+		leasts.get(name).push(value);
 	}
 
 	/** Adds a field to the line, in place of the one added before.
@@ -158,6 +170,8 @@ class Measurement {
 		}
 		for (name => values in counted)
 			Reflect.setField(line, name, round(mean(values.slice(-timed))));
+		for (name => values in leasts)
+			Reflect.setField(line, name, least(values.slice(-timed)));
 		for (name => value in added)
 			Reflect.setField(line, name, value);
 		if (views > 0) {
@@ -224,6 +238,14 @@ class Measurement {
 			if (value > top)
 				top = value;
 		return top;
+	}
+
+	static function least(values:Array<Float>):Float {
+		var bottom = Math.POSITIVE_INFINITY;
+		for (value in values)
+			if (value < bottom)
+				bottom = value;
+		return bottom;
 	}
 
 	static function round(value:Float):Float

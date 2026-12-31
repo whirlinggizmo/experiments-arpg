@@ -17,14 +17,25 @@ import math
 import os
 import sys
 
-import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
+
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_argument("folder", metavar="FOLDER", help="the character's folder of .blend files")
+parser.add_argument("step", choices=("rig", "weights", "keys"))
+parser.add_argument("outfit", metavar="OUTFIT", nargs="?", help="the outfit whose shoes are split, for weights alone")
+args = parser.parse()
+
+import bpy  # noqa: E402
 from mathutils import Quaternion, Vector
 
-folder, what, *rest = sys.argv[sys.argv.index("--") + 1:]
+folder, what = args.folder, args.step
+if (what == "weights") != bool(args.outfit):
+    parser.error("weights requires an outfit, and the other steps don't accept one")
 BALL, LIFT, BLEND = 0.7, 0.015, 0.02
 # The ball's height above the ground where the toe still bends fully, and over which it eases straight.
 NEAR, EASE = 0.01, 0.04
-# The clips whose feet roll off their balls: the runs tools/make_runs.py makes.
+# The clips whose feet roll off their balls: the runs tools/gen_run_clips.py makes.
 ROLLED = tuple("Run_" + d for d in ("Forward", "ForwardRight", "Right", "BackwardRight", "Backward", "BackwardLeft",
                                    "Left", "ForwardLeft"))
 
@@ -81,7 +92,7 @@ elif what == "weights":
     # Every piece of the outfit with vertices on a foot: a vertex ahead of its toe bone's head (the ball, where the toe
     # bends) moves from the foot's group to the toe's, eased over BLEND either way. A piece already split isn't again.
     import glob
-    outfit = rest[0]
+    outfit = args.outfit
     for path in sorted(glob.glob(os.path.join(folder, outfit, "*.blend"))):
         bpy.ops.wm.open_mainfile(filepath=path)
         armature = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)

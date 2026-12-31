@@ -13,7 +13,7 @@ body above the waist, --ankle and --ankle-min hold a lifted foot's ankle within 
 apart, and --speed retimes the clip. Every other channel is the clip's own. A clip of the new name is replaced.
 
 The bind pose is read from a piece beside the clips (the Casual outfit's Casual_Body.glb). A contributor's tool: the suite's
-engines read the file it writes, not the tool. Python's standard library alone. tools/make_runs.py runs it for each of the
+engines read the file it writes, not the tool. Python's standard library alone. tools/gen_run_clips.py runs it for each of the
 eight runs.
 """
 import argparse
@@ -21,17 +21,7 @@ import glob
 import math
 import os
 
-from reparent_feet import Glb, compose, parents, posed, qinv, qmul, qnorm, qrot
-
-PREFIX = "CharacterArmature|"
-
-
-def find(document, name):
-    """Returns the clip of that name (with or without the armature's prefix), or None."""
-    for animation in document.get("animations", []):
-        if animation["name"] in (name, PREFIX + name):
-            return animation
-    return None
+from glb import compose, find, Glb, parents, posed, PREFIX, qinv, qmul, qnorm, qrot
 
 
 def between(a, b):

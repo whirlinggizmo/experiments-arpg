@@ -1,5 +1,5 @@
 {
-	"note": "M3's shared data, written by tools/make_horde_data.py; docs/SPEC.md says how it is read.",
+	"note": "M3's shared data, written by tools/gen_horde_data.py; docs/SPEC.md says how it is read.",
 	"room": {
 		"scale": 0.75,
 		"floors": [

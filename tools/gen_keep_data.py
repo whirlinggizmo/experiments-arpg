@@ -1,6 +1,6 @@
 """Writes assets/m4.json, what both engines' M4 share: a torchlit hall, its lights, and the monsters' places:
 
-    python3 tools/make_keep_data.py [--plan <plan.png>]
+    python3 tools/gen_keep_data.py [--plan <plan.png>]
 
 Everything is in meters. The hall is laid out below: its runs of wall, its props and its lights. The walls face +z or +x alone, as the
 camera looks from there. The monsters are assets/m3.json's first ones, in places of this hall, the nearest to the hero first.
@@ -14,6 +14,8 @@ import os
 import random
 import sys
 
+import arguments
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED, COUNT, IN_VIEW, WANDER, CASTING = 4, 50, 64, 4.0, 3
 WEST, EAST, NORTH, SOUTH = -20, 20, -16, 16
@@ -25,7 +27,7 @@ STRAIGHT, ARCH = "Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Door_Round"
 RUNS = [(-20, -16, 20, "z", ()), (-20, -16, 16, "x", ()), (-15, -7, 5, "z", (2,)), (5, -7, 5, "z", (2,)),
         (-9, 1, 4, "x", ()), (9, -1, 4, "x", (1,)), (-3, 9, 3, "z", ()), (-15, 11, 3, "z", ()), (9, 12, 3, "z", ())]
 OUTER = 2  # the first runs are the hall's outer walls; the others are inside it, and open where they hide the hero
-# The blood and the soot on the floor (tools/make_decals.py), in meters and seconds. A blow's blood lies `ahead` of the monster, away from the hero.
+# The blood and the soot on the floor (tools/gen_floor_decals.py), in meters and seconds. A blow's blood lies `ahead` of the monster, away from the hero.
 DECALS = {"most": 48, "reach": 0.5, "color": "#7a0c08", "roughness": 0.65, "stays_seconds": 20, "fade_seconds": 6,
           "hit": {"pictures": ["Blood_Splat_0", "Blood_Splat_1", "Blood_Splat_2", "Blood_Splat_3"], "size": [1.1, 1.7], "ahead": 0.7},
           "death": {"pictures": ["Blood_Pool_0", "Blood_Pool_1"], "size": [1.3, 1.9], "from": 0.35, "grow_seconds": 2.5},
@@ -37,7 +39,7 @@ DECALS = {"most": 48, "reach": 0.5, "color": "#7a0c08", "roughness": 0.65, "stay
 SMOKE = {"rate": 7, "above": 0.15, "life": [2, 3.2], "size": [0.2, 0.9], "speed": 0.6, "spread": 0.2, "wander": 0.15, "color": "#8c8680", "alpha": 0.4, "thickest": 0.2}
 DUST = {"chance": 0.4, "falls": [{"seconds": 1.0, "ahead": -0.75}, {"seconds": 1.15, "ahead": 1.1}], "rises": {"seconds": 0.15, "ahead": 0.25},
         "count": 16, "around": 0.35, "life": [0.8, 1.5], "size": [0.35, 1.1], "speed": 1.4, "spread": 1.3, "drag": 2.5, "color": "#fff0d8", "alpha": 0.6, "thickest": 0.1}
-# The blood that flies from one who dies, for the part `chance` of the deaths, `count` drops at once, away from the hero and `rise_degrees` up (tools/make_spray.py).
+# The blood that flies from one who dies, for the part `chance` of the deaths, `count` drops at once, away from the hero and `rise_degrees` up (tools/gen_blood_spray_sprites.py).
 SPRAY = {"chance": 0.35, "count": 40, "height": 1.25, "around": 0.12, "life": [0.6, 1.0], "size": 0.13, "size_varies": 0.5, "speed": [1, 5], "rise_degrees": 35, "spread": 0.7,
          "gravity": 9.8, "stretch_seconds": 0.035, "color": "#b0140c"}
 HOLE = {"inner": 1.4, "outer": 2.2}  # the hole's radius where it is whole, and where it ends
@@ -152,6 +154,11 @@ def outside(x, z, box):
 
 
 def main():
+    parser = arguments.Parser(__doc__, __file__)
+    parser.add_argument("--plan", metavar="PNG", help="also draw it from above, there")
+    args = parser.parse()
+    if args.plan:
+        parser.require("PIL")
     chance = random.Random(SEED)
     walls, solids, torches = hall()
     lit, holders = lights(torches, chance)
@@ -202,7 +209,7 @@ def main():
     dressed = json.load(open(os.path.join(ROOT, "assets", "m3.json")))["monsters"]
     monsters = [{"feet": [round(x, 2), 0, round(z, 2)], **{k: v for k, v in m.items() if k != "feet"}} for (_, x, z), m in zip(places, dressed)]
     data = {
-        "note": "M4's shared data, written by tools/make_keep_data.py; docs/SPEC.md says how it is read.",
+        "note": "M4's shared data, written by tools/gen_keep_data.py; docs/SPEC.md says how it is read.",
         "floor": {"piece": "Flagstones", "size": 8, "from": [WEST + 4, 0, NORTH + 4], "to": [EAST - 4, 0, SOUTH - 4]},
         "walls": walls, "props": props, "hole": HOLE, "flames": FLAMES, "solids": solids, "unseen": unseen,
         "ambient": {"color": "#294299", "intensity": 0.05}, "exposure": 0, "background": "#04060c",
@@ -214,8 +221,8 @@ def main():
                                 else json.dumps(value)) for k, value in data.items()]
         f.write("{\n" + ",\n".join(rows) + "\n}\n")
     print(f"{len(walls)} walls, {len(props)} props, {len(solids)} solids, the farthest monster {places[-1][0]:.1f} m away")
-    if "--plan" in sys.argv:
-        plan(sys.argv[sys.argv.index("--plan") + 1], data)
+    if args.plan:
+        plan(args.plan, data)
 
 
 def plan(path, data):

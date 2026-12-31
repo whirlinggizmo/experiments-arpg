@@ -1,6 +1,6 @@
 """Writes assets/m3.json, what both engines' M3 share: the room, the monsters' places, and what each one wears:
 
-    python3 tools/make_horde_data.py [--plan <plan.png>]
+    python3 tools/gen_horde_data.py [--plan <plan.png>]
 
 The room is laid out below in the kit's units, and written whole: its floors, blocks, ramps, pieces and
 boxes, and the ways between its floors. The places are in
@@ -16,6 +16,8 @@ import math
 import os
 import random
 import sys
+
+import arguments
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCALE, RADIUS, GAP = 0.75, 0.35, 1.5
@@ -118,6 +120,11 @@ def armored(monster):
 
 
 def main():
+    parser = arguments.Parser(__doc__, __file__)
+    parser.add_argument("--plan", metavar="PNG", help="also draw it from above, there")
+    args = parser.parse()
+    if args.plan:
+        parser.require("PIL")
     faults = []
     for raised in (False, True):
         solids = footprints(raised)
@@ -182,7 +189,7 @@ def main():
         del ramp["x"]
 
     path = os.path.join(ROOT, "assets", "m3.json")
-    data = {"note": "M3's shared data, written by tools/make_horde_data.py; docs/SPEC.md says how it is read."}
+    data = {"note": "M3's shared data, written by tools/gen_horde_data.py; docs/SPEC.md says how it is read."}
     data["room"], data["hero_start"] = room, START
     chance = random.Random(SEED)
     tints = sorted({m["tint"] for m in json.load(open(os.path.join(ROOT, "assets", "m2.json")))["monsters"]})
@@ -201,8 +208,8 @@ def main():
         print(f"{n}: {up} on the raised floor, the farthest {places[n - 1][0]:.1f} m from the hero; "
               f"{sum(map(armored, monsters[:n]))} in some armor, {sum(m['parts'][1:5] == list(PLATES) for m in monsters[:n])} in all of it")
     print(f"{len(pieces)} pieces, {spare} more places free; {width * SCALE:g} by {(FRONT - BACK) * SCALE:g} m")
-    if "--plan" in sys.argv:
-        plan(sys.argv[sys.argv.index("--plan") + 1], places)
+    if args.plan:
+        plan(args.plan, places)
 
 
 def written(value, depth=1):

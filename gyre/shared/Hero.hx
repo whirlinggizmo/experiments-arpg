@@ -22,13 +22,19 @@ class Hero extends Fighter {
 	public var isUnhurt = false;
 
 	/** Gets the trail its blade leaves as it cuts, or null without one. */
-	public final trail:Null<Trail3d> = null;
+	public var trail(default, null):Null<Trail3d> = null;
+
+	/** Gets the damage it strikes with in this tick, 0 where it doesn't. */
+	public var damage(get, never):Float;
+
+	function get_damage():Float
+		return swing.hits ? data.swing.damage : 0;
 
 	/** Gets the swing. */
 	public final swing = new Swing(data.swing);
 
 	final warp:Warp;
-	final running = new BlendSpace();
+	var running:BlendSpace;
 	final arms:AnimationLayer3d;
 	final start:Array<Float>;
 	var changesDrawn = 0;
@@ -50,9 +56,7 @@ class Hero extends Fighter {
 		super(model, navigation, data.turn_rate);
 		this.start = start;
 		model.animations.addAnimations(clips);
-		running.add(data.clips.idle, 0, 0);
-		running.add(data.clips.forward, 0, 1);
-		running.add(data.clips.backward, 0, -1);
+		running = runningFrom(data.clips.idle);
 		model.animator.base.playBlendSpace(running, 0);
 		arms = model.animator.createAnimationLayer(UPPER);
 		warp = new Warp(model.animator, WHOLE, [UPPER, "spine_02", "spine_03"], "neck_01", "Head");
@@ -65,6 +69,15 @@ class Hero extends Fighter {
 			trail.endColor = 0x004070ff;
 		}
 		stand(start);
+	}
+
+	// Its runs, about a clip it stands in.
+	static function runningFrom(idle:String):BlendSpace {
+		var space = new BlendSpace();
+		space.add(idle, 0, 0);
+		space.add(data.clips.forward, 0, 1);
+		space.add(data.clips.backward, 0, -1);
+		return space;
 	}
 
 	/** Moves, turns and swings for a tick.

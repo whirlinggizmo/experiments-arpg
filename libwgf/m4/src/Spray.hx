@@ -29,7 +29,7 @@ class Spray {
 				e.setFrames(2, 2, 4, 0.001);
 				e.setLife(look.life[0], look.life[1]);
 				e.setSize(look.size, look.size, look.size_varies);
-				e.setSpawnSphere(look.around);
+				e.setSpawnEllipsoid(look.around, look.around, look.around);
 				e.setGravity(0, -look.gravity, 0);
 				e.setStretch(look.stretch_seconds);
 				e.setColor(color, color);

@@ -1,5 +1,5 @@
 {
-	"note": "M4's shared data, written by tools/make_keep_data.py; docs/SPEC.md says how it is read.",
+	"note": "M4's shared data, written by tools/gen_keep_data.py; docs/SPEC.md says how it is read.",
 	"floor": {"piece": "Flagstones", "size": 8, "from": [-16, 0, -12], "to": [16, 0, 12]},
 	"walls": [
 		{"piece": "Wall_UnevenBrick_Straight", "at": [-19, 0, -16], "yaw_degrees": 0, "opens": false},

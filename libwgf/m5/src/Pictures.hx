@@ -32,6 +32,8 @@ class Pictures {
 		for (id => item in Table.shared.items) {
 			final wide = item.size[0] * CELL, tall = item.size[1] * CELL, target = Texture.createTarget(wide, tall);
 			final model = Model.create(Table.alone(item.model));
+			// They are drawn once, so their edges are smooth whatever the hall's are.
+			Render.setTargetMsaaSamples(target, 4);
 			model.getBoundsMin(low);
 			model.getBoundsMax(high);
 			model.setPosition(-(low.x + high.x) / 2, -(low.y + high.y) / 2, -(low.z + high.z) / 2);

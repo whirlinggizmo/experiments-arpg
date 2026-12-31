@@ -1,0 +1,18 @@
+# The ARPG suite's M5 natively, SDL3 drawing with GL: haxe build-native.hxml -> native/Main (helix-gyre's BUILDING.md). The suite's assets are copied
+# into native/assets/ from the suite's assets/ as it builds (LootAssets). --measure=1 prints the suite's measurement line.
+-lib helix-gyre
+-D helix-company=helix
+-D helix-product=gyre-arpg-m5
+-cp .
+-cp ../shared
+-main Main
+-resource ../../assets/m2.json@m2
+-resource ../../assets/m4.json@m4
+-resource ../../assets/m4_still.json@m4_still
+-resource ../../assets/items.json@items
+-dce full
+-D analyzer-optimize
+-D HXCPP_COMPILE_THREADS=4
+--macro sys.FileSystem.createDirectory("native")
+--macro LootAssets.copy("native")
+-cpp native

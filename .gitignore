@@ -3,3 +3,6 @@ gyre/m*/web/app.js
 gyre/m*/web/recast.wasm
 gyre/m*/web/assets/
 gyre/m*/native/
+
+# Python's compiled copies of the tools' modules.
+__pycache__/

@@ -17,7 +17,7 @@ class Lamps {
 	// The monsters farther from the hero than this, along x or z, don't count.
 	static inline final NEAR = 14.;
 	// A light's intensity in the file is in candelas, and Gyre's 1 draws a white surface 1 m away at its own color.
-	static final CANDELA = 1 / Math.PI;
+	public static final CANDELA = 1 / Math.PI;
 	static final data = Keep.shared;
 
 	final quality:Quality;

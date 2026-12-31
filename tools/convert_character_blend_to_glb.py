@@ -1,6 +1,6 @@
 """Writes a character folder's .glb files from its .blend files (the .blend files are the source):
 
-    blender -b --factory-startup --python tools/export_character.py -- <folder> <out folder>
+    blender -b --factory-startup --python tools/convert_character_blend_to_glb.py -- <folder> <out folder>
 
 <Outfit>/<Piece>.glb  each piece's mesh on the shared skeleton (its deform bones: the IK controls IK_Foot.* stay in Blender)
 <Weapon>.glb          each weapon beside the outfits, parented to its bone as the .blend has it
@@ -13,9 +13,17 @@ import glob
 import os
 import sys
 
-import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
 
-folder, out = sys.argv[sys.argv.index("--") + 1:]
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_argument("folder", metavar="FOLDER", help="the character's folder of .blend files")
+parser.add_argument("out", metavar="OUT", help="the folder to write")
+args = parser.parse()
+
+import bpy  # noqa: E402
+
+folder, out = args.folder, args.out
 COMMON = dict(export_format="GLB", use_selection=True, export_def_bones=True, export_skins=True, export_yup=True,
               export_apply=False, export_extras=False)
 

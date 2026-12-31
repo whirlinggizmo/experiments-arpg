@@ -11,13 +11,21 @@ key is kept. The tilt is about Abdomen, so the hips and the legs don't move, and
 space, so the head doesn't nod. A run within LEAN is left as it is, so the tool may be run again.
 
 --check reports each run's mean lean without saving, and exits with 1 unless every one is within LEAN. The pass is the 360run
-testbed's straighten_trunk. A contributor's tool, run in Blender; tools/export_character.py writes the .glb files after it.
+testbed's straighten_trunk. A contributor's tool, run in Blender; tools/convert_character_blend_to_glb.py writes the .glb files after it.
 """
 import math
 import os
 import sys
 
-import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
+
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_argument("folder", metavar="FOLDER", help="the character's folder of .blend files")
+parser.add_argument("--check", action="store_true", help="report each run's mean lean without saving")
+args = parser.parse()
+
+import bpy  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector
 
 LEAN, TOLERANCE = 10.0, 0.05
@@ -25,8 +33,7 @@ RUNS = tuple("Run_" + d for d in ("Forward", "ForwardRight", "Right", "BackwardR
                                  "Left", "ForwardLeft"))
 UP = Vector((0.0, 0.0, 1.0))
 
-folder, *rest = sys.argv[sys.argv.index("--") + 1:]
-check = "--check" in rest
+folder, check = args.folder, args.check
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(folder, "animations.blend"))
 scene = bpy.context.scene

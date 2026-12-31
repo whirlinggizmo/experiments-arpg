@@ -1,7 +1,18 @@
 """Makes a skinned weapon .glb rigid: its mesh parented to the bone it's weighted most to, where it rests, the skin dropped,
-as the women's pack's weapons come (a contributor's tool, run in Blender): blender -b --factory-startup --python tools/rigid_weapon.py -- weapon.glb"""
-import bpy, sys
-path = sys.argv[sys.argv.index("--") + 1]
+as the women's pack's weapons come (a contributor's tool, run in Blender): blender -b --factory-startup --python tools/unskin_weapon.py -- weapon.glb"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender doesn't add it
+import arguments  # noqa: E402
+
+parser = arguments.Parser(__doc__, __file__, blender=True)
+parser.add_argument("weapon", metavar="WEAPON", help="the .glb, which is written over")
+args = parser.parse()
+
+import bpy  # noqa: E402
+
+path = args.weapon
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=path)
 armature = next(o for o in bpy.data.objects if o.type == "ARMATURE")

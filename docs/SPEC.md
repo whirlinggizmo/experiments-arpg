@@ -41,6 +41,10 @@ A page may use several cores through a `SharedArrayBuffer` where it is cross-ori
 `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, or a service worker shim adds them). A
 page that isn't isolated must still run, on the cores it has without shared memory.
 
+A page is drawn at its size in CSS pixels times its screen's pixel ratio, and at most 2 times, in each direction: the text and the UI too.
+Where the screen has more, the browser enlarges the page to it. A `scale` of 1 draws the 3D scene at that size. The desk and the laptop
+have a ratio of 1 at a browser zoom of 100%, which timed runs are at, so nothing changes there.
+
 ## 2. The budget and the measurements
 
 A frame's budget is 16.7 ms at 60 frames a second, split roughly:
@@ -347,7 +351,7 @@ shared by name:
   GPU's time for each pass where the target can measure it.
 
 **The still test** (`still=1`) is for comparing the engines' times: both draw the same frames, however fast they are. Nothing is simulated, and
-all of it is in assets/m4_still.json, which tools/make_still.py writes:
+all of it is in assets/m4_still.json, which tools/gen_still_test_scene.py writes:
 
 - **The views** are looked from in turn, `settle_frames` and then `timed_frames` from each. A view is the hero's feet and the way it faces, with the
   camera of M1 there at once, without smoothing. No wall hides the hero from any, so none opens.
@@ -382,7 +386,7 @@ the globes and the skill bar.
 
 Passes when, at 1920x1080 with at least 200 labels drawn in every timed frame: the ultra level holds 60 frames a second on the desk machine's page, and
 the medium level holds 30 on the laptop's. That is the time between frames, `interval_ms`: its mean at most 16.7 and 33.3 ms, and its 95th percentile
-at most 20 and 40 ms, so that no more than 1 frame in 20 misses the display's refresh. And when every text's line is at least 13 of the screen's own
+at most 20 and 40 ms, so that no more than 1 frame in 20 misses the display's refresh. And when every text's line is at least 13 CSS
 pixels high at 1920x1080, 1280x720 and 854x480.
 
 It is M4's hall and fight, with these. Its data is assets/items.json, and no item, thing or model is named in an engine's code. The
@@ -407,8 +411,8 @@ and how high they go, where a launch starts, how thick it is, and how far a trai
   when that is rolled: the rarity is rolled first, and then one is picked evenly among the items with a slot that have no `rarity`, or have that one. What falls lands apart on the floor, where the hero can reach.
 - **Labels.** Each item on the floor has its name in its rarity's color, always shown. A key hides them. The font is assets/JetBrainsMono.ttf in both
   engines, its line 18 units high in the 1280x720 design size, on a plate 1.4 times that high and once that wider than the text, #100c0a at an opacity of
-  190 of 255. Where the window is so small that a text's line would be under 13 of its pixels, that text is made larger, up to 13, the labels' and
-  every other.
+  190 of 255. Where the window is so small that a text's line would be under 13 CSS pixels, that text is made larger, up to 13, the labels' and
+  every other. A CSS pixel is as many of the screen's physical ones as its pixel ratio, 2 or 3 on a phone and 1 on the desk and the laptop.
   - They are arranged so that none covers another near the hero, once, as something comes to lie on the floor or is taken away. From then on each stays
     where it is beside its item, and moves with it as the hero walks, off the screen too. Farther up the screen, where things are closer together, one
     may cover a part of another. How the places are found is each engine's own.
@@ -417,7 +421,8 @@ and how high they go, where a launch starts, how thick it is, and how far a trai
 - **Picking up.** A click on an item or its label sends the hero to it, and it is picked up in reach. Gold is picked up the same
   way, its label its amount ("37 gold"), and is added to a total, without a cell in the inventory. An item that doesn't fit stays, and the
   player is told. On the way there, a left press that isn't on a monster, an item or a thing
-  doesn't do anything, as the view moves from under the mouse. The keys that move the hero, an attack on a monster and a skill call the walk off.
+  doesn't do anything, as the view moves from under the mouse. The keys that move the hero, an attack on a monster and a skill call the walk off;
+  a key held already at the click does so only once the keys' direction changes to another. Let go, it doesn't.
 - **The inventory** is a grid, 12 cells by 5, an item covering its `size`. Items are dragged within it, onto the hero's slots, and
   out onto the floor. A right click in the grid wears an item, or uses up one that `restores`: it adds to health or mana, neither past its most, and isn't used where nothing
   would be added. `mana` on what is worn adds to the most there can be.
@@ -448,8 +453,8 @@ and how high they go, where a launch starts, how thick it is, and how far a trai
 - **The pause menu** stops the whole game, and has the graphics settings: recommended, low, medium, high, ultra and custom, each setting under "advanced". A
   change shows at once and is kept for the next start, but where an engine needs a start for it, which the menu then says.
 - **The timed run** is M4's, with 200 items on the floor and their labels shown. Item i, from 0, is the item whose id is number i modulo their count, in the
-  order of the characters' codes, and its rarity likewise. It lies exactly 1.5 sqrt((i + 0.5) / 200) m from x -0.75, z 1 in the hall's own coordinates, at
-  the angle 2.399963 i radians from +x toward +z, so that every label is on the screen wherever the hero goes (in libwgf, 21 units from its edge or more).
+  order of the characters' codes, and its rarity likewise. It lies exactly 1.0 sqrt((i + 0.5) / 200) m from x -0.75, z 1.75 in the hall's own coordinates, at
+  the angle 2.399963 i radians from +x toward +z, so that every label is on the screen wherever the hero goes (30 units from its edge or more in libwgf, 22 in Gyre).
   The dead drop nothing in it.
   - Its labels aren't arranged: each is right over its item, its lower edge's middle at the point 0.35 m over the floor, so both engines draw the same.
     Other than that they are drawn as in play.
