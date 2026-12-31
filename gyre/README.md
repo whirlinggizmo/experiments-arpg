@@ -98,12 +98,14 @@ M5 holds its bar on both machines at 1920x1080, with 200 labels whole in every t
 | Laptop, page, Medium, inventory open | 27.50 / 30.61 | | 7.4 |
 | Laptop, page, Medium, at 0.25 of the size without MSAA | 16.67 / 17.31 | | 6.7 |
 
-The desk's page runs are headless, as M4's were. In full screen on the desk's own display Ultra doesn't hold 60: 21.49 between frames and 25.77 at the 95th
-percentile, the median of three runs that aren't in results.jsonl. The GPU was then at 2400 MHz and under half busy, and why frames are missed isn't known.
-Headless it was at 2400 MHz too, about 40% busy at about 85 W.
+The desk's page runs are headless, as M4's were. In full screen on the desk's own display, drawn through OpenGL, Ultra just misses the mean, 16.83, and meets
+the 95th percentile, 18.48: the median of three runs that aren't in results.jsonl. That display's refresh is 59.93 Hz, so its best mean is 16.69.
+Through Vulkan, which tools/run_web.cjs selects, it was 21.49 and 25.77. Chromium then puts a window's page together on the CPU and reads each frame
+back for it, 11.9 ms in Gyre, so a run in a window is timed with `--angle gl`.
 
-libwgf was timed the same night, the engines alternating. It is level with Gyre headless on the desk and on the laptop, and closer to the bar in full screen,
-17.33 and 21.53. Its GPU work at Ultra is less: about 1000 to 1100 MHz and 31 to 35 W headless, as busy. The two don't draw the same at Ultra:
+libwgf was timed the same night, the engines alternating. It is level with Gyre headless on the desk, on the laptop, and in full screen through OpenGL,
+16.85 and 19.75. Its GPU work at Ultra is less: headless, the GPU was about 40% busy with either, at 2400 MHz and about 85 W with Gyre, and at about 1000
+to 1100 MHz and 31 to 35 W with libwgf. The two don't draw the same at Ultra:
 
 - Gyre filters the shadows of all 16 casting lights with 9 lookups over 5 by 5 texels. libwgf does that filter's full work for the hero's light alone, a
   spot light. The others are point lights, whose shadows always have 4 samples.
