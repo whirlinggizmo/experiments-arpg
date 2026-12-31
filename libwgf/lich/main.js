@@ -53,8 +53,13 @@ function init() {
     own.setIntensity(h.intensity * 1.6); own.setPriority(1); own.setShadowCasting(true); own.setShadowMapSize(level.shadowmap); own.setParent(layer);
     own.setPosition(HOME[0] + h.offset[0], h.offset[1] + 2, HOME[2] + h.offset[2]);
     for (const d of keep.lights) {
-        const l = Light.create(LightType.POINT); l.setColor(color(d.color)); l.setRange(d.range); l.setPosition(...d.at); l.setParent(layer); hall.push({ l, d });
+        const l = Light.create(LightType.POINT); l.setColor(color(d.color)); l.setRange(d.range); l.setPosition(...d.at); l.setParent(layer);
+        hall.push({ l, d, baked: false });
     }
+    // Which cast shadows: the torches the hall's file names, or at ultra the nearest to him, as many as the level has less his own above. m4 chooses the nearest anew as its hero goes; he stays here.
+    const far = ({ d }) => Math.hypot(d.at[0] - HOME[0], d.at[2] - HOME[2]), others = level.lights.others;
+    const casting = others === "shadows" ? hall.filter(({ d }) => d.casts) : others === "nearest" ? [...hall].sort((a, b) => far(a) - far(b)).slice(0, level.casting - 1) : [];
+    for (const { l } of casting) { l.setShadowCasting(true); l.setShadowMapSize(level.shadowmap); }
     const glow = Texture.create("keep/Glow.png"); effects = SceneFile.create("effects/lich.scene");
     fire = flames(glow, torches.length * 40, 0.35, 0.6, 0.34, 0.05, 1.1); wicks = flames(glow, Math.max(8, candles.length * 8), 0.18, 0.28, 0.085, 0.02, 0.28);
 
@@ -103,16 +108,16 @@ function glide(dt) {
     stand();
 }
 const play = (name, fade, loop) => { for (const { m } of liches) { m.playAnimation(m.findAnimation(name), fade, loop); } };
-// The hall's still lights are baked where the level has it, as m4's Lights does: dozens reach one piece of the floor, which takes 8, and which 8 changed as the spells went by.
-let baked = false;
+// The hall's still lights are baked, but for those that cast shadows: dozens reach one piece of the floor, which takes 8, and which 8 changed as the spells went by.
+// m4's Lights bakes none where any casts. Here the rest are baked at every level, which leaves the 8 to what moves and what casts.
 function bake() {
-    if (level.hall_bake !== "on") return;
     const f = keep.floor, high = 4, box = LightVolume.create(f.to[0] - f.from[0] + f.size, high, f.to[2] - f.from[2] + f.size, .5);
     box.setPosition((f.from[0] + f.to[0]) / 2, f.from[1] + high / 2, (f.from[2] + f.to[2]) / 2); box.setParent(layer);
-    const still = hall.filter(({ d }) => !d.path);
+    const still = hall.filter(({ l, d }) => !d.path && !l.isShadowCasting());
     for (const { l, d } of still) { l.setBaked(true); l.setIntensity(d.intensity * (d.flicker ? 1 - d.flicker.depth / 2 : 1)); }
-    baked = box.bake(); console.log("hall lights baked", baked, still.length);
-    if (!baked) { box.setVisible(false); for (const { l } of still) l.setBaked(false); }
+    const baked = box.bake(); console.log("hall lights baked", baked, still.length);
+    if (!baked) box.setVisible(false);
+    for (const one of still) { one.baked = baked; if (!baked) one.l.setBaked(false); }
 }
 function start() {
     bake(); ready = true; play("idle", 0, true);
@@ -206,8 +211,8 @@ function frame() {
     if (ready) { acting(); glide(dt); }
     for (const z of zombies) if (z.rising && z.getAnimationTime() >= z.getAnimationDuration(z.findAnimation("Zombie_Spawn")) - .001) { z.rising = false; z.playAnimation(z.findAnimation("Zombie_Idle"), .35, true); } // once it has stood up
     if (ready) liches.forEach(burn);
-    for (const { l, d } of hall) {
-        if (baked && !d.path) continue;
+    for (const { l, d, baked } of hall) {
+        if (baked) continue;
         if (d.path) { const a = 2 * Math.PI * (t / d.path.seconds + d.path.phase); l.setPosition(d.at[0] + d.path.radius * Math.cos(a), d.at[1], d.at[2] + d.path.radius * Math.sin(a)); }
         let s = 1; if (d.flicker) { const k = t * d.flicker.rate + d.flicker.phase; s = 1 - d.flicker.depth / 2 * (1 + Math.sin(2 * Math.PI * k) * Math.sin(2 * Math.PI * (1.7 * k + d.flicker.phase))); }
         l.setIntensity(d.intensity * s);
