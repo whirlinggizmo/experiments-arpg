@@ -13,7 +13,7 @@ class Hud {
 
 	/** Returns a text's size for one asked for: larger where the window is so small that it couldn't be read. **/
 	public static function text(size:Float):Float
-		return Math.max(size, LEAST / Presentation.getScale());
+		return Math.max(size, LEAST * Render.getDpiScale() / Presentation.getScale());
 
 	public static function color(rgb:Int, alpha:Int):Int
 		return Color.make(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, alpha);

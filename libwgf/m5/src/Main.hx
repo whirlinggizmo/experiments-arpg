@@ -62,6 +62,10 @@ class Main {
 	static var pointed:Null<Lying> = null;
 	static var thing:Null<Thing> = null;
 	static var aimed:Null<Zombie> = null;
+	// What is outlined.
+	static var lit:Null<Lying> = null;
+	static var litThing:Null<Thing> = null;
+	static var litZombie:Null<Zombie> = null;
 	// What the hero goes to pick up or to use, its way there, and how many it has picked up.
 	static var wanted:Null<Lying> = null;
 	static var used:Null<Thing> = null;
@@ -393,7 +397,32 @@ class Main {
 			bag.toggle();
 		if (bag.follow(mouse.x, mouse.y))
 			pressing = true;
-		final was = pointed, before = aimed, other = thing;
+		look();
+		if (measurement != null && bag.open)
+			pointed = nearest();
+		if (lit != pointed) {
+			// One that was picked up is gone with its model.
+			if (lit != null && floor.all.contains(lit))
+				lit.model.setOutline(Outline.NONE);
+			if (pointed != null)
+				outline(pointed.model, pointed.label.color);
+			lit = pointed;
+		}
+		if (litThing != null && litThing != thing)
+			litThing.model.setOutline(Outline.NONE);
+		litThing = thing;
+		if (thing != null)
+			outline(thing.model, Color.WHITE);
+		// Each frame, as a monster's model is another one once it changes a part.
+		if (litZombie != null && litZombie != aimed)
+			litZombie.body.setOutline(Outline.NONE);
+		litZombie = aimed;
+		if (aimed != null)
+			outline(aimed.body, Color.make(255, 60, 48, 255));
+	}
+
+	// Finds what the mouse is over.
+	static function look() {
 		pointed = null;
 		thing = null;
 		aimed = null;
@@ -412,24 +441,6 @@ class Main {
 					thing = things.point(from, along);
 			}
 		}
-		if (measurement != null && bag.open)
-			pointed = nearest();
-		if (was != pointed) {
-			// One that was picked up is gone with its model.
-			if (was != null && floor.all.contains(was))
-				was.model.setOutline(Outline.NONE);
-			if (pointed != null)
-				outline(pointed.model, pointed.label.color);
-		}
-		if (other != null && other != thing)
-			other.model.setOutline(Outline.NONE);
-		if (thing != null)
-			outline(thing.model, Color.WHITE);
-		// Each frame, as a monster's model is another one once it changes a part.
-		if (before != null && before != aimed)
-			before.body.setOutline(Outline.NONE);
-		if (aimed != null)
-			outline(aimed.body, Color.make(255, 60, 48, 255));
 	}
 
 	// The item nearest to the hero, the first of two as near, which the second timed run outlines.
@@ -702,6 +713,9 @@ class Main {
 		if (!held && !pressed)
 			pressing = false;
 		Mouse.getPosition(mouse);
+		// A finger wasn't over anything in the frame before it landed.
+		if (pressed)
+			look();
 		// The tick has a press before the frame that gives it to the inventory.
 		if (pressed && !Keyboard.isPressed(KeyboardKey.SPACE) && (bag.hand != null || bag.has(mouse.x, mouse.y)))
 			pressing = true;
