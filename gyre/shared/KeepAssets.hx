@@ -2,10 +2,14 @@
 import haxe.Json;
 import sys.io.File;
 
-/** The suite's assets the milestone loads, copied into its directory as it builds. */
-class Assets {
+/** The assets of the hall and its fight, copied into a milestone's directory as it builds. */
+class KeepAssets {
 	static final FILES = [
+		"JetBrainsMono.ttf",
+		"JetBrainsMono-OFL.txt",
 		"graphics.json",
+		"keep/Glow.png",
+		"keep/Marker_Ring.png",
 		"keep/Smoke.png",
 		"keep/Spray.png",
 		"models/universal/female/Animations.glb",
@@ -18,8 +22,9 @@ class Assets {
 
 	/** Copies the files, each piece of the hall with its buffers and textures, and each part the zombies of assets/m4.json wear or swap.
 
-		@param into  The application's directory: web or native. */
-	public static function copy(into:String):Void {
+		@param into  The application's directory: web or native.
+		@param more  Optional. The milestone's own files, relative to the suite's assets/, a glTF file's buffers and images with it. */
+	public static function copy(into:String, ?more:Array<String>):Void {
 		var files = FILES.copy();
 		var add = (file:String) -> if (!files.contains(file)) files.push(file);
 		var keep:{
@@ -45,10 +50,19 @@ class Assets {
 			for (part in one.parts.concat([one.swap]))
 				for (detail in ["low", "high"])
 					add('models/horde/$detail/${one.body}/$part.glb');
+		if (more != null)
+			for (file in more) {
+				if (files.contains(file))
+					continue;
+				add(file);
+				if (!StringTools.endsWith(file, ".gltf"))
+					continue;
+				var gltf:{?buffers:Array<{uri:String}>, ?images:Array<{uri:String}>} = Json.parse(File.getContent('../../assets/$file'));
+				for (part in (gltf.buffers ?? []).concat(gltf.images ?? []))
+					add(haxe.io.Path.normalize(haxe.io.Path.join([haxe.io.Path.directory(file), part.uri])));
+			}
 		SuiteAssets.copy(into, files);
 		File.copy("../shared/atlas.gltf", '$into/assets/models/horde/atlas.gltf');
-		for (file in ["JetBrainsMono.ttf", "JetBrainsMono-OFL.txt"])
-			File.copy('../shared/$file', '$into/assets/$file');
 	}
 }
 #end

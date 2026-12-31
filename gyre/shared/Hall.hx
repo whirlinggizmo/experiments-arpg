@@ -160,7 +160,10 @@ class Hall extends Level {
 			mesh.materialHandle = found.handle;
 		}
 
-	function dull(material:Material3d):Void
+	/** Sets a prop's metalness as the graphics settings have it, once.
+
+		@param material  The prop's material. */
+	public function dull(material:Material3d):Void
 		if (!dulled.contains(material)) {
 			dulled.push(material);
 			material.metallic *= quality.metal;

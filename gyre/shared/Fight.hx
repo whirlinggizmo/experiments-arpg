@@ -36,6 +36,8 @@ abstract class Fight extends Scene {
 	var figuresAge = 0.;
 	var measurement:Null<Measurement> = null;
 	var scripted = false;
+	// Whether it plays itself whatever the options are.
+	var plays = false;
 	var ticks = 0;
 	var frames = 0;
 	// The script's seconds, and the hero's way along its circle.
@@ -91,6 +93,17 @@ abstract class Fight extends Scene {
 	// The hero's start: its feet, x, y and z.
 	abstract function heroStart():Array<Float>;
 
+	// The hero at its start, whose blade leaves a trail or doesn't.
+	function createHero(resources:Resources, trailed:Bool):Hero {
+		var worn = data.hero.outfit;
+		// Its plain metals and leathers are one draw merged.
+		var ranger = new Model3d(resources.loadModelData(character(worn.body, worn.name)));
+		var hero = new Hero(Model3d.fromModels([ranger], ranger), resources.loadAnimationData(character(worn.body, "Animations")), room.navigation, heroStart(),
+			trailed);
+		ranger.dispose();
+		return hero;
+	}
+
 	// The milestone's monsters, monsterCount of them, each added with addMonster.
 	abstract function createMonsters(resources:Resources):Void;
 
@@ -121,19 +134,14 @@ abstract class Fight extends Scene {
 		actions.bind("stand", Keyboard(Key.Shift));
 		actions.bind("attack", Mouse(MouseButton.Left), Mouse(MouseButton.Right), Keyboard(Key.Space));
 		var measures = config.getInt("measure", 0) == 1;
-		scripted = measures || config.getInt("script", 0) == 1;
+		scripted = measures || plays || config.getInt("script", 0) == 1;
 		if (measures)
 			measurement = new Measurement(application, milestone, config.getString("machine", "desk"), monsterCount);
 
 		addSceneLayer(world);
 		room = world.root.add(createRoom(resources));
 		light();
-		var worn = data.hero.outfit;
-		// Its plain metals and leathers are one draw merged.
-		var ranger = new Model3d(resources.loadModelData(character(worn.body, worn.name)));
-		hero = world.root.add(new Hero(Model3d.fromModels([ranger], ranger), resources.loadAnimationData(character(worn.body, "Animations")),
-			room.navigation, heroStart(), !measures));
-		ranger.dispose();
+		hero = world.root.add(createHero(resources, !measures));
 		hero.group = FIGHTER_GROUP;
 		hero.isUnhurt = scripted;
 		createMonsters(resources);
@@ -189,24 +197,31 @@ abstract class Fight extends Scene {
 		else
 			control(step);
 		var swing = data.hero.swing;
-		if (hero.swing.hits)
+		if (hero.damage > 0)
 			for (monster in monsters)
-				if (monster.isAlive && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees)) {
-					var p = monster.transform.position, floor = p.y - data.agent.height / 2;
-					var died = monster.harm(swing.damage);
-					if (died)
-						burstFrom(p.x, floor, p.z);
-					struck(monster, floor, died);
-				}
+				if (monster.isAlive && hero.reaches(monster, hero.facing, swing.reach, swing.arc_degrees))
+					harm(monster, hero.damage);
 		tickMore(step);
 		crowd.begin();
 		for (monster in monsters)
 			monster.tick(hero, ticks, step);
 	}
 
+	// Harms a monster, with what flies from it.
+	function harm(monster:Monster, damage:Float):Void {
+		var p = monster.transform.position, floor = p.y - data.agent.height / 2;
+		var died = monster.harm(damage);
+		if (died)
+			burstFrom(p.x, floor, p.z);
+		struck(monster, floor, died);
+	}
+
 	// The hero moved by the player's input for a tick.
 	function control(step:Float):Void {
 		var actions = application.actions;
+		// A finger wasn't anywhere before it landed.
+		if (application.pointer.pressed)
+			findAim();
 		var standing = actions.isDown("stand");
 		var right = standing ? 0. : actions.getAxis("left", "right"),
 			up = standing ? 0. : actions.getAxis("back", "forward");
@@ -251,8 +266,9 @@ abstract class Fight extends Scene {
 		if (world.camera.target == null)
 			// 10 m up and 7 m back, turned by CAMERA_YAW.
 			world.camera.follow(hero, 7 * Math.sin(CAMERA_YAW), 10, 7 * Math.cos(CAMERA_YAW));
-		strikes = strikes || !application.actions.isDown("attack");
+		// In this order, as a tap may be over in the frame it began in.
 		pressed = pressed || strikes && application.actions.isPressed("attack");
+		strikes = strikes || !application.actions.isDown("attack");
 		findAim();
 		hero.show(delta);
 		if (bar != null)

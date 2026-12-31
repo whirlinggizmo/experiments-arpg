@@ -1,0 +1,284 @@
+import helix.geometry.Frustum;
+import helix.gyre.HemisphereLight;
+import helix.gyre.LightVolume3d;
+import helix.gyre.Material3d;
+import helix.gyre.Model3d;
+import helix.gyre.Resources;
+import helix.math.Random;
+import helix.math.Vector3;
+import helix.platform.Key;
+import helix.platform.MouseButton;
+import helix.services.shaders.Shader;
+import helix.services.config.Config;
+
+/** What the hall is doing. */
+enum abstract Stage(Int) {
+	/** The hall's shaders are compiled behind the cover, and its light is baked. */
+	var Warming;
+
+	/** The hall is seen, and waits for the player. */
+	var Waiting;
+
+	var Playing;
+}
+
+/** M4's fight: its hall, its lights and its zombies. M5's scene extends it. */
+class KeepScene extends ZombieFight {
+	static final keep = Keep.shared;
+
+	final quality:Quality;
+	var hall:Hall;
+	var lamps:Lamps;
+	var flames:Flames;
+	var blood:Blood;
+	var gore:Gore;
+	var smoke:Smoke;
+	var spray:Spray;
+	// The still test, in place of the fight, or null.
+	var still:Null<Still> = null;
+	var shadowMiB = 0.;
+	var stage = Playing;
+	var cover:Null<Cover> = null;
+	// Whether the hall's shaders are being compiled.
+	var compiling = true;
+	// Whether the hall's lights are being baked.
+	var baking = false;
+	// The seconds before the fight, which the lights go on from.
+	var waited = 0.;
+	// The camera's view, for the count of the lights in it.
+	final lens = new helix.geometry.Camera3d();
+	final view = new Frustum();
+	final eye = new Vector3();
+	final middle = new Vector3();
+
+	/** Creates the scene.
+
+		@param config  The application's options.
+		@param quality  The settings it is drawn with.
+		@param milestone  The milestone's name in the timed run's line. */
+	public function new(config:Config, quality:Quality, milestone:String) {
+		super(config, milestone, keep.monsters, 50, keep.swap_every_seconds, quality.word("detail"));
+		this.quality = quality;
+		background = Data.color(keep.background);
+	}
+
+	override function loadRoom(resources:Resources):Void {
+		Hall.load(resources);
+		Blood.load(resources);
+		Gore.load(resources);
+		Smoke.load(resources);
+		Spray.load(resources);
+	}
+
+	function createRoom(resources:Resources):Level
+		return hall = new Hall(resources, quality);
+
+	function heroStart():Array<Float>
+		return keep.hero_start;
+
+	function createShader():Shader
+		return Material3d.compileSurface("zombie.glsl");
+
+	override public function enter():Void {
+		quality.apply(application.graphicsSettings);
+		super.enter();
+		hero.model.castShadowType = quality.shadowOf("self");
+		hero.model.decalLayers = Blood.CHARACTERS;
+		for (monster in monsters) {
+			monster.model.castShadowType = quality.shadowOf("others");
+			monster.model.decalLayers = Blood.CHARACTERS;
+		}
+		blood = new Blood(world, application.resources, quality.word("decals") == "full");
+		var stills = application.config.getInt("still", 0) == 1;
+		// It plays itself, as a measured run does.
+		scripted = scripted || stills;
+		gore = new Gore(wardrobe.materialHandle.resource, application.resources);
+		var bloodied = application.config.getInt("bloodied", 0);
+		if (bloodied > 0)
+			for (monster in monsters)
+				gore.show(monster, bloodied);
+		flames = new Flames(world, hall);
+		// Another fight each time, but the same one in every run that plays itself.
+		var random = scripted ? new Random(4) : application.random;
+		smoke = new Smoke(world, hall, application.resources, random);
+		spray = new Spray(world, application.resources, random);
+		if (measurement != null)
+			measurement.add("settings", quality.describe());
+		if (stills) {
+			still = new Still(hero, monsters, blood, gore, application.config.getInt("view", -1), application.config.getInt("frame", 60));
+			if (measurement != null)
+				measurement.lookFrom(Still.data.views.length, Still.data.settle_frames, Still.data.timed_frames);
+			ui.visible = false;
+			smoke.clear();
+		}
+		furnish();
+		stage = Warming;
+		// The lights that cast shadows are chosen first, as the shaders are compiled for as many as cast at the call.
+		lamps.tick(0, 1, hero, monsters);
+		compileShaders(() -> compiling = false);
+		// A run that plays itself starts once its shaders are compiled, without a cover.
+		if (scripted) {
+			// It is paused until then, so each such run has the same fight however long that takes.
+			paused = true;
+			return;
+		}
+		cover = new Cover(this);
+		cover.load(1);
+		ui.opacity = 0;
+		application.actions.bind("start", Mouse(MouseButton.Left), Mouse(MouseButton.Right), Keyboard(Key.Space), Keyboard(Key.Enter), Keyboard(Key.W),
+			Keyboard(Key.A), Keyboard(Key.S), Keyboard(Key.D));
+	}
+
+	override public function fixedUpdate(step:Float):Void {
+		if (stage == Playing) {
+			if (still == null)
+				super.fixedUpdate(step);
+			return;
+		}
+		waited += step;
+		lamps.tick(waited, step, hero, monsters);
+	}
+
+	// What a milestone adds to the hall, before its shaders are compiled.
+	function furnish():Void {}
+
+	// What is before the fight, in a frame.
+	function wait(delta:Float):Void {
+		if (stage == Warming) {
+			if (cover != null)
+				cover.load(shaderProgress);
+			if (!room.navigation.ready || baking || compiling)
+				return;
+			stage = scripted ? Playing : Waiting;
+			// Each such run is lit alike, however many ticks the warming had.
+			if (stage == Playing) {
+				waited = 0;
+				paused = false;
+			}
+			return;
+		}
+		cover.ask(delta);
+		if (!application.actions.isPressed("start"))
+			return;
+		stage = Playing;
+		strikes = false;
+		ui.opacity = 1;
+		cover.remove();
+	}
+
+	override function light():Void {
+		var ambient = world.root.add(new HemisphereLight());
+		ambient.skyColor = ambient.groundColor = Data.color(keep.ambient.color);
+		ambient.intensity = keep.ambient.intensity;
+		lamps = new Lamps(world, quality);
+		if (quality.baked) {
+			var volume = world.root.add(new LightVolume3d(42, 5, 34));
+			volume.transform.position.y = 2;
+			baking = true;
+			volume.bake(() -> baking = false);
+		}
+		// How the hall's picture is finished. An option of a value's name tries another.
+		var config = application.config, bloom = keep.bloom, grading = keep.grading;
+		world.exposure = config.getFloat("exposure", keep.exposure);
+		world.bloomStrength = config.getFloat("bloom_strength", bloom.strength);
+		world.bloomThreshold = config.getFloat("bloom_threshold", bloom.threshold);
+		world.bloomRadius = config.getFloat("bloom_radius", bloom.radius);
+		world.contrast = config.getFloat("contrast", grading.contrast);
+		world.saturation = config.getFloat("saturation", grading.saturation);
+		world.colorFilter = Data.color(grading.filter);
+		world.camera.fieldOfView = lens.fieldOfView = .87;
+		world.camera.near = lens.near = .3;
+		world.camera.far = lens.far = 120;
+	}
+
+	override function tickMore(step:Float):Void {
+		super.tickMore(step);
+		lamps.tick(waited + ticks * step, step, hero, monsters);
+		smoke.tick(monsters, step);
+	}
+
+	override function burstFrom(x:Float, floor:Float, z:Float):Void {
+		var from = hero.transform.position;
+		spray.throwFrom(x, floor, z, from.x, from.z);
+	}
+
+	override function struck(monster:Monster, floor:Float, died:Bool):Void {
+		var p = monster.transform.position, from = hero.transform.position;
+		if (died)
+			blood.pool(p.x, floor, p.z);
+		else
+			blood.splash(p.x, floor, p.z, from.x, from.z);
+		gore.strike(monster, from.x, from.z);
+	}
+
+	override public function update(delta:Float):Void {
+		if (stage != Playing)
+			wait(delta);
+		else if (still != null) {
+			look();
+			return;
+		}
+		if (measurement != null && world.camera.target != null) {
+			countLights();
+			measurement.count("decals", quality.word("decals") == "none" ? 0 : blood.countShown());
+		}
+		super.update(delta);
+		if (world.camera.target == null)
+			return;
+		world.camera.computeDrawnPosition(eye);
+		hero.computeDrawnPosition(middle);
+		hall.open(delta, eye, middle);
+		flames.feed(delta, middle.x, middle.z);
+		smoke.show();
+		blood.show(delta);
+		gore.clean(monsters);
+	}
+
+	// A frame of the still test.
+	function look():Void {
+		if (still.view < 0)
+			// The frames before it, behind the cover, aren't its.
+			frames = 0;
+		var moved = still.next();
+		lamps.tick(still.seconds, 0, hero, monsters);
+		if (moved)
+			lamps.settle(hero, monsters);
+		lamps.stay();
+		world.camera.resetInterpolation();
+		frames++;
+		if (measurement != null) {
+			countLights();
+			measurement.count("decals", blood.countShown());
+			measurement.count("in_view", countInView());
+			if (measurement.record(frames, monsters.length))
+				application.quit();
+		}
+		world.camera.computeDrawnPosition(eye);
+		hero.computeDrawnPosition(middle);
+		hall.open(Still.STEP, eye, middle);
+		flames.feed(Still.STEP, middle.x, middle.z);
+	}
+
+	function countInView():Int {
+		var seen = 0;
+		for (monster in monsters) {
+			var p = monster.transform.position;
+			if (world.camera.isInView(p.x, p.y, p.z))
+				seen++;
+		}
+		return seen;
+	}
+
+	function countLights():Void {
+		world.camera.computeDrawnPosition(lens.transform.position);
+		lens.transform.rotation.copyFrom(world.camera.transform.rotation);
+		var window = application.window;
+		lens.computeFrustum(window.viewportWidth / window.viewportHeight, view);
+		measurement.count("lights", lamps.countSeen(view));
+		measurement.count("casting", lamps.countCasting());
+		if (still != null || Measurement.isTimed(frames + 1)) {
+			shadowMiB = Math.max(shadowMiB, lamps.measureShadows());
+			measurement.add("shadow_mb", Math.round(shadowMiB * 10) / 10);
+		}
+	}
+}
