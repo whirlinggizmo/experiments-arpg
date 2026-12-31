@@ -1,0 +1,14 @@
+wgf-autopilot 1
+# A click on a label picks its thing up with a key that moves the hero held down, and the key moves the hero again once it is let go and pressed anew.
+# Run with --monsters=0 --seed=5 --bag=1 --lay=plate,war_axe,health_potion,gold,sun_bow,great_helm,round_shield,gold_ring,hood
+at 0 wait m5.ready == 1
+at 0 mouse move 640 16
+at 10 mouse click left
+at 70 expect m5.lying == 9
+at 71 mouse move 638 403
+at 74 key down w
+at 75 mouse click left
+at 100 expect m5.gold == 37
+at 100 expect m5.slashes == 0
+at 101 key up w
+at 110 end

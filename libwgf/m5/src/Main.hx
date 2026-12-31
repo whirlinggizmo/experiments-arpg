@@ -70,6 +70,9 @@ class Main {
 	static var wanted:Null<Lying> = null;
 	static var used:Null<Thing> = null;
 	static var route:Null<Route> = null;
+	// The direction of the keys that were held as it was sent there: they don't call the walk off, until they change.
+	static var heldX = 0.0;
+	static var heldZ = 0.0;
 	static var picked = 0;
 	// The seconds a notice is still shown.
 	static var noticed = 0.0;
@@ -735,9 +738,13 @@ class Main {
 				used = thing;
 				route = new Route(room.nav, hero, used.x, used.z, Table.shared.play.reach + used.radius);
 			}
+			heldX = mx;
+			heldZ = mz;
 		}
-		if (length > 0 || holding)
+		if (length > 0 && (mx != heldX || mz != heldZ) || holding)
 			stay();
+		if (length == 0)
+			heldX = heldZ = 0;
 		final to = aim(), kind = pack.kind(), own = kind == null ? null : Table.shared.skills[Table.shared.weapon_kinds[kind].attack];
 		if (own != null && own.launches != null && !pressing && striking)
 			hero.use(own, to.x, to.z);
