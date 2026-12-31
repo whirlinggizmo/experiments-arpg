@@ -347,7 +347,7 @@ shared by name:
   GPU's time for each pass where the target can measure it.
 
 **The still test** (`still=1`) is for comparing the engines' times: both draw the same frames, however fast they are. Nothing is simulated, and
-all of it is in assets/m4_still.json, which tools/make_still.py writes:
+all of it is in assets/m4_still.json, which tools/gen_still_test_scene.py writes:
 
 - **The views** are looked from in turn, `settle_frames` and then `timed_frames` from each. A view is the hero's feet and the way it faces, with the
   camera of M1 there at once, without smoothing. No wall hides the hero from any, so none opens.
