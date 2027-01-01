@@ -111,8 +111,10 @@ to 1100 MHz and 31 to 35 W with libwgf. The two don't draw the same at Ultra:
 - Gyre filters the shadows of all 16 casting lights with 9 lookups over 5 by 5 texels. libwgf does that filter's full work for the hero's light alone, a
   spot light. The others are point lights, whose shadows always have 4 samples.
 - Gyre lights each pixel by every light that reaches it, and libwgf each model by 8. At Medium the limits are 8 and 3.
-- Gyre draws the zombies' full models into the shadow maps, where libwgf's cast one low mesh a body. Gyre has a setting for that now
-  (`Model3d.shadowModelHandle`), which M5 doesn't use: it halved the triangles at Ultra and took 5% off a frame without a limit.
+- When these were timed, Gyre drew the zombies' full models into the shadow maps, where libwgf's cast one low mesh a body. Gyre's now cast one
+  low mesh a body too (`Model3d.shadowModelHandle`). At Ultra it halved the triangles and took 5% off a frame without a limit. At High,
+  headless on the desk, a frame's triangles go from 1.99 to 1.26 million and its draws from 499 to 348, and the main thread's time doesn't
+  fall: 6.96 ms before and 7.03 after, the medians of four runs each, as the shadow's model is posed beside the zombie's own.
 
 The first run on the laptop stopped twice, for 2.0 s in all, so its mean is 29.20, and the other eight didn't stop. The first of an earlier set stopped 8
 times, for 7.4 s. One of libwgf's runs there stopped 8 times too, for 8.1 s, so it isn't Gyre's page alone. The cause isn't known.

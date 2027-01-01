@@ -39,9 +39,11 @@ abstract class ZombieFight extends Fight {
 	abstract function createShader():Shader;
 
 	function createMonsters(resources:Resources):Void {
-		wardrobe = new Wardrobe(resources, detail, createShader());
-		for (one in zombies.slice(0, monsterCount)) {
+		var some = zombies.slice(0, monsterCount);
+		wardrobe = new Wardrobe(resources, detail, createShader(), some);
+		for (one in some) {
 			var model = new Model3d(wardrobe.outfit(one.body, one.parts));
+			model.shadowModelHandle = wardrobe.shadow(one.body);
 			model.materialHandle = wardrobe.materialHandle;
 			model.setShaderColor("skin", Data.color(one.tint));
 			addMonster(model, one.body, one.feet);
