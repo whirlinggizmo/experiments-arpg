@@ -48,7 +48,7 @@
 			"highlights": "all",
 			"shadows": {"self": "cast", "players": "cast", "others": "cast"},
 			"shadowmap": 2048,
-			"shadowfilter": "softer",
+			"shadowfilter": "soft",
 			"detail": "high",
 			"decals": "full",
 			"bloom": "off"

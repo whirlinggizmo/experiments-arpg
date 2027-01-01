@@ -31,7 +31,7 @@ Gyre's rows of M5 in gyre/results.jsonl are from before 829129b and c6facc9, so 
 | Lights on a floor item | low, medium | 8 in a part of the view | 3 an item, as `item_lights` states | Gyre |
 | | ultra | every one that reaches the pixel | 8 an item | Gyre |
 | `max_shadows` | ultra | the 8 strongest at a pixel, the engine's own limit | 8 a model | differs |
-| Lookups for a point light's shadow | high, ultra | 9 | 4, as every point light's | Gyre |
+| Lookups for a point light's shadow | ultra | 9 | 4, as every point light's | Gyre |
 
 ## Draws and triangles
 
