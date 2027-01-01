@@ -287,7 +287,7 @@ shared by name:
   the outer walls, the torches' holders and the candles don't.
 - **The graphics levels** are low, medium, high and ultra, a set of settings each: the 3D scene's scale, the samples a pixel, which lights cast shadows
   and how many, the most shadows at one point of a surface (libwgf keeps to it by the model), the most lights of the hall that light one place (`hall_lights`: a piece in libwgf, a pixel in Gyre, which has no limit at ultra), how many lights light each item on M5's floor, the strongest there, whether the hall's lights that stay in their place are baked (`hall_bake`), which lights' highlight shows, what each character casts, the shadow maps' size and filter, whether
-  there is bloom, how decals are drawn, and the monsters' models. Ultra is everything at its best. High is ultra at the screen's own size, with the three torches m4.json names casting shadows beside the hero's light. Bloom is off at every level until something glows, such as a spell's
+  there is bloom, how decals are drawn, and the monsters' models. Ultra is everything at its best. High is ultra at the screen's own size, with the three torches m4.json names casting shadows beside the hero's light, and the `soft` shadow filter. Bloom is off at every level until something glows, such as a spell's
   bolt. Lights and shadows have an entry each for the player, the other players (from M7), and
   the rest. The levels are in assets/graphics.json, read as the game starts. A level changes what is drawn alone, never the fight.
 - **Baked lights** (`hall_bake`, off or on) are the hall's lights without a `path`, added up once as the hall loads, so that all of them cost about
