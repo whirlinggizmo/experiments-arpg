@@ -16,6 +16,9 @@ class Smoke {
 	// again.
 	static inline final FALLS = 12;
 
+	// Torches farther from the hero than this, along x or z, don't smoke, as the flames aren't fed there (Flames).
+	static inline final NEAR = 17.;
+
 	static final data = Keep.shared;
 
 	final hall:Hall;
@@ -105,11 +108,15 @@ class Smoke {
 			emitter.burst(1, x + random.nextRange(-around, around), floor + LIFT, z + random.nextRange(-around, around));
 	}
 
-	/** Has each torch smoke, but one whose wall is in the hole. */
-	public function show():Void
-		for (one in plumes)
-			one.emitter.particlesPerSecond = one.flame.yaw != null
-				&& hall.isOpen(one.flame.x, one.flame.y, one.flame.z, one.flame.yaw) ? 0 : data.smoke.rate;
+	/** Has the torches near the hero smoke, but one whose wall is in the hole.
+
+		@param x  The hero's x.
+		@param z  The hero's z. */
+	public function show(x:Float, z:Float):Void
+		for (one in plumes) {
+			var near = Math.abs(one.flame.x - x) < NEAR && Math.abs(one.flame.z - z) < NEAR;
+			one.emitter.particlesPerSecond = !near || one.flame.yaw != null && hall.isOpen(one.flame.x, one.flame.y, one.flame.z, one.flame.yaw) ? 0 : data.smoke.rate;
+		}
 }
 
 /** A torch's smoke, and where it burns. */

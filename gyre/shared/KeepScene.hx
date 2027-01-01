@@ -229,7 +229,7 @@ class KeepScene extends ZombieFight {
 		hero.computeDrawnPosition(middle);
 		hall.open(delta, eye, middle);
 		flames.feed(delta, middle.x, middle.z);
-		smoke.show();
+		smoke.show(middle.x, middle.z);
 		blood.show(delta);
 		gore.clean(monsters);
 	}
