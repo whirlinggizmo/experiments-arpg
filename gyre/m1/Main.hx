@@ -181,7 +181,8 @@ class RoomScene extends Scene {
 		ambient.skyColor = ambient.groundColor = 0xff8090b0;
 		ambient.intensity = .5;
 		world.camera.fieldOfView = .87;
-		// 10 m up and 7 m back, turned by CAMERA_YAW.
+		// 10 m up and 7 m back from the hero's middle, turned by CAMERA_YAW, without smoothing.
+		world.camera.followSmoothing = 0;
 		world.camera.follow(hero, 7 * Math.sin(CAMERA_YAW), 10, 7 * Math.cos(CAMERA_YAW));
 	}
 

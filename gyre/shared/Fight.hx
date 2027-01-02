@@ -263,9 +263,11 @@ abstract class Fight extends Scene {
 	override public function update(delta:Float):Void {
 		if (!room.navigation.ready)
 			return;
-		if (world.camera.target == null)
-			// 10 m up and 7 m back, turned by CAMERA_YAW.
+		if (world.camera.target == null) {
+			// 10 m up and 7 m back from the hero's middle, turned by CAMERA_YAW, without smoothing.
+			world.camera.followSmoothing = 0;
 			world.camera.follow(hero, 7 * Math.sin(CAMERA_YAW), 10, 7 * Math.cos(CAMERA_YAW));
+		}
 		// In this order, as a tap may be over in the frame it began in.
 		pressed = pressed || strikes && application.actions.isPressed("attack");
 		strikes = strikes || !application.actions.isDown("attack");
