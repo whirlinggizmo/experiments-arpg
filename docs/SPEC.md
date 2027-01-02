@@ -91,8 +91,9 @@ Shift held keeps the hero standing where it is. With WASD it still faces the cur
 cursor. Backslash (the key's position, not its character) switches between running and walking, in both modes, at 1.36 m/s for the walk.
 It starts running.
 
-The camera follows from above, 10 m up and 7 m back, turned 45 degrees about the vertical so it looks from the +x, +z side along
-the room's diagonal. Its vertical field of view is 0.87 radians. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, a run ahead and one behind, attack and hit clips.
+The camera follows the hero from above, 10 m up and 7 m back, measured from, and aimed at, the hero's middle, 0.9 m up. It is turned
+45 degrees about the vertical, so it looks from the +x, +z side along the room's diagonal. It moves with the hero as drawn, at once,
+without smoothing or a dead zone. Its vertical field of view is 0.87 radians. The keys move relative to it: W up the screen, D to its right. The hero has idle, walk, a run ahead and one behind, attack and hit clips.
 
 The room's lighting is the same in both engines. Colors are sRGB, lit in linear light:
 
